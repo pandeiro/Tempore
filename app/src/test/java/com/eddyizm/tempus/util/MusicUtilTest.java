@@ -140,4 +140,41 @@ public class MusicUtilTest {
         assertNull(MusicUtil.sourceSuffix(null));
         assertNull(MusicUtil.sourceSuffix(extrasWith(null, null)));
     }
+
+    // Plain-text bios arrive with real "\n\n" (Navidrome forwards Last.fm's text verbatim); the
+    // Html.fromHtml path used to collapse every newline run into one space.
+    @Test
+    public void forceReadableString_keepsPlainTextParagraphBreaks() {
+        assertEquals("One.\n\nTwo.\nThree.",
+                MusicUtil.forceReadableString("One.\n\nTwo.\nThree."));
+    }
+
+    @Test
+    public void forceReadableString_turnsHtmlBlocksIntoParagraphBreaks() {
+        assertEquals("One.\n\nTwo.", MusicUtil.forceReadableString("<p>One.</p><p>Two.</p>"));
+        assertEquals("One.\nTwo.", MusicUtil.forceReadableString("One.<br/>Two."));
+    }
+
+    @Test
+    public void forceReadableString_stripsLastFmReadMoreFooter() {
+        assertEquals("Bio.", MusicUtil.forceReadableString(
+                "Bio. <a href=\"https://www.last.fm/music/X\">Read more on Last.fm</a>"));
+    }
+
+    @Test
+    public void forceReadableString_decodesEntities() {
+        assertEquals("Tom & Jerry 'live' \u2014 1979",
+                MusicUtil.forceReadableString("Tom &amp; Jerry &#39;live&#39; &mdash; 1979"));
+    }
+
+    @Test
+    public void forceReadableString_trimsLineEdgesAndExcessBlankLines() {
+        assertEquals("One.\n\nTwo.",
+                MusicUtil.forceReadableString("  \n One.   \n\n\n\n Two. \n "));
+    }
+
+    @Test
+    public void forceReadableString_returnsEmptyForNull() {
+        assertEquals("", MusicUtil.forceReadableString(null));
+    }
 }

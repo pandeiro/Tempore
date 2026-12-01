@@ -16,9 +16,10 @@ echo "seam diff outside slsk/ + fork docs: $FILES files, $ADDED added lines"
 # launcher-adjacent recolors + shortcut icon (seam R4) raised it to 16;
 # update-check rechannel (seams S8/S9) raised it to 18;
 # artist-page release-type fallback (seam S10, issue #6) raised it to 20;
-# github_release.yml tempore-tag guard (seam S11) raised it to 21.
-if [ "$FILES" -gt 21 ] || [ "$ADDED" -gt 150 ]; then
-  echo "FAIL: seam budget exceeded (max 21 files / 150 added lines)" >&2
+# github_release.yml tempore-tag guard (seam S11) raised it to 21;
+# artist-biography rendering (seam S12) raised it to 25.
+if [ "$FILES" -gt 25 ] || [ "$ADDED" -gt 300 ]; then
+  echo "FAIL: seam budget exceeded (max 25 files / 300 added lines)" >&2
   git diff --numstat "$BASE" HEAD -- . ':!slsk' ':!ARCHITECTURE.md' ':!PLAN.md' ':!README.md' ':!AGENTS.md' ':!CHANGELOG.md' ':!.github/workflows/slsk_*.yml'
   exit 1
 fi
@@ -57,5 +58,9 @@ anchor_check app/src/main/java/com/eddyizm/tempus/github/Github.java 'return "ht
 anchor_check app/src/main/java/com/eddyizm/tempus/util/Preferences.kt 'private const val GITHUB_UPDATE_CHECK = "github_update_check"'
 anchor_check app/src/main/java/com/eddyizm/tempus/viewmodel/ArtistPageViewModel.java 'absence of metadata defaults to "album"'
 anchor_check .github/workflows/github_release.yml "contains(github.ref_name, 'tempore')" # seam S11: train tags never re-trigger the legacy workflow
+anchor_check app/src/main/java/com/eddyizm/tempus/util/MusicUtil.java 'public static String getReadableMultilineString(String string)' # seam S12
+anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/ArtistPageFragment.java 'private boolean bindBiography(String biography, String lastFmUrl)' # seam S12
+anchor_check app/src/main/res/layout/fragment_artist_page.xml '@+id/bio_text_view' # seam S12
+anchor_check app/src/main/res/values/strings.xml 'artist_page_title_biography_less_button' # seam S12
 
 echo "OK: seam budget + anchors pass"

@@ -266,16 +266,91 @@ public class MusicUtil {
         return "";
     }
 
-    public static String forceReadableString(String string) {
-        if (string != null) {
-            return getReadableString(string)
-                    .replaceAll("&#34;", "\"")
-                    .replaceAll("&#39;", "'")
-                    .replaceAll("&amp;", "'")
-                    .replaceAll("<a\\s+([^>]+)>((?:.(?!</a>))*.)</a>", "");
+    /**
+     * Extracts readable text from a biography/notes/description field without destroying its
+     * paragraph structure.
+     *
+     * <p>Deliberately not {@link Html#fromHtml}: its converter collapses every run of spaces and
+     * newlines inside a text node into a single space, so a plain-text biography that arrives with
+     * real {@code "\n\n"} paragraph breaks (Navidrome forwards Last.fm's text verbatim) renders as
+     * one blob. Markup is converted here instead: line/paragraph tags become newlines, remaining
+     * tags are dropped and the handful of entities Subsonic servers emit are decoded.
+     */
+    public static String getReadableMultilineString(String string) {
+        if (string == null) {
+            return "";
         }
 
-        return "";
+        String text = string.replace("\r\n", "\n").replace('\r', '\n');
+        text = LAST_FM_READ_MORE_ANCHOR.matcher(text).replaceAll("");
+        text = HTML_PARAGRAPH_END.matcher(text).replaceAll("\n\n");
+        text = HTML_LINE_BREAK.matcher(text).replaceAll("\n");
+        text = HTML_TAG.matcher(text).replaceAll("");
+        text = decodeHtmlEntities(text);
+        text = LINE_EDGE_SPACES.matcher(text).replaceAll("\n");
+        text = EXCESS_NEWLINES.matcher(text).replaceAll("\n\n");
+
+        return text.trim();
+    }
+
+    public static String forceReadableString(String string) {
+        return getReadableMultilineString(string);
+    }
+
+    private static final Pattern LAST_FM_READ_MORE_ANCHOR = Pattern.compile(
+            "(?is)\\s*<a\\b[^>]*>\\s*Read more on Last\\.fm\\s*</a>\\.?");
+    private static final Pattern HTML_PARAGRAPH_END = Pattern.compile(
+            "(?i)</\\s*(p|div|h[1-6]|blockquote|tr|section|table|ul|ol)\\s*>");
+    private static final Pattern HTML_LINE_BREAK = Pattern.compile(
+            "(?i)<\\s*br\\s*/?>|</\\s*(li|dt|dd)\\s*>");
+    private static final Pattern HTML_TAG = Pattern.compile("<[^>]*>");
+    private static final Pattern HTML_ENTITY = Pattern.compile("&(#x[0-9a-fA-F]+|#[0-9]+|[a-zA-Z]+);");
+    private static final Pattern LINE_EDGE_SPACES = Pattern.compile("[ \\t]*\\n[ \\t]*");
+    private static final Pattern EXCESS_NEWLINES = Pattern.compile("\n{3,}");
+
+    private static String decodeHtmlEntities(String text) {
+        Matcher matcher = HTML_ENTITY.matcher(text);
+        // StringBuffer (not StringBuilder): Matcher.appendReplacement(StringBuilder, ..) is Java 9+
+        // and this project still runs on minSdk 24.
+        StringBuffer out = new StringBuffer(text.length());
+
+        while (matcher.find()) {
+            matcher.appendReplacement(out, Matcher.quoteReplacement(decodeHtmlEntity(matcher.group(1))));
+        }
+
+        return matcher.appendTail(out).toString();
+    }
+
+    private static String decodeHtmlEntity(String entity) {
+        switch (entity) {
+            case "amp": return "&";
+            case "lt": return "<";
+            case "gt": return ">";
+            case "quot": return "\"";
+            case "apos": return "'";
+            case "nbsp": return " ";
+            case "hellip": return "\u2026";
+            case "mdash": return "\u2014";
+            case "ndash": return "\u2013";
+            case "lsquo": return "\u2018";
+            case "rsquo": return "\u2019";
+            case "ldquo": return "\u201c";
+            case "rdquo": return "\u201d";
+            default: break;
+        }
+
+        try {
+            if (entity.startsWith("#x") || entity.startsWith("#X")) {
+                return new String(Character.toChars(Integer.parseInt(entity.substring(2), 16)));
+            }
+            if (entity.startsWith("#")) {
+                return new String(Character.toChars(Integer.parseInt(entity.substring(1))));
+            }
+        } catch (IllegalArgumentException e) {
+            return "&" + entity + ";";
+        }
+
+        return "&" + entity + ";";
     }
 
     public static String getReadableLyrics(String string) {
