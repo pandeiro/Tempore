@@ -208,6 +208,18 @@ branch `feat/automated-builds`); both are fork-owned workflows and touch no upst
   An upstream sync rolling `baseCode` 53→54 moves the `*10000` block forward, never back,
   so update checks always see a rising `versionCode`. The scheme allows `N < 10000` fork
   releases per upstream base before rollover — decades at current cadence.
+- **Installing local builds over CI builds**: the `N=1` default (`530001`) sits below every
+  automated release, so `adb install -r` of a local release APK over a phone running a CI
+  build fails with `INSTALL_FAILED_VERSION_DOWNGRADE`. `slsk/tools/local-install.sh` reads
+  the newest published `-tempore.N` from GitHub, builds with `N+1` and installs (add
+  `--degoogled` for that flavor). Debug builds are unaffected — they carry the `.debug`
+  application id suffix and install alongside.
+- **Promotion = clearing the prerelease flag** on a train-published release (GitHub UI
+  "Edit" → uncheck "Set as a pre-release", or `gh release edit <tag> --prerelease=false`).
+  There is no store upload: the APKs were already attached and signed when the train ran.
+  Only the "Latest" release matters to the in-app update check — `releases/latest` ignores
+  prereleases — so promoting `v4.32.0-tempore.2` (2026-12-01) is what makes the fork's
+  update dialog start offering it.
 - **Signing**: the fork keystore (`slsk/keystore/tempore-release.jks`, gitignored) is
   mirrored into GitHub Actions secrets (`KEYSTORE_BASE64`, `KEY_ALIAS_GITHUB`,
   `KEYSTORE_PASSWORD`, `KEY_PASSWORD_GITHUB`, set 2026-11-26) so CI can sign. The local
@@ -658,7 +670,22 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
 - **Verification**: `MusicUtilTest` covers plain-text `\n\n`, `<p>`/`<br>`, the Last.fm footer,
   entity decoding, blank-line trimming and null; `./gradlew testTempusDebugUnitTest
   --tests '*MusicUtilTest*'`; `slsk/tools/check-seams.sh` (budget 25 files / 300 added lines).
-  Device acceptance (paragraph gaps + More/Less) pending on the Pixel 10a against Navidrome.
+  Device (Pixel 10a, Navidrome): 6-line collapsed preview with ellipsis, More/Less expands and
+  collapses in place, Last.fm link renders when the artist has an external URL. Paragraph gaps
+  cannot be exercised on Navidrome at all (next bullet) and are unit-tested only; opening the
+  Last.fm link in a browser was not re-verified after the touch-target change.
+- **Root-cause correction (2026-11-30)**: Navidrome flattens the biography before any client
+  sees it — `core/external/provider.go:423` (0.64.2, `callGetBiography`) runs
+  `str.SanitizeText(bio)` then `strings.ReplaceAll(bio, "\n", " ")`. Two Last.fm-backed
+  artists on the live server come back as a single-paragraph string, so no client fix can
+  restore paragraph gaps on Navidrome; the converter still matters for servers and fields that
+  do preserve newlines (album notes, gonic/Airsonic/LMS) and for `<p>`/`<a>`/entity handling.
+  Issue #1358 was amended with this finding.
+- **Follow-ups (same day)**: `v4.32.0-tempore.2` promoted to Latest (2026-12-01) so the in-app
+  update check offers it; More/Less and the Last.fm link now carry a 48dp touch target
+  (`minHeight`/`minWidth`, borderless ripple) since the bare text label measured ~23×22dp on
+  device; `slsk/tools/local-install.sh` builds with the newest published RC + 1 so local
+  release APKs install over CI builds instead of failing the version downgrade check.
 
 ## 7. Backlog (post-MVP candidates)
 
