@@ -670,15 +670,22 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
 - **Verification**: `MusicUtilTest` covers plain-text `\n\n`, `<p>`/`<br>`, the Last.fm footer,
   entity decoding, blank-line trimming and null; `./gradlew testTempusDebugUnitTest
   --tests '*MusicUtilTest*'`; `slsk/tools/check-seams.sh` (budget 25 files / 300 added lines).
-  Device acceptance (paragraph gaps + More/Less) pending on the Pixel 10a against Navidrome.
+  Device (Pixel 10a, Navidrome): 6-line collapsed preview with ellipsis, More/Less expands and
+  collapses in place, Last.fm link renders when the artist has an external URL. Paragraph gaps
+  cannot be exercised on Navidrome at all (next bullet) and are unit-tested only; opening the
+  Last.fm link in a browser was not re-verified after the touch-target change.
+- **Root-cause correction (2026-11-30)**: Navidrome flattens the biography before any client
+  sees it — `core/external/provider.go:423` (0.64.2, `callGetBiography`) runs
+  `str.SanitizeText(bio)` then `strings.ReplaceAll(bio, "\n", " ")`. Two Last.fm-backed
+  artists on the live server come back as a single-paragraph string, so no client fix can
+  restore paragraph gaps on Navidrome; the converter still matters for servers and fields that
+  do preserve newlines (album notes, gonic/Airsonic/LMS) and for `<p>`/`<a>`/entity handling.
+  Issue #1358 was amended with this finding.
 - **Follow-ups (same day)**: `v4.32.0-tempore.2` promoted to Latest (2026-12-01) so the in-app
   update check offers it; More/Less and the Last.fm link now carry a 48dp touch target
   (`minHeight`/`minWidth`, borderless ripple) since the bare text label measured ~23×22dp on
   device; `slsk/tools/local-install.sh` builds with the newest published RC + 1 so local
   release APKs install over CI builds instead of failing the version downgrade check.
-  On-device checks after promotion: collapsed/expanded bio works, Last.fm link opens the
-  browser; paragraph gaps still not demonstrable — the reachable Last.fm biography
-  (Mala Rodríguez) is a single paragraph.
 
 ## 7. Backlog (post-MVP candidates)
 
