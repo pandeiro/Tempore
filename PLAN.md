@@ -138,12 +138,15 @@ interface; Library search and Soulseek search are never blended.
 - New code: `:slsk:core` (no upstream imports), `:slsk:ui` (`slsk_` resource prefix), glue
   sources compiled into `:app` via the S2 hook; hook scripts `slsk/gradle/*.gradle`;
   own catalog `slsk/gradle/slsk.versions.toml`; guard script `slsk/tools/check-seams.sh`
-  budget ≤18 files / ≤150 added lines vs upstream merge-base (excl. `slsk/`, fork-doc layer,
-  `slsk_*.yml`; raised 16 → 18 for seam S8/S9, the update-check rechannel).
+  budget ≤25 files / ≤300 added lines vs upstream merge-base (excl. `slsk/`, fork-doc layer,
+  `slsk_*.yml`; raised 16 → 18 for seam S8/S9, 18 → 20 for S10, 20 → 21 for S11,
+  21 → 25 for S12 artist-biography rendering).
 - Upstream edits allowed only at registered seams: S1 `settings.gradle`, S2 `app/build.gradle`,
   S3 `SearchFragment.java`, S4 `fragment_search.xml`, S5 `global_preferences.xml` +
   `SettingsContainerFragment.java`, S6 `nav_graph.xml`, S7 `App.java`, S8 `Github.java`,
-  S9 `Preferences.kt`, R1 manifest, R2 default `app_name` + `support_url`-adjacent strings,
+  S9 `Preferences.kt`, S11 `github_release.yml`, S12 `MusicUtil.java` +
+  `ArtistPageFragment.java` + `fragment_artist_page.xml` + default `strings.xml`,
+  R1 manifest, R2 default `app_name` + `support_url`-adjacent strings,
   R3 rebrand icon recolors, R4 launcher-adjacent recolors + login shortcut icon
   (`MainActivity.java`) — all recorded with anchors in `slsk/SEAMS.md`.
 - Sync: upstream remotes are not auto-synced by CI; on each upstream release create a
@@ -629,6 +632,33 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
   sentinel auto-closes stale verdict issues when ancestry check confirms the sync
   landed; remote-add insurance; PLAN gains gate-asymmetry rationale + versionCode
   bound (`N < 10000` per upstream base).
+
+### 2026-11-30 — Artist biography: paragraphs preserved, collapsed preview (branch `fix/artist-bio-paragraphs`)
+
+- **Problem**: biographies rendered as one giant block. Root cause: `MusicUtil.getReadableString`
+  sent the server text through `Html.fromHtml(..., FROM_HTML_MODE_COMPACT)`; Android's
+  `HtmlToSpannedConverter.characters()` collapses every run of spaces/newlines inside a text node
+  into a single space, so the plain-text `\n\n` that Navidrome forwards from Last.fm disappeared
+  before the `TextView` ever saw it. Same pass had three more defects: COMPACT emitted one newline
+  per `<p>`, the `<a>`-strip regex ran *after* conversion (dead code), and `&amp;` mapped to `'`.
+- **Implemented** (seam S12):
+  - `MusicUtil.getReadableMultilineString`: converts `<br>`/`<li>` to a newline and
+    `</p>`/`</div>`/headings to a blank line, strips remaining tags, decodes named + numeric
+    entities, drops the Last.fm "Read more" footer *before* conversion, trims per-line edge spaces
+    and collapses 3+ newlines to a paragraph break. `forceReadableString` now delegates to it, so
+    the artist bio, album notes and podcast channel description all keep line structure.
+  - `ArtistPageFragment`: bio renders collapsed to 6 lines (`maxLines` + `ellipsize`); the header
+    text control is a real More/Less toggle that expands in place, hidden when the text fits
+    (ellipsis count after first layout); the Last.fm jump moved to a separate
+    "Read more on Last.fm" link under the bio. Removed a stray `>` text node in
+    `fragment_artist_page.xml`.
+- **Upstream**: path was byte-identical to `eddyizm/tempus` `main`/`development`; reported as
+  eddyizm/tempus#1358 (2026-11-25, no maintainer response as of this entry). Seam S12 stays
+  registered until upstream takes the fix, then the fork's copy is dropped.
+- **Verification**: `MusicUtilTest` covers plain-text `\n\n`, `<p>`/`<br>`, the Last.fm footer,
+  entity decoding, blank-line trimming and null; `./gradlew testTempusDebugUnitTest
+  --tests '*MusicUtilTest*'`; `slsk/tools/check-seams.sh` (budget 25 files / 300 added lines).
+  Device acceptance (paragraph gaps + More/Less) pending on the Pixel 10a against Navidrome.
 
 ## 7. Backlog (post-MVP candidates)
 

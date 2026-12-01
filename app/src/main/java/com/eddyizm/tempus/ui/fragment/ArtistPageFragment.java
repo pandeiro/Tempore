@@ -7,6 +7,8 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.Layout;
+import android.text.TextUtils;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -74,6 +76,9 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
 
     private int spanCount = 2;
     private int tileSpacing = 20;
+
+    private static final int BIO_COLLAPSED_LINE_COUNT = 6;
+    private boolean bioExpanded = false;
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
@@ -259,27 +264,11 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
                 }
 
                 if (bind != null) {
-                    String normalizedBio = MusicUtil.forceReadableString(artistInfo.getBiography()).trim();
-                    String lastFmUrl = artistInfo.getLastFmUrl();
+                    boolean hasBiography = bindBiography(
+                            MusicUtil.forceReadableString(artistInfo.getBiography()),
+                            artistInfo.getLastFmUrl());
 
-                    if (normalizedBio.isEmpty()) {
-                        bind.bioTextView.setVisibility(View.GONE);
-                    } else {
-                        bind.bioTextView.setText(normalizedBio);
-                    }
-
-                    if (lastFmUrl == null) {
-                        bind.bioMoreTextViewClickable.setVisibility(View.GONE);
-                    } else {
-                        bind.bioMoreTextViewClickable.setOnClickListener(v -> {
-                            Intent intent = new Intent(Intent.ACTION_VIEW);
-                            intent.setData(Uri.parse(artistInfo.getLastFmUrl()));
-                            startActivity(intent);
-                        });
-                        bind.bioMoreTextViewClickable.setVisibility(View.VISIBLE);
-                    }
-
-                    if (!normalizedBio.isEmpty() || lastFmUrl != null) {
+                    if (hasBiography) {
                         View view = bind.getRoot();
 
                         Button bioToggle = view.findViewById(R.id.button_toggle_bio);
@@ -297,6 +286,63 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
                 }
             }
         });
+    }
+
+    /**
+     * Renders the biography collapsed to {@link #BIO_COLLAPSED_LINE_COUNT} lines, with the header
+     * "More"/"Less" control expanding it in place and a separate Last.fm link below the text.
+     * Returns whether anything is bound, so the callers can hide the whole section.
+     */
+    private boolean bindBiography(String biography, String lastFmUrl) {
+        boolean hasBiography = biography != null && !biography.isEmpty();
+        boolean hasLastFmLink = lastFmUrl != null && !lastFmUrl.trim().isEmpty();
+
+        bind.bioTextView.setText(hasBiography ? biography : null);
+        bind.bioTextView.setVisibility(hasBiography ? View.VISIBLE : View.GONE);
+        bind.bioMoreTextViewClickable.setOnClickListener(v -> {
+            bioExpanded = !bioExpanded;
+            applyBioExpansion();
+        });
+        applyBioExpansion();
+
+        if (hasBiography) {
+            // Only offer the toggle when the collapsed preview actually cuts the text off. The
+            // ellipsis count is available after the first layout pass; until then stay hidden.
+            bind.bioTextView.setVisibility(View.VISIBLE);
+            bind.bioTextView.post(() -> {
+                if (bind == null) return;
+                Layout layout = bind.bioTextView.getLayout();
+                boolean truncated = layout != null
+                        && layout.getEllipsisCount(layout.getLineCount() - 1) > 0;
+                bind.bioMoreTextViewClickable.setVisibility(
+                        truncated || bioExpanded ? View.VISIBLE : View.GONE);
+            });
+        } else {
+            bind.bioMoreTextViewClickable.setVisibility(View.GONE);
+        }
+
+        if (!hasLastFmLink) {
+            bind.bioLastfmTextViewClickable.setVisibility(View.GONE);
+        } else {
+            bind.bioLastfmTextViewClickable.setOnClickListener(v -> {
+                Intent intent = new Intent(Intent.ACTION_VIEW);
+                intent.setData(Uri.parse(lastFmUrl));
+                startActivity(intent);
+            });
+            bind.bioLastfmTextViewClickable.setVisibility(View.VISIBLE);
+        }
+
+        return hasBiography || hasLastFmLink;
+    }
+
+    private void applyBioExpansion() {
+        if (bind == null) return;
+
+        bind.bioTextView.setMaxLines(bioExpanded ? Integer.MAX_VALUE : BIO_COLLAPSED_LINE_COUNT);
+        bind.bioTextView.setEllipsize(bioExpanded ? null : TextUtils.TruncateAt.END);
+        bind.bioMoreTextViewClickable.setText(bioExpanded
+                ? R.string.artist_page_title_biography_less_button
+                : R.string.artist_page_title_biography_more_button);
     }
 
     private void initPlayButtons() {
