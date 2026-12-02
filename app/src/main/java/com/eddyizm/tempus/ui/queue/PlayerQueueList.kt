@@ -54,6 +54,7 @@ fun PlayerQueueList(
     reorderableState: ReorderableLazyListState,
     itemContainerColor: Color,
     onTrackClick: (Int, Child) -> Unit,
+    onTrackLongClick: (Int, Child) -> Unit,
     onRemoveTrack: (Int, QueueSongItem) -> Unit,
     modifier: Modifier = Modifier,
     downloadedIds: Set<String> = emptySet(),
@@ -151,6 +152,7 @@ fun PlayerQueueList(
                         downloadedIds = downloadedIds,
                         externalRefreshTrigger = externalRefreshTrigger,
                         onClick = onTrackClick,
+                        onLongClick = onTrackLongClick,
                         onRemove = onRemoveTrack,
                         canDismiss = items.size > 1
                     )

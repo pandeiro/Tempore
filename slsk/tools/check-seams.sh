@@ -17,9 +17,11 @@ echo "seam diff outside slsk/ + fork docs: $FILES files, $ADDED added lines"
 # update-check rechannel (seams S8/S9) raised it to 18;
 # artist-page release-type fallback (seam S10, issue #6) raised it to 20;
 # github_release.yml tempore-tag guard (seam S11) raised it to 21;
-# artist-biography rendering (seam S12) raised it to 25.
-if [ "$FILES" -gt 25 ] || [ "$ADDED" -gt 300 ]; then
-  echo "FAIL: seam budget exceeded (max 25 files / 300 added lines)" >&2
+# artist-biography rendering (seam S12) raised it to 25;
+# listening-UX P1 (spec §9.1: chip row, Artist•Album line, track menu, queue long-press,
+# cover overlay removal) raised it to 40 / 1300.
+if [ "$FILES" -gt 40 ] || [ "$ADDED" -gt 1300 ]; then
+  echo "FAIL: seam budget exceeded (max 40 files / 1300 added lines)" >&2
   git diff --numstat "$BASE" HEAD -- . ':!slsk' ':!ARCHITECTURE.md' ':!PLAN.md' ':!README.md' ':!AGENTS.md' ':!CHANGELOG.md' ':!.github/workflows/slsk_*.yml'
   exit 1
 fi
@@ -58,6 +60,14 @@ anchor_check app/src/main/java/com/eddyizm/tempus/github/Github.java 'return "ht
 anchor_check app/src/main/java/com/eddyizm/tempus/util/Preferences.kt 'private const val GITHUB_UPDATE_CHECK = "github_update_check"'
 anchor_check app/src/main/java/com/eddyizm/tempus/viewmodel/ArtistPageViewModel.java 'absence of metadata defaults to "album"'
 anchor_check .github/workflows/github_release.yml "contains(github.ref_name, 'tempore')" # seam S11: train tags never re-trigger the legacy workflow
+anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/PlayerControllerFragment.java "private void showTrackMenu()" # seam P1-1: player ⋮ opens the track menu
+anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/PlayerControllerFragment.java "private void startRadio()" # seam P1-1: bottom-row Radio replaces the queue
+anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/PlayerCoverFragment.kt "onCoverClick = {" # seam P1-2: cover overlay removed, art inert
+anchor_check app/src/main/res/layout/inner_fragment_player_controller_layout.xml "@+id/player_chip_row" # seam P1-3: under-the-art chip row
+anchor_check app/src/main/res/layout/inner_fragment_player_controller_layout.xml "@+id/player_open_radio_button" # seam P1-3: bottom row Radio
+anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/bottomsheetdialog/SongBottomSheetDialog.java "private void initPlayerModeRows(View view)" # seam P1-4: player-mode track menu rows
+anchor_check app/src/main/java/com/eddyizm/tempus/ui/queue/PlayerQueueBridge.kt "onTrackLongClick = { _, clickedSong ->" # seam P1-5: queue long-press menu
+anchor_check app/src/main/java/com/eddyizm/tempus/util/Constants.kt 'const val PLAYER_MODE = "PLAYER_MODE"' # seam P1-6
 anchor_check app/src/main/java/com/eddyizm/tempus/util/MusicUtil.java 'public static String getReadableMultilineString(String string)' # seam S12
 anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/ArtistPageFragment.java 'private boolean bindBiography(String biography, String lastFmUrl)' # seam S12
 anchor_check app/src/main/res/layout/fragment_artist_page.xml '@+id/bio_text_view' # seam S12

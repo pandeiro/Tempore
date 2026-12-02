@@ -827,6 +827,10 @@
     <string name="playlist_error_not_found_message">This playlist could not be found on the server. It will be removed from your local cache.</string>
     <string name="playlist_error_not_found_toast">Playlist removed from cache</string>
     <string name="player_overflow_menu_add_to_playlist">Add to playlist</string>
+    <string name="player_menu_playback_speed">Playback speed</string>
+    <string name="player_menu_sleep_timer">Sleep timer</string>
+    <string name="player_artist_album_separator" translatable="false">•</string>
+    <string name="player_bottom_radio">Radio</string>
 
     <!-- Crash Activity -->
 

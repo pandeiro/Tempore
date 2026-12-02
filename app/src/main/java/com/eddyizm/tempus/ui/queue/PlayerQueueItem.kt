@@ -2,9 +2,11 @@ package com.eddyizm.tempus.ui.queue
 
 import android.net.Uri
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -64,7 +66,7 @@ import com.eddyizm.tempus.util.RadioCoverArtDownloader
 
 private class StateHolder<T>(var value: T? = null)
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
 fun PlayerQueueItem(
@@ -78,6 +80,7 @@ fun PlayerQueueItem(
     cornerRadius: Dp,
     showRating: Boolean,
     onClick: (Int, Child) -> Unit,
+    onLongClick: (Int, Child) -> Unit,
     onRemove: (Int, QueueSongItem) -> Unit,
     modifier: Modifier = Modifier,
     dragHandleModifier: Modifier = Modifier,
@@ -187,7 +190,10 @@ fun PlayerQueueItem(
                 modifier = modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .clickable { onClick(index, item.song) },
+                    .combinedClickable(
+                        onClick = { onClick(index, item.song) },
+                        onLongClick = { onLongClick(index, item.song) }
+                    ),
                 color = itemBackground,
                 shape = RoundedCornerShape(12.dp),
                 tonalElevation = if (isDragging) 8.dp else 0.dp

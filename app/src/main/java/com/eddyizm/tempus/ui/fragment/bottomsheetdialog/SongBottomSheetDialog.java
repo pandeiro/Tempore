@@ -17,9 +17,11 @@ import android.widget.ToggleButton;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.media3.common.PlaybackParameters;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 import androidx.media3.session.SessionToken;
+import androidx.navigation.NavOptions;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.eddyizm.tempus.R;
@@ -30,8 +32,10 @@ import com.eddyizm.tempus.service.MediaManager;
 import com.eddyizm.tempus.service.MediaService;
 import com.eddyizm.tempus.subsonic.models.Child;
 import com.eddyizm.tempus.ui.activity.MainActivity;
+import com.eddyizm.tempus.ui.dialog.PlaybackSpeedDialog;
 import com.eddyizm.tempus.ui.dialog.PlaylistChooserDialog;
 import com.eddyizm.tempus.ui.dialog.RatingDialog;
+import com.eddyizm.tempus.ui.dialog.SleepTimerDialog;
 import com.eddyizm.tempus.util.AssetLinkUtil;
 import com.eddyizm.tempus.util.Constants;
 import com.eddyizm.tempus.util.DownloadUtil;
@@ -39,6 +43,7 @@ import com.eddyizm.tempus.util.ExternalAudioReader;
 import com.eddyizm.tempus.util.MappingUtil;
 import com.eddyizm.tempus.util.MusicUtil;
 import com.eddyizm.tempus.util.Preferences;
+import com.eddyizm.tempus.util.SleepTimerManager;
 import com.eddyizm.tempus.viewmodel.HomeViewModel;
 import com.eddyizm.tempus.viewmodel.PlaylistPageViewModel;
 import com.eddyizm.tempus.viewmodel.SongBottomSheetViewModel;
@@ -47,6 +52,7 @@ import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.common.util.concurrent.ListenableFuture;
+import com.google.common.util.concurrent.MoreExecutors;
 
 import com.eddyizm.tempus.util.ExternalAudioWriter;
 import com.eddyizm.tempus.util.FavoriteRegistry;
@@ -70,6 +76,7 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
     private AssetLinkUtil.AssetLink currentAlbumLink;
     private AssetLinkUtil.AssetLink currentArtistLink;
 
+    private boolean playerMode;
     private boolean isFirstBatch = true;
     private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
     private static final String TAG = "SongBottomSheetDialog";
@@ -88,6 +95,7 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
         homeViewModel = new ViewModelProvider(requireActivity()).get(HomeViewModel.class);
         songBottomSheetViewModel = new ViewModelProvider(requireActivity()).get(SongBottomSheetViewModel.class);
         songBottomSheetViewModel.setSong(song);
+        playerMode = args.getBoolean(Constants.PLAYER_MODE, false);
 
         init(view);
 
@@ -190,6 +198,11 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
         });
 
         TextView playNext = view.findViewById(R.id.play_next_text_view);
+        if (playerMode) {
+            // From the player the queue is already "this track first", so both rows
+            // make no sense; they only stay on the regular track menu.
+            playNext.setVisibility(View.GONE);
+        }
         playNext.setOnClickListener(v -> {
             MediaManager.enqueue(mediaBrowserListenableFuture, song, true);
             ((MainActivity) requireActivity()).setBottomSheetInPeek(true);
@@ -197,6 +210,9 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
         });
 
         TextView addToQueue = view.findViewById(R.id.add_to_queue_text_view);
+        if (playerMode) {
+            addToQueue.setVisibility(View.GONE);
+        }
         addToQueue.setOnClickListener(v -> {
             MediaManager.enqueue(mediaBrowserListenableFuture, song, false);
             ((MainActivity) requireActivity()).setBottomSheetInPeek(true);
@@ -358,6 +374,108 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
         }));
 
         share.setVisibility(Preferences.isSharingEnabled() ? View.VISIBLE : View.GONE);
+
+        initPlayerModeRows(view);
+    }
+
+    /**
+     * Rows only meaningful on the Now Playing player. The player opens this same
+     * sheet as its ⋮ menu (player mode); there these rows are appended after the
+     * regular track items. Outside player mode they stay gone.
+     */
+    private void initPlayerModeRows(View view) {
+        if (!playerMode) return;
+
+        TextView playbackSpeedRow = view.findViewById(R.id.playback_speed_row);
+        playbackSpeedRow.setVisibility(View.VISIBLE);
+        playbackSpeedRow.setOnClickListener(v -> {
+            PlaybackSpeedDialog dialog = new PlaybackSpeedDialog();
+            dialog.setPlaybackSpeedListener(this::applyPlaybackSpeed);
+            dialog.show(requireActivity().getSupportFragmentManager(), null);
+        });
+
+        TextView sleepTimerRow = view.findViewById(R.id.sleep_timer_row);
+        sleepTimerRow.setVisibility(View.VISIBLE);
+        sleepTimerRow.setOnClickListener(v -> {
+            SleepTimerDialog dialog = new SleepTimerDialog();
+            dialog.setSleepTimerListener(new SleepTimerDialog.SleepTimerListener() {
+                @Override
+                public void onTimerSet(int minutes) {
+                    if (com.eddyizm.tempus.lan.LanRemoteSession.isActive()) {
+                        com.eddyizm.tempus.lan.LanRemoteSession.sleepTimer("minutes", minutes);
+                        return;
+                    }
+                    SleepTimerManager.getInstance().startTimer(minutes);
+                }
+
+                @Override
+                public void onTimerCancelled() {
+                    if (com.eddyizm.tempus.lan.LanRemoteSession.isActive()) {
+                        com.eddyizm.tempus.lan.LanRemoteSession.sleepTimer("cancel", 0);
+                        return;
+                    }
+                    SleepTimerManager.getInstance().cancelTimer();
+                }
+
+                @Override
+                public void onEndOfTrackSet() {
+                    if (com.eddyizm.tempus.lan.LanRemoteSession.isActive()) {
+                        com.eddyizm.tempus.lan.LanRemoteSession.sleepTimer("end", 0);
+                        return;
+                    }
+                    SleepTimerManager.getInstance().startEndOfTrack();
+                }
+            });
+            dialog.show(requireActivity().getSupportFragmentManager(), null);
+        });
+
+        TextView equalizerRow = view.findViewById(R.id.equalizer_row);
+        if (Preferences.getSelectedEqualizer() != 1) {
+            equalizerRow.setVisibility(View.VISIBLE);
+            equalizerRow.setOnClickListener(v -> {
+                if (com.eddyizm.tempus.lan.LanRemoteSession.isActive()) {
+                    Toast.makeText(requireContext(), R.string.lan_receiver_audio_settings, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                NavOptions navOptions = new NavOptions.Builder()
+                        .setLaunchSingleTop(true)
+                        .setPopUpTo(R.id.equalizerFragment, true)
+                        .build();
+                NavHostFragment.findNavController(this).navigate(R.id.equalizerFragment, null, navOptions);
+                dismissBottomSheet();
+            });
+        }
+
+        TextView lanPlayRow = view.findViewById(R.id.lan_play_row);
+        if (com.eddyizm.tempus.lan.LanDevicePicker.isOffered()) {
+            lanPlayRow.setVisibility(View.VISIBLE);
+            lanPlayRow.setOnClickListener(v -> {
+                com.eddyizm.tempus.lan.LanDevicePicker.toggle(requireActivity());
+                dismissBottomSheet();
+            });
+        }
+    }
+
+    private void applyPlaybackSpeed(float speed) {
+        if (com.eddyizm.tempus.lan.LanRemoteSession.isActive()) {
+            com.eddyizm.tempus.lan.LanRemoteSession.playbackParameters(speed, playbackPitch(speed));
+            return;
+        }
+        MainActivity activity = (MainActivity) requireActivity();
+        ListenableFuture<MediaBrowser> future = activity.getMediaBrowserListenableFuture();
+        if (future == null) return;
+        future.addListener(() -> {
+            try {
+                future.get().setPlaybackParameters(new PlaybackParameters(speed, playbackPitch(speed)));
+            } catch (Exception e) {
+                Log.e(TAG, "Error applying playback speed", e);
+            }
+        }, MoreExecutors.directExecutor());
+    }
+
+    private float playbackPitch(float speed) {
+        if (!Preferences.isPlaybackSpeedPitchEnabled()) return 1.0f;
+        return Preferences.isPlaybackSpeedManualPitchEnabled() ? Preferences.getPlaybackSpeedManualPitch() : speed;
     }
 
     @Override

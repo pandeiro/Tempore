@@ -10,12 +10,9 @@ import android.os.Bundle;
 import android.os.IBinder;
 import android.text.TextUtils;
 import android.util.Log;
-import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.AccelerateDecelerateInterpolator;
-import android.widget.Button;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.RatingBar;
@@ -24,9 +21,10 @@ import android.widget.ToggleButton;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.widget.PopupMenu;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.Format;
 import androidx.media3.common.MediaMetadata;
@@ -38,21 +36,15 @@ import androidx.media3.common.util.RepeatModeUtil;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 import androidx.media3.session.SessionToken;
-import androidx.navigation.NavController;
-import androidx.navigation.NavOptions;
-import androidx.navigation.fragment.NavHostFragment;
-import androidx.transition.ChangeBounds;
-import androidx.transition.Slide;
-import androidx.transition.TransitionManager;
-import androidx.transition.TransitionSet;
 import androidx.viewpager2.widget.ViewPager2;
 
 import com.eddyizm.tempus.R;
 import com.eddyizm.tempus.databinding.InnerFragmentPlayerControllerBinding;
+import com.eddyizm.tempus.service.MediaManager;
 import com.eddyizm.tempus.service.MediaService;
+import com.eddyizm.tempus.subsonic.models.Child;
 import com.eddyizm.tempus.ui.activity.MainActivity;
 import com.eddyizm.tempus.ui.dialog.PlaybackSpeedDialog;
-import com.eddyizm.tempus.ui.dialog.PlaylistChooserDialog;
 import com.eddyizm.tempus.ui.dialog.SleepTimerDialog;
 import com.eddyizm.tempus.util.SleepTimerManager;
 
@@ -76,7 +68,6 @@ import com.google.common.util.concurrent.ListenableFuture;
 import com.google.common.util.concurrent.MoreExecutors;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -97,22 +88,28 @@ public class PlayerControllerFragment extends Fragment {
     private RatingBar songRatingBar;
     private TextView playerMediaTitleLabel;
     private TextView playerArtistNameLabel;
-    private Button playbackSpeedButton;
+    private TextView playerAlbumNameLabel;
+    private TextView playerAlbumSeparatorLabel;
+    private Chip playbackSpeedButton;
     private ToggleButton skipSilenceToggleButton;
-    private Chip playerMediaExtension;
-    private TextView playerMediaBitrate;
+    private Chip playerQualityChip;
     private ConstraintLayout playerQuickActionView;
     private ImageButton playerOpenQueueButton;
     private ImageButton playerOpenLyricsButton;
+    private ImageButton playerOpenRadioButton;
     private ImageButton playerTrackInfo;
     private LinearLayout ratingContainer;
-    private LinearLayout sleepTimerContainer;
-    private ImageButton sleepTimerButton;
-    private android.widget.TextView sleepTimerLabel;
+    private Chip sleepTimerChip;
     private ChipGroup assetLinkChipGroup;
     private Chip playerSongLinkChip;
     private Chip playerAlbumLinkChip;
     private Chip playerArtistLinkChip;
+    private com.google.android.material.chip.Chip viewRemoteToggle;
+    // Quality chip content: format part (suffix / transcode label) and bitrate part
+    // (kbps • depth • rate), assembled by updateQualityChip().
+    private String qualityFormatText = "";
+    private String qualityDetailText = "";
+    private Observer<List<Child>> radioMixObserver;
 
     private MainActivity activity;
     private PlayerBottomSheetViewModel playerBottomSheetViewModel;
@@ -137,13 +134,10 @@ public class PlayerControllerFragment extends Fragment {
         com.eddyizm.tempus.App.getInstance().getPreferences().registerOnSharedPreferenceChangeListener(lanSwitchListener);
         com.eddyizm.tempus.lan.LanRemoteSession.state().observe(getViewLifecycleOwner(), state -> refreshPlaybackDestination());
         com.eddyizm.tempus.lan.LanRemoteSession.queueState().observe(getViewLifecycleOwner(), queue -> refreshPlaybackDestination());
-        bind.playerRemoteToggle.setOnClickListener(v -> com.eddyizm.tempus.lan.LanDevicePicker.toggle(requireActivity()));
-        initOverflowButton();
+        initTrackMenuButton();
         initQuickActionView();
         initCoverLyricsSlideView();
         initMediaListenable();
-        initMediaLabelButton();
-        initArtistLabelButton();
 
         // Sync UI immediately in case a timer survived a rotation.
         updateSleepTimerUI();
@@ -181,16 +175,15 @@ public class PlayerControllerFragment extends Fragment {
             remotePlayer.refresh();
             bind.nowPlayingMediaControllerView.setPlayer(remotePlayer);
             com.eddyizm.tempus.lan.LanRemoteState state = com.eddyizm.tempus.lan.LanRemoteSession.current();
-            bind.playerRemoteToggle.setText(getString(R.string.lan_operating_on, state.getName()));
-            bind.playerRemoteToggle.setContentDescription(getString(R.string.lan_controlling, state.getName()));
-            bind.playerRemoteToggle.setSelected(true);
+            viewRemoteToggle.setText(getString(R.string.lan_operating_on, state.getName()));
+            viewRemoteToggle.setContentDescription(getString(R.string.lan_controlling, state.getName()));
+            viewRemoteToggle.setSelected(true);
             bind.nowPlayingMediaControllerView.setShowShuffleButton(true);
             bind.nowPlayingMediaControllerView.setRepeatToggleModes(RepeatModeUtil.REPEAT_TOGGLE_MODE_ALL | RepeatModeUtil.REPEAT_TOGGLE_MODE_ONE);
             bind.nowPlayingMediaControllerView.setShowRewindButton(false);
             bind.nowPlayingMediaControllerView.setShowFastForwardButton(false);
             bind.nowPlayingMediaControllerView.setShowPreviousButton(true);
             bind.nowPlayingMediaControllerView.setShowNextButton(true);
-            playbackSpeedButton.setVisibility(View.VISIBLE);
             skipSilenceToggleButton.setVisibility(View.GONE);
             buttonFavorite.setVisibility(View.VISIBLE);
             var displayedSong = playerBottomSheetViewModel.getLiveMedia().getValue();
@@ -201,12 +194,13 @@ public class PlayerControllerFragment extends Fragment {
                 setMetadata(metadata);
                 setMediaInfo(metadata);
                 playbackSpeedButton.setText(getString(R.string.player_playback_speed, state.getSpeed()));
+                playbackSpeedButton.setVisibility(state.getSpeed() != 1.0f ? View.VISIBLE : View.GONE);
                 updateSleepTimerUI();
             } finally { renderingRemote = false; }
         } else {
-            bind.playerRemoteToggle.setText(R.string.lan_play_on);
-            bind.playerRemoteToggle.setContentDescription(getString(R.string.lan_play_on));
-            bind.playerRemoteToggle.setSelected(false);
+            viewRemoteToggle.setText(R.string.lan_play_on);
+            viewRemoteToggle.setContentDescription(getString(R.string.lan_play_on));
+            viewRemoteToggle.setSelected(false);
             buttonFavorite.setEnabled(true);
             MediaBrowser browser = getBrowser();
             if (browser != null) {
@@ -224,13 +218,15 @@ public class PlayerControllerFragment extends Fragment {
         playerOverflowButton = bind.getRoot().findViewById(R.id.player_overflow_button);
         playerMediaTitleLabel = bind.getRoot().findViewById(R.id.player_media_title_label);
         playerArtistNameLabel = bind.getRoot().findViewById(R.id.player_artist_name_label);
+        playerAlbumNameLabel = bind.getRoot().findViewById(R.id.player_album_name_label);
+        playerAlbumSeparatorLabel = bind.getRoot().findViewById(R.id.player_artist_album_separator);
         playbackSpeedButton = bind.getRoot().findViewById(R.id.player_playback_speed_button);
         skipSilenceToggleButton = bind.getRoot().findViewById(R.id.player_skip_silence_toggle_button);
-        playerMediaExtension = bind.getRoot().findViewById(R.id.player_media_extension);
-        playerMediaBitrate = bind.getRoot().findViewById(R.id.player_media_bitrate);
+        playerQualityChip = bind.getRoot().findViewById(R.id.player_quality_chip);
         playerQuickActionView = bind.getRoot().findViewById(R.id.player_quick_action_view);
         playerOpenQueueButton = bind.getRoot().findViewById(R.id.player_open_queue_button);
         playerOpenLyricsButton = bind.getRoot().findViewById(R.id.player_open_lyrics_button);
+        playerOpenRadioButton = bind.getRoot().findViewById(R.id.player_open_radio_button);
         playerTrackInfo = bind.getRoot().findViewById(R.id.player_info_track);
         songRatingBar = bind.getRoot().findViewById(R.id.song_rating_bar);
         ratingContainer = bind.getRoot().findViewById(R.id.rating_container);
@@ -238,45 +234,32 @@ public class PlayerControllerFragment extends Fragment {
         playerSongLinkChip = bind.getRoot().findViewById(R.id.asset_link_song_chip);
         playerAlbumLinkChip = bind.getRoot().findViewById(R.id.asset_link_album_chip);
         playerArtistLinkChip = bind.getRoot().findViewById(R.id.asset_link_artist_chip);
-        sleepTimerContainer = bind.getRoot().findViewById(R.id.player_sleep_timer_container);
-        sleepTimerButton = bind.getRoot().findViewById(R.id.player_sleep_timer_button);
-        sleepTimerLabel = bind.getRoot().findViewById(R.id.player_sleep_timer_label);
+        sleepTimerChip = bind.getRoot().findViewById(R.id.player_sleep_timer_chip);
+        viewRemoteToggle = bind.getRoot().findViewById(R.id.player_remote_toggle);
+        viewRemoteToggle.setOnClickListener(v -> com.eddyizm.tempus.lan.LanDevicePicker.toggle(requireActivity()));
         checkAndSetRatingContainerVisibility();
     }
 
-    private void initOverflowButton() {
-        // Not available on sw600dp
+    private void initTrackMenuButton() {
         if (playerOverflowButton != null) {
-            playerOverflowButton.setOnClickListener(v -> {
-                PopupMenu popup = new PopupMenu(requireContext(), v);
-                popup.inflate(R.menu.player_overflow_menu);
-
-                int selectedEq = Preferences.getSelectedEqualizer();
-                if (selectedEq != 1) {
-                    popup.getMenu().removeItem(R.id.action_open_equalizer);
-                }
-                if (!com.eddyizm.tempus.lan.LanDevicePicker.isOffered()) {
-                    popup.getMenu().removeItem(R.id.action_lan_playback);
-                }
-
-                popup.setOnMenuItemClickListener(item -> {
-                    if (item.getItemId() == R.id.action_lan_playback) {
-                        com.eddyizm.tempus.lan.LanDevicePicker.toggle(requireActivity());
-                        return true;
-                    }
-                    if (item.getItemId() == R.id.action_open_equalizer) {
-                        navigateToEqualizerFragment();
-                        return true;
-                    } else if (item.getItemId() == R.id.action_add_to_playlist) {
-                        openAddToPlaylistDialog();
-                        return true;
-                    } else {
-                        return false;
-                    }
-                });
-                popup.show();
-            });
+            playerOverflowButton.setOnClickListener(v -> showTrackMenu());
         }
+    }
+
+    /**
+     * The ⋮ menu is the regular track menu (SongBottomSheetDialog) in player mode:
+     * Play next / Add to queue hidden, player-only rows appended.
+     */
+    private void showTrackMenu() {
+        Child song = playerBottomSheetViewModel.getLiveMedia().getValue();
+        if (song == null) return;
+        Bundle bundle = new Bundle();
+        bundle.putParcelable(Constants.TRACK_OBJECT, song);
+        bundle.putBoolean(Constants.PLAYER_MODE, true);
+        com.eddyizm.tempus.ui.fragment.bottomsheetdialog.SongBottomSheetDialog dialog =
+                new com.eddyizm.tempus.ui.fragment.bottomsheetdialog.SongBottomSheetDialog();
+        dialog.setArguments(bundle);
+        dialog.show(requireActivity().getSupportFragmentManager(), null);
     }
 
     private void initQuickActionView() {
@@ -298,6 +281,31 @@ public class PlayerControllerFragment extends Fragment {
                 playerMediaCoverViewPager.setCurrentItem(0, true);
             }
         });
+        playerOpenRadioButton.setOnClickListener(view -> startRadio());
+    }
+
+    /**
+     * Radio = instant mix from the current track that replaces the queue (the one
+     * behavior the track menu's "Instant mix" always had). Multiple clicks replace
+     * the previous pending observer so a fast re-tap cannot fire startQueue twice.
+     */
+    private void startRadio() {
+        Child song = playerBottomSheetViewModel.getLiveMedia().getValue();
+        if (song == null) return;
+        ListenableFuture<MediaBrowser> future = activity.getMediaBrowserListenableFuture();
+        if (future == null) return;
+        Toast.makeText(requireContext(), R.string.bottom_sheet_generating_instant_mix, Toast.LENGTH_SHORT).show();
+
+        LiveData<List<Child>> mix = playerBottomSheetViewModel.getMediaInstantMix(getViewLifecycleOwner(), song);
+        if (radioMixObserver != null) {
+            mix.removeObserver(radioMixObserver);
+        }
+        radioMixObserver = media -> {
+            if (media == null || media.isEmpty() || !isAdded()) return;
+            MusicUtil.ratingFilter(media);
+            MediaManager.startQueue(future, media, 0);
+        };
+        mix.observe(getViewLifecycleOwner(), radioMixObserver);
     }
 
     private void initializeBrowser() {
@@ -462,10 +470,10 @@ public class PlayerControllerFragment extends Fragment {
                     ? mediaMetadata.extras.getInt("bitDepth", 0) + "b"
                     : "";
 
-            playerMediaExtension.setText(extension);
+            qualityFormatText = extension;
 
             if (bitrate.equals("Original") && !isLocal) {
-                playerMediaBitrate.setVisibility(View.GONE);
+                qualityDetailText = "";
             } else {
                 List<String> items = new ArrayList<>();
                 if (!bitrate.trim().isEmpty())
@@ -474,11 +482,9 @@ public class PlayerControllerFragment extends Fragment {
                     items.add(bitDepth);
                 if (!samplingRate.trim().isEmpty())
                     items.add(samplingRate);
-                String mediaQuality = TextUtils.join(" • ", items);
-
-                playerMediaBitrate.setVisibility(Preferences.getBitrateVisible() ? View.VISIBLE : View.GONE);
-                playerMediaBitrate.setText(isLocal ? mediaQuality : mediaQuality);
+                qualityDetailText = TextUtils.join(" • ", items);
             }
+            updateQualityChip();
         }
 
         if (!isLocal) {
@@ -490,11 +496,22 @@ public class PlayerControllerFragment extends Fragment {
             dialog.show(activity.getSupportFragmentManager(), null);
         });
 
-        playerMediaExtension.setOnClickListener(v -> toggleBitrateVisibility());
-        playerMediaExtension.setOnLongClickListener(v -> toggleQuickActionVisiblity());
+        playerQualityChip.setOnClickListener(view -> {
+            TrackInfoDialog dialog = new TrackInfoDialog(mediaMetadata);
+            dialog.show(activity.getSupportFragmentManager(), null);
+        });
+    }
 
-        playerMediaBitrate.setOnClickListener(v -> toggleBitrateVisibility());
-        playerMediaBitrate.setOnLongClickListener(v -> toggleQuickActionVisiblity());
+    private void updateQualityChip() {
+        if (playerQualityChip == null) return;
+        StringBuilder text = new StringBuilder(qualityFormatText == null ? "" : qualityFormatText);
+        if (qualityDetailText != null && !qualityDetailText.isEmpty() && Preferences.getBitrateVisible()) {
+            if (text.length() > 0) text.append(" • ");
+            text.append(qualityDetailText);
+        }
+        playerQualityChip.setText(text.length() > 0
+                ? text.toString()
+                : getString(R.string.player_unknown_format));
     }
 
     private MediaBrowser getBrowser() {
@@ -509,7 +526,7 @@ public class PlayerControllerFragment extends Fragment {
 
     private void setMediaFormatFromFileReturnedByServer() {
         if (com.eddyizm.tempus.lan.LanRemoteSession.isActive()) return;
-        if (playerMediaExtension == null) return;
+        if (playerQualityChip == null) return;
 
         MediaBrowser browser = getBrowser();
         // Guard against local files here too: onTracksChanged also calls this, and a local
@@ -531,57 +548,23 @@ public class PlayerControllerFragment extends Fragment {
         boolean transcoded = MusicUtil.isTranscodedFormat(actual, original);
 
         if (actual != null && !actual.isEmpty()) {
-            playerMediaExtension.setText(transcoded
+            qualityFormatText = transcoded
                     ? actual + " (" + getString(R.string.player_transcoding) + ")"
-                    : actual);
+                    : actual;
         }
 
         if (Objects.equals(browser.getMediaMetadata().extras.getString("type"), Constants.MEDIA_TYPE_RADIO)) {
-            playerMediaBitrate.setText((format.bitrate / 1000) + "kbps");
-            playerMediaBitrate.setVisibility(Preferences.getBitrateVisible() ? View.VISIBLE : View.GONE);
+            qualityDetailText = (format.bitrate / 1000) + "kbps";
         } else if (format.bitrate != Format.NO_VALUE && format.bitrate > 0) {
             if (transcoded) {
-                playerMediaBitrate.setText((format.bitrate / 1000) + "kbps");
-                playerMediaBitrate.setVisibility(Preferences.getBitrateVisible() ? View.VISIBLE : View.GONE);
+                qualityDetailText = (format.bitrate / 1000) + "kbps";
             }
         } else if (transcoded) {
             String targetBitrate = MusicUtil.getBitratePreference();
-            if (!targetBitrate.equals("0")) {
-                playerMediaBitrate.setText(targetBitrate + "kbps");
-                playerMediaBitrate.setVisibility(Preferences.getBitrateVisible() ? View.VISIBLE : View.GONE);
-            } else {
-                playerMediaBitrate.setVisibility(View.GONE);
-            }
+            qualityDetailText = !targetBitrate.equals("0") ? targetBitrate + "kbps" : "";
         }
+        updateQualityChip();
 
-    }
-
-    private void toggleBitrateVisibility() {
-        ViewGroup parent = (ViewGroup) playerMediaBitrate.getParent();
-
-        TransitionSet transition = new TransitionSet()
-                .addTransition(new Slide(Gravity.START))
-                .addTransition(new ChangeBounds())
-                .setDuration(500)
-                .setInterpolator(new AccelerateDecelerateInterpolator());
-        TransitionManager.beginDelayedTransition(parent, transition);
-
-        playerMediaBitrate.setVisibility(Preferences.getBitrateVisible() ? View.GONE : View.VISIBLE);
-        Preferences.setBitrateVisible(!Preferences.getBitrateVisible());
-    }
-
-    private boolean toggleQuickActionVisiblity() {
-        ViewGroup parent = (ViewGroup) playerQuickActionView.getParent();
-
-        TransitionSet transition = new TransitionSet()
-                .addTransition(new Slide(Gravity.BOTTOM))
-                .addTransition(new ChangeBounds())
-                .setDuration(500)
-                .setInterpolator(new AccelerateDecelerateInterpolator());
-        TransitionManager.beginDelayedTransition(parent, transition);
-        playerQuickActionView.setVisibility(Preferences.getQuickActionVisible() ? View.GONE : View.VISIBLE);
-        Preferences.setQuickActionVisible(!Preferences.getQuickActionVisible());
-        return true;
     }
 
     private void updateAssetLinkChips(MediaMetadata mediaMetadata) {
@@ -594,6 +577,13 @@ public class PlayerControllerFragment extends Fragment {
             clearAssetLinkChip(playerSongLinkChip);
             clearAssetLinkChip(playerAlbumLinkChip);
             clearAssetLinkChip(playerArtistLinkChip);
+            // Radio has no album/artist pages: stale listeners from the previous
+            // track must not survive a station change.
+            bindAssetLinkView(playerMediaTitleLabel, null);
+            bindAssetLinkView(playerArtistNameLabel, null);
+            bindAssetLinkView(playerAlbumNameLabel, null);
+            playerAlbumSeparatorLabel.setVisibility(View.GONE);
+            playerAlbumNameLabel.setVisibility(View.GONE);
             syncAssetLinkGroupVisibility();
             return;
         }
@@ -606,9 +596,36 @@ public class PlayerControllerFragment extends Fragment {
         AssetLinkUtil.AssetLink albumLink = bindAssetLinkChip(playerAlbumLinkChip, AssetLinkUtil.TYPE_ALBUM, albumId);
         AssetLinkUtil.AssetLink artistLink = bindAssetLinkChip(playerArtistLinkChip, AssetLinkUtil.TYPE_ARTIST,
                 artistId);
+
+        // The artwork itself is inert now: the overlay is gone and navigation lives
+        // in the title and the Artist • Album line.
+        bindAssetLinkView(playerMediaCoverViewPager, null);
+
+        // Title tap opens the same track menu as ⋮; the line below carries the two
+        // navigation targets, built from the track's own ids so they work at once.
         bindAssetLinkView(playerMediaTitleLabel, songLink);
+        if (songLink != null) {
+            playerMediaTitleLabel.setOnClickListener(v -> showTrackMenu());
+            setupCopyTextOnLongTap(playerMediaTitleLabel);
+        }
         bindAssetLinkView(playerArtistNameLabel, artistLink != null ? artistLink : songLink);
-        bindAssetLinkView(playerMediaCoverViewPager, songLink);
+        if (artistLink != null || songLink != null) {
+            setupCopyTextOnLongTap(playerArtistNameLabel);
+        }
+        bindAssetLinkView(playerAlbumNameLabel, albumLink);
+        if (albumLink != null) {
+            setupCopyTextOnLongTap(playerAlbumNameLabel);
+        }
+        CharSequence albumTitle = mediaMetadata.albumTitle;
+        boolean hasAlbum = albumLink != null && !TextUtils.isEmpty(albumTitle);
+        if (hasAlbum) {
+            setTextIfChanged(playerAlbumNameLabel, albumTitle);
+            playerAlbumNameLabel.setVisibility(View.VISIBLE);
+            playerAlbumSeparatorLabel.setVisibility(View.VISIBLE);
+        } else {
+            playerAlbumNameLabel.setVisibility(View.GONE);
+            playerAlbumSeparatorLabel.setVisibility(View.GONE);
+        }
         syncAssetLinkGroupVisibility();
     }
 
@@ -711,7 +728,6 @@ public class PlayerControllerFragment extends Fragment {
                     bind.nowPlayingMediaControllerView.setShowNextButton(false);
                     bind.nowPlayingMediaControllerView.setShowFastForwardButton(true);
                     bind.nowPlayingMediaControllerView.setRepeatToggleModes(RepeatModeUtil.REPEAT_TOGGLE_MODE_NONE);
-                    bind.getRoot().findViewById(R.id.player_playback_speed_button).setVisibility(View.VISIBLE);
                     bind.getRoot().findViewById(R.id.player_skip_silence_toggle_button).setVisibility(View.VISIBLE);
                     bind.getRoot().findViewById(R.id.button_favorite).setVisibility(View.GONE);
                     setPlaybackParameters(mediaBrowser);
@@ -723,7 +739,6 @@ public class PlayerControllerFragment extends Fragment {
                     bind.nowPlayingMediaControllerView.setShowNextButton(false);
                     bind.nowPlayingMediaControllerView.setShowFastForwardButton(false);
                     bind.nowPlayingMediaControllerView.setRepeatToggleModes(RepeatModeUtil.REPEAT_TOGGLE_MODE_NONE);
-                    bind.getRoot().findViewById(R.id.player_playback_speed_button).setVisibility(View.GONE);
                     bind.getRoot().findViewById(R.id.player_skip_silence_toggle_button).setVisibility(View.GONE);
                     bind.getRoot().findViewById(R.id.button_favorite).setVisibility(View.GONE);
                     setPlaybackParameters(mediaBrowser);
@@ -737,7 +752,6 @@ public class PlayerControllerFragment extends Fragment {
                     bind.nowPlayingMediaControllerView.setShowFastForwardButton(false);
                     bind.nowPlayingMediaControllerView.setRepeatToggleModes(
                             RepeatModeUtil.REPEAT_TOGGLE_MODE_ALL | RepeatModeUtil.REPEAT_TOGGLE_MODE_ONE);
-                    bind.getRoot().findViewById(R.id.player_playback_speed_button).setVisibility(View.VISIBLE);
                     bind.getRoot().findViewById(R.id.player_skip_silence_toggle_button).setVisibility(View.GONE);
                     bind.getRoot().findViewById(R.id.button_favorite).setVisibility(View.VISIBLE);
                     setPlaybackParameters(mediaBrowser);
@@ -757,7 +771,7 @@ public class PlayerControllerFragment extends Fragment {
      * - the player pauses automatically when the timer expires.
      */
     private void initSleepTimerButton(MediaBrowser mediaBrowser) {
-        sleepTimerButton.setOnClickListener(v -> {
+        sleepTimerChip.setOnClickListener(v -> {
             SleepTimerDialog dialog = new SleepTimerDialog();
             dialog.setSleepTimerListener(new SleepTimerDialog.SleepTimerListener() {
                 @Override
@@ -798,13 +812,12 @@ public class PlayerControllerFragment extends Fragment {
     }
 
     /**
-     * Refreshes the sleep timer button tint and the countdown label to
-     * reflect the current timer state. Safe to call from any thread because
-     * {@link SleepTimerManager} always invokes the tick listener on the
-     * main thread.
+     * Refreshes the sleep timer countdown chip: visible only while a timer runs.
+     * Safe to call from any thread because {@link SleepTimerManager} always
+     * invokes the tick listener on the main thread.
      */
     private void updateSleepTimerUI() {
-        if (sleepTimerButton == null || sleepTimerLabel == null)
+        if (sleepTimerChip == null)
             return;
 
         boolean remote = com.eddyizm.tempus.lan.LanRemoteSession.isActive();
@@ -816,19 +829,10 @@ public class PlayerControllerFragment extends Fragment {
             String label = isEndOfTrack
                     ? getString(R.string.sleep_timer_end_of_track_label)
                     : remote ? remoteState.getTimerRemaining() : SleepTimerManager.getInstance().getRemainingFormatted();
-            sleepTimerLabel.setText(label);
-            sleepTimerLabel.setVisibility(View.VISIBLE);
-            int accentColor = com.google.android.material.color.MaterialColors.getColor(
-                    sleepTimerButton, com.google.android.material.R.attr.colorPrimary);
-            ImageViewCompat.setImageTintList(sleepTimerButton,
-                    ColorStateList.valueOf(accentColor));
+            sleepTimerChip.setText(label);
+            sleepTimerChip.setVisibility(View.VISIBLE);
         } else {
-            sleepTimerLabel.setVisibility(View.GONE);
-            sleepTimerLabel.setText("");
-            int defaultColor = com.google.android.material.color.MaterialColors.getColor(
-                    sleepTimerButton, com.google.android.material.R.attr.colorOnSurface);
-            ImageViewCompat.setImageTintList(sleepTimerButton,
-                    ColorStateList.valueOf(defaultColor));
+            sleepTimerChip.setVisibility(View.GONE);
         }
     }
 
@@ -930,34 +934,6 @@ public class PlayerControllerFragment extends Fragment {
         });
     }
 
-    private void initMediaLabelButton() {
-        playerBottomSheetViewModel.getLiveAlbum().observe(getViewLifecycleOwner(), album -> {
-            if (album != null) {
-                playerMediaTitleLabel.setOnClickListener(view -> {
-                    Bundle bundle = new Bundle();
-                    bundle.putParcelable(Constants.ALBUM_OBJECT, album);
-                    NavHostFragment.findNavController(this).navigate(R.id.albumPageFragment, bundle);
-                    activity.collapseBottomSheetDelayed();
-                });
-                setupCopyTextOnLongTap(playerMediaTitleLabel);
-            }
-        });
-    }
-
-    private void initArtistLabelButton() {
-        playerBottomSheetViewModel.getLiveArtist().observe(getViewLifecycleOwner(), artist -> {
-            if (artist != null) {
-                playerArtistNameLabel.setOnClickListener(view -> {
-                    Bundle bundle = new Bundle();
-                    bundle.putParcelable(Constants.ARTIST_OBJECT, artist);
-                    NavHostFragment.findNavController(this).navigate(R.id.artistPageFragment, bundle);
-                    activity.collapseBottomSheetDelayed();
-                });
-                setupCopyTextOnLongTap(playerArtistNameLabel);
-            }
-        });
-    }
-
     private void setupCopyTextOnLongTap(TextView textView) {
         if (textView == null) return;
         textView.setOnLongClickListener(v -> {
@@ -986,32 +962,6 @@ public class PlayerControllerFragment extends Fragment {
         });
     }
 
-    private void openAddToPlaylistDialog() {
-        var song = playerBottomSheetViewModel.getLiveMedia().getValue();
-        if (song != null) {
-            Bundle bundle = new Bundle();
-            bundle.putParcelableArrayList(Constants.TRACKS_OBJECT, new ArrayList<>(Collections.singletonList(song)));
-            PlaylistChooserDialog dialog = new PlaylistChooserDialog();
-            dialog.setArguments(bundle);
-            dialog.show(requireActivity().getSupportFragmentManager(), null);
-        }
-    }
-
-    private void navigateToEqualizerFragment() {
-        if (com.eddyizm.tempus.lan.LanRemoteSession.isActive()) {
-            Toast.makeText(requireContext(), R.string.lan_receiver_audio_settings, Toast.LENGTH_LONG).show();
-            return;
-        }
-        NavController navController = NavHostFragment.findNavController(this);
-        NavOptions navOptions = new NavOptions.Builder()
-                .setLaunchSingleTop(true)
-                .setPopUpTo(R.id.equalizerFragment, true)
-                .build();
-        navController.navigate(R.id.equalizerFragment, null, navOptions);
-        if (activity != null)
-            activity.collapseBottomSheetDelayed();
-    }
-
     public void goToControllerPage() {
         playerMediaCoverViewPager.setCurrentItem(0, false);
     }
@@ -1036,12 +986,12 @@ public class PlayerControllerFragment extends Fragment {
     }
 
     private void setPlaybackParameters(MediaBrowser mediaBrowser) {
-        Button playbackSpeedButton = bind.getRoot().findViewById(R.id.player_playback_speed_button);
         float currentSpeed = Preferences.getPlaybackSpeed();
         boolean skipSilence = Preferences.isSkipSilenceMode();
 
         mediaBrowser.setPlaybackParameters(getPlaybackParameters(currentSpeed));
         playbackSpeedButton.setText(getString(R.string.player_playback_speed, currentSpeed));
+        playbackSpeedButton.setVisibility(currentSpeed != 1.0f ? View.VISIBLE : View.GONE);
 
         // TODO Skippare il silenzio
         skipSilenceToggleButton.setChecked(skipSilence);
@@ -1054,6 +1004,7 @@ public class PlayerControllerFragment extends Fragment {
 
     private void applyPlaybackSpeed(float speed) {
         playbackSpeedButton.setText(getString(R.string.player_playback_speed, speed));
+        playbackSpeedButton.setVisibility(speed != 1.0f ? View.VISIBLE : View.GONE);
         if (com.eddyizm.tempus.lan.LanRemoteSession.isActive()) {
             com.eddyizm.tempus.lan.LanRemoteSession.playbackParameters(speed, getPlaybackParameters(speed).pitch);
             return;
@@ -1115,7 +1066,7 @@ public class PlayerControllerFragment extends Fragment {
 
     private void updateRemoteToggleVisibility() {
         if (bind == null) return;
-        bind.playerRemoteToggle.setVisibility(com.eddyizm.tempus.lan.LanDevicePicker.isOffered() ? View.VISIBLE : View.GONE);
+        viewRemoteToggle.setVisibility(com.eddyizm.tempus.lan.LanDevicePicker.isOffered() ? View.VISIBLE : View.GONE);
     }
 
     @Override

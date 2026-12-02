@@ -707,6 +707,44 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
   files / 287 lines against a 25 / 300 cap) is raised per phase by the measured delta.
 - Work happens on the epic branch `epic/listening-ux`, with one PR per phase.
 
+### 2026-12-01 — Listening UX P1 "Now Playing" built (spec §9.1)
+
+- **Implemented on `epic/listening-ux`, no device pass yet** (Pixel/Navidrome acceptance per
+  §9.8 pending). Seam delta measured: 15 files / +1,014 added lines (net committed ~38 files /
+  ~1,290 added after deleting `player_overflow_menu.xml`); cap raised to 40 / 1,300 in
+  `check-seams.sh`; seams recorded as P1-1..P1-7 in `slsk/SEAMS.md` with anchors.
+- **Artist • Album line**: `player_artist_name_label` keeps the artist; new
+  `player_album_name_label` + `player_artist_album_separator` ("•") sit to its right. Both are
+  link-styled (`AssetLinkUtil.applyLinkAppearance`) and navigate via the track's own
+  `albumId`/`artistId` (`activity.openAssetLink`), so they work immediately — the
+  `getLiveAlbum()`/`getLiveArtist()` deferred listeners (`initMediaLabelButton` /
+  `initArtistLabelButton`) are deleted. Long-press still copies the visible text; when
+  `albumId` or the metadata album title is missing (radio, podcasts), the album part is hidden.
+- **⋮ opens the track menu**: `SongBottomSheetDialog` reused in a new player mode
+  (`Constants.PLAYER_MODE`): Play next / Add to queue hidden, four rows appended — Playback
+  speed, Sleep timer, Equalizer (only when the built-in EQ is selected), LAN play (only when
+  offered). `player_overflow_menu.xml` deleted.
+- **Cover overlay removed**: tap button, 2×2 button group and its four handlers are gone from
+  `PlayerCoverFragment` / `inner_fragment_player_cover.xml`. Download and Add to playlist now
+  live in ⋮; the duplicate Lyrics button is gone; the artwork itself is inert.
+- **Top row demoted to a chip row under the art** (`player_chip_row`, all four controller
+  layout variants): one quality chip (format + bitrate/depth/rate; tap = track-info dialog;
+  the bitrate-visibility preference still gates the bitrate part), speed chip visible only
+  ≠1.00x, LAN target chip (active device when `LanDevicePicker.isOffered()`, moved in from the
+  parent layout), sleep-timer countdown chip while a timer runs. The long-press toggles for
+  bitrate/quick-row visibility were removed with the old top row.
+- **Bottom row = Radio · Lyrics · Info · Queue**: Radio generates an instant mix from the
+  current track and **replaces** the queue (`MediaManager.startQueue`, matching the track
+  menu) — the overlay's append (`enqueue`) behavior is gone. Info moves from the old top row
+  into the bottom row; land variants keep their hidden quick-action row, Info stays reachable
+  via the quality chip. sw600dp gains a ⋮ button (it had none).
+- **Queue rows**: long-press opens the same player-mode track menu
+  (`PlayerQueueItem` → `PlayerQueueList` → `PlayerQueueSheet` → `PlayerQueueBridge`); swipe
+  and drag unchanged.
+- **P1b ("Playing from …") deferred** as planned — not started in this pass.
+- **Verified**: `assembleTempusDebug`, `assembleDegoogledDebug`, `lintTempusDebug`,
+  `testTempusDebugUnitTest`, `check-seams.sh` all green.
+
 ## 7. Backlog (post-MVP candidates)
 
 - Revisit `POST /transfers/downloads/batches` when the server upgrades past slskd 0.26.x
@@ -872,6 +910,10 @@ has most of the actions (track menu, instant mix, album/artist pages, a strong q
 but they're hidden, duplicated, or missing from the surface the user is on.
 
 ### 9.1 Now Playing (phase P1)
+
+**As built (2026-12-01, no device pass yet):** everything below is implemented except P1b
+("Playing from …"), which stays deferred. Details and the seam/budget accounting are in the
+development-log entry of the same date; seams P1-1..P1-7 in `slsk/SEAMS.md`.
 
 **Today** (`PlayerControllerFragment`, `PlayerCoverFragment`, `inner_fragment_player_*`):
 - The title opens the album and the artist opens the artist page, but neither looks

@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.Observer
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import com.eddyizm.tempus.R
 import com.eddyizm.tempus.lan.LanRemoteSession
@@ -28,6 +29,8 @@ import com.eddyizm.tempus.subsonic.models.Child
 import com.eddyizm.tempus.subsonic.models.PlayQueue
 import com.eddyizm.tempus.ui.dialog.PlaylistChooserDialog
 import com.eddyizm.tempus.ui.fragment.PlayerBottomSheetFragment
+import com.eddyizm.tempus.ui.fragment.bottomsheetdialog.SongBottomSheetDialog
+import com.eddyizm.tempus.viewmodel.SongBottomSheetViewModel
 import com.eddyizm.tempus.util.Constants
 import com.eddyizm.tempus.util.DownloadUtil
 import com.eddyizm.tempus.util.ExternalAudioReader
@@ -194,6 +197,18 @@ class PlayerQueueBridge @JvmOverloads constructor(
                                 Log.e("PlayerQueueBridge", "Error triggering playback", e)
                             }
                         }, ContextCompat.getMainExecutor(context))
+                    },
+                    onTrackLongClick = { _, clickedSong ->
+                        // Long-press opens the same track menu as the player's ⋮:
+                        // player mode hides Play next / Add to queue.
+                        val activity = fragment.requireActivity()
+                        ViewModelProvider(activity)[SongBottomSheetViewModel::class.java].setSong(clickedSong)
+                        val dialog = SongBottomSheetDialog()
+                        dialog.arguments = Bundle().apply {
+                            putParcelable(Constants.TRACK_OBJECT, clickedSong)
+                            putBoolean(Constants.PLAYER_MODE, true)
+                        }
+                        dialog.show(activity.supportFragmentManager, null)
                     },
                     onRemoveTrack = { removeIndex ->
                         if (LanRemoteSession.isActive()) {

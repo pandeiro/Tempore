@@ -3,10 +3,6 @@ package com.eddyizm.tempus.ui.fragment
 import android.content.ComponentName
 import android.net.Uri
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
-import android.transition.Fade
-import android.transition.TransitionManager
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -25,22 +21,15 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaBrowser
 import androidx.media3.session.SessionToken
 import com.eddyizm.tempus.databinding.InnerFragmentPlayerCoverBinding
-import com.eddyizm.tempus.model.Download
-import com.eddyizm.tempus.service.MediaManager
 import com.eddyizm.tempus.lan.LanRemoteSession
+import com.eddyizm.tempus.service.MediaManager
 import com.eddyizm.tempus.service.MediaService
 import com.eddyizm.tempus.subsonic.models.Child
 import com.eddyizm.tempus.ui.components.NowPlayingArtworkPager
-import com.eddyizm.tempus.ui.dialog.PlaylistChooserDialog
 import com.eddyizm.tempus.util.Constants
-import com.eddyizm.tempus.util.DownloadUtil
-import com.eddyizm.tempus.util.ExternalAudioWriter
-import com.eddyizm.tempus.util.MappingUtil
-import com.eddyizm.tempus.util.Preferences
 import com.eddyizm.tempus.viewmodel.PlayerBottomSheetViewModel
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
-import java.util.ArrayList
 
 @OptIn(markerClass = [UnstableApi::class])
 class PlayerCoverFragment : Fragment() {
@@ -49,8 +38,6 @@ class PlayerCoverFragment : Fragment() {
     private lateinit var playerBottomSheetViewModel: PlayerBottomSheetViewModel
     private var mediaBrowserListenableFuture: ListenableFuture<MediaBrowser>? = null
     private var mediaBrowser: MediaBrowser? = null
-
-    private val handler = Handler(Looper.getMainLooper())
 
     private var queueItems by mutableStateOf<List<Child>>(emptyList())
     private var localQueue: List<Child> = emptyList()
@@ -93,14 +80,13 @@ class PlayerCoverFragment : Fragment() {
                         }
                     },
                     onCoverClick = {
-                        toggleOverlayVisibility(true)
+                        // The cover overlay is gone: the artwork is inert, actions
+                        // live in ⋮ and the bottom row.
                     }
                 )
             }
         }
 
-        initOverlay()
-        initInnerButton()
         observeQueue()
 
         return binding.root
@@ -110,7 +96,6 @@ class PlayerCoverFragment : Fragment() {
         super.onStart()
         initializeBrowser()
         bindMediaController()
-        toggleOverlayVisibility(false)
     }
 
     override fun onStop() {
@@ -120,7 +105,6 @@ class PlayerCoverFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
-        handler.removeCallbacksAndMessages(null)
         bind = null
     }
 
@@ -147,90 +131,12 @@ class PlayerCoverFragment : Fragment() {
         }
     }
 
-    private fun initTapButtonHideTransition() {
-        bind?.let { binding ->
-            binding.nowPlayingTapButton.visibility = View.VISIBLE
-            handler.removeCallbacksAndMessages(null)
-            val runnable = Runnable {
-                bind?.nowPlayingTapButton?.visibility = View.GONE
-            }
-            handler.postDelayed(runnable, 10000)
-        }
-    }
-
     private fun refreshRemoteArtwork() {
         val state = LanRemoteSession.current()
         isRadioStation = false
         queueItems = if (LanRemoteSession.queueIsCurrent()) LanRemoteSession.queueItems()
             else if (state.count > 0) listOf(LanRemoteSession.currentSong()) else emptyList()
         currentPlayingIndex = if (LanRemoteSession.queueIsCurrent()) state.index.coerceAtLeast(0) else 0
-    }
-
-    private fun initOverlay() {
-        bind?.let { binding ->
-            binding.nowPlayingSongCoverButtonGroup.setOnClickListener { toggleOverlayVisibility(false) }
-            binding.nowPlayingTapButton.setOnClickListener { toggleOverlayVisibility(true) }
-        }
-    }
-
-    private fun toggleOverlayVisibility(isVisible: Boolean) {
-        val binding = bind ?: return
-        val transition = Fade().apply {
-            duration = 200
-            addTarget(binding.nowPlayingSongCoverButtonGroup)
-        }
-
-        TransitionManager.beginDelayedTransition(binding.root, transition)
-        binding.nowPlayingSongCoverButtonGroup.visibility = if (isVisible) View.VISIBLE else View.GONE
-        binding.nowPlayingTapButton.visibility = if (isVisible) View.GONE else View.VISIBLE
-
-        if (!isVisible) {
-            initTapButtonHideTransition()
-        }
-    }
-
-    private fun initInnerButton() {
-        playerBottomSheetViewModel.getLiveMedia().observe(viewLifecycleOwner) { song ->
-            val binding = bind ?: return@observe
-            if (song != null) {
-                binding.innerButtonTopLeft.setOnClickListener {
-                    if (Preferences.getDownloadDirectoryUri() == null) {
-                        DownloadUtil.getDownloadTracker(requireContext()).download(
-                            MappingUtil.mapDownload(song),
-                            Download(song)
-                        )
-                    } else {
-                        ExternalAudioWriter.downloadToUserDirectory(requireContext(), song)
-                    }
-                }
-
-                binding.innerButtonTopRight.setOnClickListener {
-                    val tracks = ArrayList<Child>().apply { add(song) }
-                    val bundle = Bundle().apply {
-                        putParcelableArrayList(Constants.TRACKS_OBJECT, tracks)
-                    }
-                    val dialog = PlaylistChooserDialog().apply {
-                        arguments = bundle
-                    }
-                    dialog.show(requireActivity().supportFragmentManager, null)
-                }
-
-                binding.innerButtonBottomLeft.setOnClickListener {
-                    playerBottomSheetViewModel.getMediaInstantMix(viewLifecycleOwner, song).observe(viewLifecycleOwner) { media ->
-                        val future = mediaBrowserListenableFuture
-                        if (future != null && media != null) {
-                            MediaManager.enqueue(future, media, true)
-                        }
-                    }
-                }
-
-                binding.innerButtonBottomRight.setOnClickListener {
-                    val playerBottomSheetFragment = requireActivity().supportFragmentManager
-                        .findFragmentByTag("PlayerBottomSheet") as? PlayerBottomSheetFragment
-                    playerBottomSheetFragment?.goToLyricsPage()
-                }
-            }
-        }
     }
 
     private fun initializeBrowser() {
@@ -266,12 +172,10 @@ class PlayerCoverFragment : Fragment() {
         browser.addListener(object : Player.Listener {
             override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
                 updatePlaybackState(mediaMetadata, browser.currentMediaItemIndex)
-                toggleOverlayVisibility(false)
             }
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 updatePlaybackState(browser.mediaMetadata, browser.currentMediaItemIndex)
-                toggleOverlayVisibility(false)
             }
         })
     }
