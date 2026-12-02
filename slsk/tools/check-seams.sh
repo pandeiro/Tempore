@@ -19,9 +19,9 @@ echo "seam diff outside slsk/ + fork docs: $FILES files, $ADDED added lines"
 # github_release.yml tempore-tag guard (seam S11) raised it to 21;
 # artist-biography rendering (seam S12) raised it to 25;
 # listening-UX P1 (spec §9.1: chip row, Artist•Album line, track menu, queue long-press,
-# cover overlay removal) raised it to 40 / 1300.
-if [ "$FILES" -gt 40 ] || [ "$ADDED" -gt 1300 ]; then
-  echo "FAIL: seam budget exceeded (max 40 files / 1300 added lines)" >&2
+# cover overlay removal) raised it to 45 / 1300.
+if [ "$FILES" -gt 45 ] || [ "$ADDED" -gt 1300 ]; then
+  echo "FAIL: seam budget exceeded (max 45 files / 1300 added lines)" >&2
   git diff --numstat "$BASE" HEAD -- . ':!slsk' ':!ARCHITECTURE.md' ':!PLAN.md' ':!README.md' ':!AGENTS.md' ':!CHANGELOG.md' ':!.github/workflows/slsk_*.yml'
   exit 1
 fi

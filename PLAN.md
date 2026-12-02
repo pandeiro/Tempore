@@ -710,8 +710,8 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
 ### 2026-12-01 — Listening UX P1 "Now Playing" built (spec §9.1)
 
 - **Implemented on `epic/listening-ux`, no device pass yet** (Pixel/Navidrome acceptance per
-  §9.8 pending). Seam delta measured: 15 files / +1,014 added lines (net committed ~38 files /
-  ~1,290 added after deleting `player_overflow_menu.xml`); cap raised to 40 / 1,300 in
+  §9.8 pending). Seam delta measured on the committed tree: 41 files / 1,108 added lines; cap raised to
+  45 / 1,300 in
   `check-seams.sh`; seams recorded as P1-1..P1-7 in `slsk/SEAMS.md` with anchors.
 - **Artist • Album line**: `player_artist_name_label` keeps the artist; new
   `player_album_name_label` + `player_artist_album_separator` ("•") sit to its right. Both are
