@@ -745,6 +745,35 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
 - **Verified**: `assembleTempusDebug`, `assembleDegoogledDebug`, `lintTempusDebug`,
   `testTempusDebugUnitTest`, `check-seams.sh` all green.
 
+### 2026-12-04 — Listening UX P2 "Album page" built (spec §9.2)
+
+- **Implemented on `epic/listening-ux`, no device pass yet** (§9.8 Pixel/Navidrome
+  acceptance pending). Seam delta measured: 8 files / +~410 added lines (committed totals
+  49 files / ~1,520 added); cap raised to 50 / 1,700; seams P2-1..P2-4 recorded in
+  `slsk/SEAMS.md` with anchors.
+- **Rows ride inside the track list.** `AlbumPageFragment` appends the two section rows to
+  `songRecyclerView` via `ConcatAdapter` (songs → More by → You might also like), so the page
+  keeps scrolling as one list and no `fragment_album_page` layout changes were needed — the
+  "2 layouts" estimate from §9.7 was not consumed. Rows are set up once per album id (the
+  album observer re-fires on the repo refetch) and triggered lazily via
+  `songRecyclerView.post` after the track list is drawn.
+- **More by <artist>**: `ArtistRepository.getArtist` albums minus the open album, newest
+  first, max 12; header opens the artist page through `MainActivity.openAssetLink`.
+- **You might also like**: `getArtistInfo2` similar artists (first 5 with ids; a similar
+  artist not in the library contributes nothing), newest-first 2 albums each, then
+  `getAlbumList2 type=byGenre` on the album's first genre filtered to ±5 years client-side;
+  deduped, excluding this album and this artist, capped at 12. `byGenre` needed a new
+  Retrofit overload (`AlbumSongListService.getAlbumList2ByGenre`) because the existing
+  `getAlbumList2` method cannot express the genre query.
+- **Caching / failure**: rows cached per album id in `AlbumPageViewModel`; a cache hit
+  requires both parts so a partially failed album retries on the next visit. A failed call
+  writes nothing — its row stays collapsed (airplane mode hides both rows quietly).
+- **Row UI**: new `RelatedAlbumsRowAdapter` + `view_album_related_row.xml` — tappable header
+  (row 1) above a horizontal `AlbumCarouselAdapter` carousel (artist name shown on row 2
+  only); empty list ⇒ 0 items ⇒ collapsed.
+- **Verified**: `assembleTempusDebug`, `assembleDegoogledDebug`, `lintTempusDebug`,
+  `testTempusDebugUnitTest`, `check-seams.sh` all green.
+
 ## 7. Backlog (post-MVP candidates)
 
 - Revisit `POST /transfers/downloads/batches` when the server upgrades past slskd 0.26.x
@@ -970,6 +999,11 @@ development-log entry of the same date; seams P1-1..P1-7 in `slsk/SEAMS.md`.
   sw600dp has no ⋮ today).
 
 ### 9.2 Album page (phase P2)
+
+**As built (2026-12-04, no device pass yet):** both rows implemented as specified below —
+no layout edits were needed because the rows ride inside the track-list `RecyclerView` as
+`ConcatAdapter` sections. Details in the development-log entry of the same date; seams
+P2-1..P2-4 in `slsk/SEAMS.md`.
 
 Today the page ends after the last track. Two rows are appended below the track list, each
 hidden when empty:

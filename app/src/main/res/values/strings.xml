@@ -831,6 +831,8 @@
     <string name="player_menu_sleep_timer">Sleep timer</string>
     <string name="player_artist_album_separator" translatable="false">•</string>
     <string name="player_bottom_radio">Radio</string>
+    <string name="album_page_more_by_artist">More by %1$s</string>
+    <string name="album_page_you_might_also_like">You might also like</string>
 
     <!-- Crash Activity -->
 

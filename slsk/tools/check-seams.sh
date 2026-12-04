@@ -19,9 +19,10 @@ echo "seam diff outside slsk/ + fork docs: $FILES files, $ADDED added lines"
 # github_release.yml tempore-tag guard (seam S11) raised it to 21;
 # artist-biography rendering (seam S12) raised it to 25;
 # listening-UX P1 (spec §9.1: chip row, Artist•Album line, track menu, queue long-press,
-# cover overlay removal) raised it to 45 / 1300.
-if [ "$FILES" -gt 45 ] || [ "$ADDED" -gt 1300 ]; then
-  echo "FAIL: seam budget exceeded (max 45 files / 1300 added lines)" >&2
+# cover overlay removal) raised it to 45 / 1300;
+# related-album rows (seam P2-1..P2-4, spec §9.2) raised it to 50 / 1700.
+if [ "$FILES" -gt 50 ] || [ "$ADDED" -gt 1700 ]; then
+  echo "FAIL: seam budget exceeded (max 50 files / 1700 added lines)" >&2
   git diff --numstat "$BASE" HEAD -- . ':!slsk' ':!ARCHITECTURE.md' ':!PLAN.md' ':!README.md' ':!AGENTS.md' ':!CHANGELOG.md' ':!.github/workflows/slsk_*.yml'
   exit 1
 fi
@@ -68,6 +69,10 @@ anchor_check app/src/main/res/layout/inner_fragment_player_controller_layout.xml
 anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/bottomsheetdialog/SongBottomSheetDialog.java "private void initPlayerModeRows(View view)" # seam P1-4: player-mode track menu rows
 anchor_check app/src/main/java/com/eddyizm/tempus/ui/queue/PlayerQueueBridge.kt "onTrackLongClick = { _, clickedSong ->" # seam P1-5: queue long-press menu
 anchor_check app/src/main/java/com/eddyizm/tempus/util/Constants.kt 'const val PLAYER_MODE = "PLAYER_MODE"' # seam P1-6
+anchor_check app/src/main/java/com/eddyizm/tempus/viewmodel/AlbumPageViewModel.java "public void loadRelatedContent(AlbumID3 album)" # seam P2-1: related rows, cached per album id
+anchor_check app/src/main/java/com/eddyizm/tempus/ui/adapter/RelatedAlbumsRowAdapter.java "setItems(@Nullable List<AlbumID3> albums)" # seam P2-2: section row adapter
+anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/AlbumPageFragment.java "private void initRelatedRows(AlbumID3 album)" # seam P2-3: rows appended via ConcatAdapter
+anchor_check app/src/main/java/com/eddyizm/tempus/repository/AlbumRepository.java "getAlbumList2ByGenre(genre, size, 0)" # seam P2-4: byGenre call
 anchor_check app/src/main/java/com/eddyizm/tempus/util/MusicUtil.java 'public static String getReadableMultilineString(String string)' # seam S12
 anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/ArtistPageFragment.java 'private boolean bindBiography(String biography, String lastFmUrl)' # seam S12
 anchor_check app/src/main/res/layout/fragment_artist_page.xml '@+id/bio_text_view' # seam S12

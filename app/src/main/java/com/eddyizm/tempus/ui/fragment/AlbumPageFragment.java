@@ -67,6 +67,10 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
     private AlbumPageViewModel albumPageViewModel;
     private PlaybackViewModel playbackViewModel;
     private SongHorizontalAdapter songHorizontalAdapter;
+    private com.eddyizm.tempus.ui.adapter.RelatedAlbumsRowAdapter moreByRowAdapter;
+    private com.eddyizm.tempus.ui.adapter.RelatedAlbumsRowAdapter alsoLikeRowAdapter;
+    // the album observer re-fires on the repo refetch; rows are set up once per album
+    private String relatedRowsForAlbumId;
     private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
     private LiveData<ArtistID3> pendingArtist;
     private Observer<ArtistID3> pendingArtistObserver;
@@ -422,7 +426,10 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
         albumPageViewModel.getAlbum().observe(getViewLifecycleOwner(), album -> {
             if (bind != null && album != null) {
                 songHorizontalAdapter = new SongHorizontalAdapter(getViewLifecycleOwner(), this, false, false, album);
-                bind.songRecyclerView.setAdapter(songHorizontalAdapter);
+                initRelatedRows(album);
+                androidx.recyclerview.widget.ConcatAdapter concat = new androidx.recyclerview.widget.ConcatAdapter(
+                        songHorizontalAdapter, moreByRowAdapter, alsoLikeRowAdapter);
+                bind.songRecyclerView.setAdapter(concat);
                 setMediaBrowserListenableFuture();
                 reapplyPlayback();
 
@@ -431,6 +438,39 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
                     reapplyPlayback();
                 });
             }
+        });
+    }
+
+    /**
+     * The two §9.2 rows below the track list: "More by <artist>" (header opens the
+     * artist page) and "You might also like". Loaded lazily after the track list is
+     * drawn; both collapse to nothing while empty.
+     */
+    private void initRelatedRows(AlbumID3 album) {
+        if (album.getId() != null && album.getId().equals(relatedRowsForAlbumId)) return;
+        relatedRowsForAlbumId = album.getId();
+        moreByRowAdapter = new com.eddyizm.tempus.ui.adapter.RelatedAlbumsRowAdapter(
+                this,
+                getString(R.string.album_page_more_by_artist, album.getArtist() != null ? album.getArtist() : ""),
+                false,
+                () -> {
+                    if (activity != null && album.getArtistId() != null && !album.getArtistId().isEmpty()) {
+                        activity.openAssetLink(AssetLinkUtil.buildAssetLink(AssetLinkUtil.TYPE_ARTIST, album.getArtistId()));
+                    }
+                });
+        alsoLikeRowAdapter = new com.eddyizm.tempus.ui.adapter.RelatedAlbumsRowAdapter(
+                this, getString(R.string.album_page_you_might_also_like), true, null);
+
+        albumPageViewModel.getMoreByArtistAlbums().observe(getViewLifecycleOwner(), albums -> {
+            if (moreByRowAdapter != null) moreByRowAdapter.setItems(albums);
+        });
+        albumPageViewModel.getYouMightAlsoLike().observe(getViewLifecycleOwner(), albums -> {
+            if (alsoLikeRowAdapter != null) alsoLikeRowAdapter.setItems(albums);
+        });
+
+        // lazy: only after the track list has been drawn
+        bind.songRecyclerView.post(() -> {
+            if (bind != null) albumPageViewModel.loadRelatedContent(album);
         });
     }
 
