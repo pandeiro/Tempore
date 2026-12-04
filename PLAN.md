@@ -748,8 +748,8 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
 ### 2026-12-04 — Listening UX P2 "Album page" built (spec §9.2)
 
 - **Implemented on `epic/listening-ux`, no device pass yet** (§9.8 Pixel/Navidrome
-  acceptance pending). Seam delta measured: 8 files / +~410 added lines (committed totals
-  49 files / ~1,520 added); cap raised to 50 / 1,700; seams P2-1..P2-4 recorded in
+  acceptance pending). Seam delta measured: 8 files / +408 added lines (committed totals
+  48 files / 1,516 added); cap raised to 50 / 1,700; seams P2-1..P2-4 recorded in
   `slsk/SEAMS.md` with anchors.
 - **Rows ride inside the track list.** `AlbumPageFragment` appends the two section rows to
   `songRecyclerView` via `ConcatAdapter` (songs → More by → You might also like), so the page
