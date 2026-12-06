@@ -12,4 +12,16 @@
     <string name="tempore_home_generating_mix">Generating mix…</string>
     <string name="tempore_home_resume_at">Resume at %1$s</string>
     <string name="tempore_home_see_all">See all</string>
+    <string name="tempore_library_playlists">Playlists</string>
+    <string name="tempore_library_albums">Albums</string>
+    <string name="tempore_library_artists">Artists</string>
+    <string name="tempore_library_liked">Liked</string>
+    <string name="tempore_library_downloaded">Downloaded</string>
+    <string name="tempore_library_browse">Browse</string>
+    <string name="tempore_library_folders">Folders</string>
+    <string name="tempore_library_genres">Genres</string>
+    <string name="tempore_library_liked_songs">Liked songs</string>
+    <string name="tempore_library_sort_az">A–Z</string>
+    <string name="tempore_library_sort_recently_added">Recently added</string>
+    <string name="tempore_library_sort_recently_played">Recently played</string>
 </resources>

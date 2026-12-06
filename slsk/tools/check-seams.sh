@@ -79,6 +79,9 @@ anchor_check app/src/main/java/com/eddyizm/tempus/navigation/NavigationHelper.ja
 anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/SearchFragment.java "public void onSearchTabReselected()" # seam P4-1: reselect focuses the input
 anchor_check app/src/main/java/com/eddyizm/tempus/repository/SearchingRepository.java "public MutableLiveData<List<ArtistID3>> searchArtistsPage" # seam P4-2: paged search fetches
 anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/SearchFragment.java "private void initFilterChips()" # seam P4-3: filter chips + expandable results
+anchor_check app/src/main/res/navigation/nav_graph.xml 'com.github.pandeiro.tempore.library.TemporeLibraryFragment' # seam P5-1: fork-owned Library swap
+anchor_check tempore/src/com/github/pandeiro/tempore/library/TemporeLibraryFragment.kt 'class TemporeLibraryFragment : Fragment()' # seam P5-1
+anchor_check tempore/src/com/github/pandeiro/tempore/library/TemporeLibraryScreen.kt 'enum class TemporeLibraryChip' # seam P5-2
 anchor_check app/src/main/java/com/eddyizm/tempus/util/MusicUtil.java 'public static String getReadableMultilineString(String string)' # seam S12
 anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/ArtistPageFragment.java 'private boolean bindBiography(String biography, String lastFmUrl)' # seam S12
 anchor_check app/src/main/res/layout/fragment_artist_page.xml '@+id/bio_text_view' # seam S12

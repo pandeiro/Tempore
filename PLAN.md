@@ -840,6 +840,29 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
 - **Verified**: `assembleTempusDebug`, `assembleDegoogledDebug`, `lintTempusDebug`,
   `testTempusDebugUnitTest`, `check-seams.sh` all green.
 
+### 2026-12-06 — Listening UX P5 "Library" built (spec §9.5–§9.6)
+
+- **Implemented on `epic/listening-ux`, no device pass yet** (acceptance at the end of the
+  epic). Upstream delta: 2 files (nav_graph destination class swap, Downloads menu item
+  removed); everything else fork-owned in `tempore/…/library/`, outside the budget. Seams
+  P5-1/P5-2 recorded in `slsk/SEAMS.md`.
+- **Library screen** (fork-owned, Compose): a Browse row (Folders → index, Genres → the
+  existing genre catalogue) above the chip list — Playlists · Albums · Artists · Liked ·
+  Downloaded — replacing the old stacked sections (`LibraryFragment` stays compiled but
+  dormant, exactly like the old music tab after P3).
+- **Liked**: a "Liked songs" playlist-style entry at the top (tap plays the starred songs,
+  rating-filtered) plus starred albums and artists (`getStarred2` through the existing
+  repositories).
+- **Downloaded**: selecting the chip opens the existing `downloadFragment` destination —
+  the whole Downloads surface (group-by, refresh, shuffle all, delete) keeps its one home;
+  the tab itself is gone from the bottom bar (§9.5).
+- **Sort + layout**: A–Z / Recently added / Recently played with a grid/list toggle,
+  remembered per chip in fork-owned SharedPreferences. Albums sort server-side
+  (`alphabeticalByName` / `newest` / `recent`), playlists client-side (name / changed /
+  lastPlayed); artists A–Z only — `ArtistID3` carries no play or add dates (noted).
+- **Verified**: `assembleTempusDebug`, `assembleDegoogledDebug`, `lintTempusDebug`,
+  `testTempusDebugUnitTest`, `check-seams.sh` all green.
+
 ## 7. Backlog (post-MVP candidates)
 
 - Revisit `POST /transfers/downloads/batches` when the server upgrades past slskd 0.26.x
@@ -1143,11 +1166,26 @@ what's below it and how Search is entered.
 
 ### 9.5 Bottom bar (phases P4–P5, D13)
 
+**As built (2026-12-06):** P4 shipped Home · Search · Library · Downloads; P5 removed the
+Downloads item. The Downloads destination stays in the nav graph and opens from the
+Library → Downloaded chip, so group-by, refresh, shuffle all and delete keep their one
+home. `NavigationHelper.isTargetDestination` still treats it as a bar destination, so the
+bar stays visible there.
+
 - P4 adds Search: Home · Search · Library · Downloads (temporary).
 - P5 removes the Downloads tab once Library → Downloaded ships. Nothing in Downloads may
   become unreachable (group-by, refresh, shuffle all, delete).
 
 ### 9.6 Library (phase P5)
+
+**As built (2026-12-06, no device pass yet):** the new Library is fork-owned
+(`tempore/src/com/github/pandeiro/tempore/library/`, Compose) and swapped in by changing
+the destination class of `libraryFragment` in the nav graph (one line). Chips: Playlists ·
+Albums · Artists · Liked · Downloaded; Folders and Genres remain Browse pills opening
+their existing catalogues. Liked = "Liked songs" playlist-style entry + starred albums +
+artists. Downloaded opens the existing Downloads screen (all actions intact). Sort +
+grid/list layout remembered per chip (artists A–Z only — `ArtistID3` carries no dates).
+Seams P5-1/P5-2 in `slsk/SEAMS.md`; details in the dev-log entry of the same date.
 
 Today Library is a stack of sections (Folders, Albums, Artists, Genres, Playlists), each with
 its own "See all", while liked items live on Home. Target is one list:
