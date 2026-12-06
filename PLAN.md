@@ -774,6 +774,45 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
 - **Verified**: `assembleTempusDebug`, `assembleDegoogledDebug`, `lintTempusDebug`,
   `testTempusDebugUnitTest`, `check-seams.sh` all green.
 
+### 2026-12-06 — Listening UX P3 "Home" built (spec §9.3)
+
+- **Implemented on `epic/listening-ux`, no device pass yet** (§9.8 acceptance runs at the
+  end of the epic, per owner). Upstream touch: exactly one line (`HomeFragment.java`
+  swaps `HomeTabMusicFragment` for `tempore/…/HomeTabTemporeFragment` in the `HomePager`).
+  The old fragment stays compiled but dormant.
+- **Fork-owned tree landed**: `tempore/src` + `tempore/res` compile into the app module via
+  the S2 app-hook (same mechanism as `slsk/app-glue`), excluded from the seam budget like
+  `slsk/` (`check-seams.sh` now excludes `:!tempore`). No separate module needed; the
+  `:slsk:ui` catalog is untouched.
+- **New tab (fixed order)**, all sections self-hiding when empty:
+  1. **Jump back in** — 2-column grid, up to 8 tiles: local play history first (Room
+     `chronology` table, deduped per album id, newest first), filled from the server
+     `recent` album list; header opens the Recently played album list.
+  2. **Continue listening** — same resume points as upstream
+     (`Preferences.getContinueListening()` + `QueueRepository.syncBookmarksFromServer`),
+     DSub-style resume via the fork's `TemporeHomeViewModel.resume` (album tracks +
+     saved position, single-track fallback).
+  3. **New in your library** — `getAlbumList2?type=newest`; header opens the Recently
+     added list. Soulseek downloads appear here once scanned.
+  4. **Mixes** — 4 artist cards seeded from the most recently played artists in local
+     history; each mix generated on tap (`getArtistInstantMix`, replaces the queue); the
+     Discovery **shuffle all** sits in the header.
+  5. **Rediscover** — the Flashback chronology row (top-played songs), upstream's default
+     last-week period in v1; tap plays the song in queue context. The period picker
+     (last month / year) is not carried — noted.
+  6. **Pinned playlists** — only when any exist.
+- **Dropped sections audit** (spec §9.3: every cut must stay reachable or be noted):
+  starred tracks/albums/artists → P5 Library → Liked (**unreachable between P3 and P5,
+  accepted with the fixed phase order**); best-of and artist radio and top songs → artist
+  page sectors (Library → Artists); most-played albums → Library → Albums → sort by most
+  played; discovery songs row → Mixes + shuffle all; flashback → Rediscover.
+  **Shares are cut with no replacement** — they had no other surface (spec permits noting
+  the cut); revisit in P5 or drop permanently.
+- **Upstream's Reorganize** doesn't apply to the new tab (fixed order v1); the
+  `HomeRearrangementDialog` is dormant with the old fragment.
+- **Verified**: `assembleTempusDebug`, `assembleDegoogledDebug`, `lintTempusDebug`,
+  `testTempusDebugUnitTest`, `check-seams.sh` all green (upstream delta: 1 line).
+
 ## 7. Backlog (post-MVP candidates)
 
 - Revisit `POST /transfers/downloads/batches` when the server upgrades past slskd 0.26.x
@@ -788,6 +827,8 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
 - Android Auto voice: structured-extras fallback (see 2026-11-23 entry) if device tests
   show free-text routing misses.
 - Listening UX follow-ups (§9):
+  - Shares had no replacement when P3 cut the Home shares row (§9.3, 2026-12-06); decide:
+    a Library entry point, or drop the surface permanently.
   - "More from this label" album row. `AlbumID3.recordLabels` is already parsed, but the
     Subsonic API has no label filter, so it needs a client-side library index.
   - Multi-artist chooser on the player artist link. `Child` doesn't model OpenSubsonic
@@ -1023,6 +1064,13 @@ hidden when empty:
 - Same-label row: backlog (§7, owner decision 2026-12-01).
 
 ### 9.3 Home (phase P3)
+
+**As built (2026-12-06, no device pass yet):** the new tab is fork-owned
+(`tempore/src/com/github/pandeiro/tempore/home/`, Compose) and swapped in at exactly one
+upstream line (`HomePager.addFragment` in `HomeFragment.java`). Upstream
+`HomeTabMusicFragment` stays compiled but dormant (nothing instantiates it). Section order
+and reachability audit in the development-log entry of the same date; seam P3-1 in
+`slsk/SEAMS.md`.
 
 Today the music tab (`HomeTabMusicFragment`, ~1,400 lines) has about 17 possible sections:
 starred tracks, albums and artists; best of; made for you; flashback; last week; most played;

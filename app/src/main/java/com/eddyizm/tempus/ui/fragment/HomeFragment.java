@@ -86,7 +86,7 @@ public class HomeFragment extends Fragment {
     private void initHomePager() {
         HomePager pager = new HomePager(this);
 
-        pager.addFragment(new HomeTabMusicFragment(), getString(R.string.home_section_music), R.drawable.ic_home);
+        pager.addFragment(new com.github.pandeiro.tempore.home.HomeTabTemporeFragment(), getString(R.string.home_section_music), R.drawable.ic_home);
 
         if (Preferences.isPodcastSectionVisible())
             pager.addFragment(new HomeTabPodcastFragment(), getString(R.string.home_section_podcast), R.drawable.ic_graphic_eq);

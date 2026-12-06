@@ -9,9 +9,9 @@ BASE=$(git merge-base HEAD upstream/main 2>/dev/null || echo HEAD)
 
 # 1) diff budget. README/AGENTS/PLAN/CHANGELOG are the fork documentation layer
 # (declared fork-owned, see slsk/SEAMS.md rules).
-read -r FILES ADDED <<<"$(git diff --numstat "$BASE" HEAD -- . ':!slsk' ':!ARCHITECTURE.md' ':!PLAN.md' ':!README.md' ':!AGENTS.md' ':!CHANGELOG.md' ':!.github/workflows/slsk_*.yml' \
+read -r FILES ADDED <<<"$(git diff --numstat "$BASE" HEAD -- . ':!slsk' ':!tempore' ':!ARCHITECTURE.md' ':!PLAN.md' ':!README.md' ':!AGENTS.md' ':!CHANGELOG.md' ':!.github/workflows/slsk_*.yml' \
   | awk '{f++; a+=$1} END {print (f+0)" "(a+0)}')"
-echo "seam diff outside slsk/ + fork docs: $FILES files, $ADDED added lines"
+echo "seam diff outside slsk/ + tempore/ + fork docs: $FILES files, $ADDED added lines"
 # fork-owned rebrand-identity resources (seam R3) raised this from 12;
 # launcher-adjacent recolors + shortcut icon (seam R4) raised it to 16;
 # update-check rechannel (seams S8/S9) raised it to 18;
@@ -23,7 +23,7 @@ echo "seam diff outside slsk/ + fork docs: $FILES files, $ADDED added lines"
 # related-album rows (seam P2-1..P2-4, spec §9.2) raised it to 50 / 1700.
 if [ "$FILES" -gt 50 ] || [ "$ADDED" -gt 1700 ]; then
   echo "FAIL: seam budget exceeded (max 50 files / 1700 added lines)" >&2
-  git diff --numstat "$BASE" HEAD -- . ':!slsk' ':!ARCHITECTURE.md' ':!PLAN.md' ':!README.md' ':!AGENTS.md' ':!CHANGELOG.md' ':!.github/workflows/slsk_*.yml'
+  git diff --numstat "$BASE" HEAD -- . ':!slsk' ':!tempore' ':!ARCHITECTURE.md' ':!PLAN.md' ':!README.md' ':!AGENTS.md' ':!CHANGELOG.md' ':!.github/workflows/slsk_*.yml'
   exit 1
 fi
 
@@ -73,6 +73,7 @@ anchor_check app/src/main/java/com/eddyizm/tempus/viewmodel/AlbumPageViewModel.j
 anchor_check app/src/main/java/com/eddyizm/tempus/ui/adapter/RelatedAlbumsRowAdapter.java "setItems(@Nullable List<AlbumID3> albums)" # seam P2-2: section row adapter
 anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/AlbumPageFragment.java "private void initRelatedRows(AlbumID3 album)" # seam P2-3: rows appended via ConcatAdapter
 anchor_check app/src/main/java/com/eddyizm/tempus/repository/AlbumRepository.java "getAlbumList2ByGenre(genre, size, 0)" # seam P2-4: byGenre call
+anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/HomeFragment.java "pager.addFragment(new com.github.pandeiro.tempore.home.HomeTabTemporeFragment()" # seam P3-1: fork-owned Home tab swap
 anchor_check app/src/main/java/com/eddyizm/tempus/util/MusicUtil.java 'public static String getReadableMultilineString(String string)' # seam S12
 anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/ArtistPageFragment.java 'private boolean bindBiography(String biography, String lastFmUrl)' # seam S12
 anchor_check app/src/main/res/layout/fragment_artist_page.xml '@+id/bio_text_view' # seam S12

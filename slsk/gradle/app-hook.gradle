@@ -9,6 +9,7 @@
 //   Local/default builds keep N = 1 (old scheme's 5301 maps to 530001, still monotonic).
 // Setting ids is done here (still during evaluation); afterEvaluate is too late in AGP 9.
 def slskRoot = new File(rootDir, 'slsk')
+def temporeTree = new File(rootDir, 'tempore')
 def temporeSuffix = '.tempore'
 def temporeRc = (project.hasProperty('temporeRc')
         ? (project.property('temporeRc') as int)
@@ -20,6 +21,14 @@ android {
             java.srcDirs += [new File(slskRoot, 'app-glue/src')]
             kotlin.srcDirs += [new File(slskRoot, 'app-glue/src')]
             res.srcDirs += [new File(slskRoot, 'app-glue/res')]
+            // Fork-owned tempore/ tree (spec §9.7): whole fork-owned screens compiled
+            // into the app module the same way app-glue is; excluded from the seam
+            // budget like slsk/ (check-seams.sh).
+            if (temporeTree.isDirectory()) {
+                java.srcDirs += [new File(temporeTree, 'src')]
+                kotlin.srcDirs += [new File(temporeTree, 'src')]
+                res.srcDirs += [new File(temporeTree, 'res')]
+            }
         }
     }
 }

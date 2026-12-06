@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fork-owned strings for the tempore/ Home tab (spec §9.3). All prefixed tempore_
+     so they cannot collide with upstream resources. -->
+<resources>
+    <string name="tempore_home_jump_back_in">Jump back in</string>
+    <string name="tempore_home_continue_listening">Continue listening</string>
+    <string name="tempore_home_new_in_library">New in your library</string>
+    <string name="tempore_home_mixes">Mixes</string>
+    <string name="tempore_home_shuffle_all">Shuffle all</string>
+    <string name="tempore_home_rediscover">Rediscover</string>
+    <string name="tempore_home_pinned_playlists">Pinned playlists</string>
+    <string name="tempore_home_generating_mix">Generating mix…</string>
+    <string name="tempore_home_resume_at">Resume at %1$s</string>
+    <string name="tempore_home_see_all">See all</string>
+</resources>
