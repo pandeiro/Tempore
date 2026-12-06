@@ -833,6 +833,13 @@
     <string name="player_bottom_radio">Radio</string>
     <string name="album_page_more_by_artist">More by %1$s</string>
     <string name="album_page_you_might_also_like">You might also like</string>
+    <string name="menu_search_label">Search</string>
+    <string name="search_filter_all">All</string>
+    <string name="search_title_playlist">Playlists</string>
+    <string name="search_top_result">Top result</string>
+    <string name="search_see_all">See all</string>
+    <string name="search_show_less">Show less</string>
+    <string name="search_browse_genres">Browse by genre</string>
 
     <!-- Crash Activity -->
 

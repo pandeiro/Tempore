@@ -58,6 +58,7 @@ public class NavigationHelper {
         this.navController = navController;
     }
 
+    @androidx.annotation.OptIn(markerClass = UnstableApi.class)
     public void syncWithBottomSheetBehavior(@NonNull BottomSheetBehavior<View> bottomSheetBehavior,
                                             @NonNull NavController navController) {
         navController.addOnDestinationChangedListener(
@@ -73,12 +74,26 @@ public class NavigationHelper {
 
         NavigationUI.setupWithNavController(bottomNavigationView, navController);
         NavigationUI.setupWithNavController(navigationView, navController);
+
+        // Reselecting the Search tab focuses the input (spec §9.4/D13): the tab is a
+        // fresh entry on first selection (new view, SlskSeams.shouldAutoShow), and a
+        // reselect while already on Search re-expands the input.
+        bottomNavigationView.setOnItemReselectedListener(item -> {
+            if (item.getItemId() != R.id.searchFragment) return;
+            // The primary navigation fragment is the visible one inside the NavHost.
+            androidx.fragment.app.Fragment current = navHostFragment.getChildFragmentManager()
+                    .getPrimaryNavigationFragment();
+            if (current instanceof com.eddyizm.tempus.ui.fragment.SearchFragment) {
+                ((com.eddyizm.tempus.ui.fragment.SearchFragment) current).onSearchTabReselected();
+            }
+        });
     }
 
     @Contract(pure = true)
     private static boolean isTargetDestination(NavDestination destination) {
         int destId = destination.getId();
         return destId == R.id.homeFragment ||
+                destId == R.id.searchFragment ||
                 destId == R.id.libraryFragment ||
                 destId == R.id.downloadFragment ||
                 destId == R.id.albumCatalogueFragment ||

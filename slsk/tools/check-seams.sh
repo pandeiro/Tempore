@@ -20,9 +20,10 @@ echo "seam diff outside slsk/ + tempore/ + fork docs: $FILES files, $ADDED added
 # artist-biography rendering (seam S12) raised it to 25;
 # listening-UX P1 (spec §9.1: chip row, Artist•Album line, track menu, queue long-press,
 # cover overlay removal) raised it to 45 / 1300;
-# related-album rows (seam P2-1..P2-4, spec §9.2) raised it to 50 / 1700.
-if [ "$FILES" -gt 50 ] || [ "$ADDED" -gt 1700 ]; then
-  echo "FAIL: seam budget exceeded (max 50 files / 1700 added lines)" >&2
+# related-album rows (seam P2-1..P2-4, spec §9.2) raised it to 50 / 1700;
+# search results + bottom-bar Search tab (seams P4-1..P4-4, spec §9.4) raised it to 60 / 2400.
+if [ "$FILES" -gt 60 ] || [ "$ADDED" -gt 2400 ]; then
+  echo "FAIL: seam budget exceeded (max 60 files / 2400 added lines)" >&2
   git diff --numstat "$BASE" HEAD -- . ':!slsk' ':!tempore' ':!ARCHITECTURE.md' ':!PLAN.md' ':!README.md' ':!AGENTS.md' ':!CHANGELOG.md' ':!.github/workflows/slsk_*.yml'
   exit 1
 fi
@@ -74,6 +75,10 @@ anchor_check app/src/main/java/com/eddyizm/tempus/ui/adapter/RelatedAlbumsRowAda
 anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/AlbumPageFragment.java "private void initRelatedRows(AlbumID3 album)" # seam P2-3: rows appended via ConcatAdapter
 anchor_check app/src/main/java/com/eddyizm/tempus/repository/AlbumRepository.java "getAlbumList2ByGenre(genre, size, 0)" # seam P2-4: byGenre call
 anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/HomeFragment.java "pager.addFragment(new com.github.pandeiro.tempore.home.HomeTabTemporeFragment()" # seam P3-1: fork-owned Home tab swap
+anchor_check app/src/main/java/com/eddyizm/tempus/navigation/NavigationHelper.java "setOnItemReselectedListener" # seam P4-1: reselect focuses the input
+anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/SearchFragment.java "public void onSearchTabReselected()" # seam P4-1: reselect focuses the input
+anchor_check app/src/main/java/com/eddyizm/tempus/repository/SearchingRepository.java "public MutableLiveData<List<ArtistID3>> searchArtistsPage" # seam P4-2: paged search fetches
+anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/SearchFragment.java "private void initFilterChips()" # seam P4-3: filter chips + expandable results
 anchor_check app/src/main/java/com/eddyizm/tempus/util/MusicUtil.java 'public static String getReadableMultilineString(String string)' # seam S12
 anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/ArtistPageFragment.java 'private boolean bindBiography(String biography, String lastFmUrl)' # seam S12
 anchor_check app/src/main/res/layout/fragment_artist_page.xml '@+id/bio_text_view' # seam S12

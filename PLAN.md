@@ -813,6 +813,33 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
 - **Verified**: `assembleTempusDebug`, `assembleDegoogledDebug`, `lintTempusDebug`,
   `testTempusDebugUnitTest`, `check-seams.sh` all green (upstream delta: 1 line).
 
+### 2026-12-06 — Listening UX P4 "Search results" built (spec §9.4)
+
+- **Implemented on `epic/listening-ux`, no device pass yet** (acceptance at the end of the
+  epic). Upstream delta: 8 files / +~780 added lines (committed totals ~57 files / ~2,300
+  added); cap raised to 60 / 2,400; seams P4-1..P4-4 in `slsk/SEAMS.md` with anchors.
+- **Bottom bar (D13)**: Home · Search · Library · Downloads. `searchFragment` added to
+  `bottom_nav_menu.xml` and `NavigationHelper.isTargetDestination`. First selection is a
+  fresh entry (new view → the §8.2 auto-show policy runs); reselecting while on Search
+  re-expands the input (`SearchFragment.onSearchTabReselected()`, reached from a
+  reselect listener in `NavigationHelper`); back-stack returns keep the §8.2 behavior.
+  The toolbar search icon from Home and Library already existed (§8), unchanged.
+- **Filter chips** above the results: All · Songs · Albums · Artists · Playlists
+  (single-select ChipGroup); sector visibility recomputed on every change.
+- **Top result card on All**: exact/prefix name match on artist → album → song, else the
+  first artist; tap navigates (or plays a song).
+- **See all**: each section expands in place — the horizontal carousel becomes a paged
+  vertical list (2-column grid for artists/albums, plain list for songs), `search3`
+  offsets fetch the next page at the end of the list, and "Show less" collapses back to
+  the 20-item sample. Pages and answers from an older query are dropped via a search
+  token. No separate screen, so no nav-graph growth.
+- **Playlists**: matched on the device against the user's playlist list
+  (`search3` doesn't return playlists), shown in a new Playlists section.
+- **Empty Library search with no recents**: a genre grid in the suggestion area;
+  a genre tap opens the genre's song list.
+- **Verified**: `assembleTempusDebug`, `assembleDegoogledDebug`, `lintTempusDebug`,
+  `testTempusDebugUnitTest`, `check-seams.sh` all green.
+
 ## 7. Backlog (post-MVP candidates)
 
 - Revisit `POST /transfers/downloads/batches` when the server upgrades past slskd 0.26.x
@@ -1092,6 +1119,12 @@ playlists; shares; radio stations. Target: a short, fixed order:
 - Upstream's "Reorganize" doesn't apply to the new tab (fixed order in v1).
 
 ### 9.4 Search results (phase P4)
+
+**As built (2026-12-06, no device pass yet):** all five bullets implemented; "See all"
+expands each section in place (carousel → paged vertical, 2-col grid for artists/albums)
+instead of opening a separate screen, so no new nav destination was needed. Bottom bar is
+Home · Search · Library · Downloads (Downloads removal is P5). Seams P4-1..P4-4 in
+`slsk/SEAMS.md`; details in the dev-log entry of the same date.
 
 §8 already settled the search box (input, drafts, suggestions, recents, scope). P4 covers
 what's below it and how Search is entered.
