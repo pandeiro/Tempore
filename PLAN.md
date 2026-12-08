@@ -713,7 +713,12 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
   §9.8 pending). Seam delta measured on the committed tree: 41 files / 1,108 added lines; cap raised to
   45 / 1,300 in
   `check-seams.sh`; seams recorded as P1-1..P1-7 in `slsk/SEAMS.md` with anchors.
-- **Device-verified follow-up (2026-12-08)**: the album line needed two extra fixes —
+- **Device-verified follow-up (2026-12-08)**: the album line needed three extra fixes —
+  (3) the three-view "Artist • Album" row kept fighting itself on device (marquee +
+  link-colored fragments + GONE-view constraint collapse rendered garbage), so it is now
+  ONE TextView (`player_artist_album_label`) with styled spans — artist / " • " / album,
+  each part link-colored and tappable when its id exists, plain otherwise; no marquee,
+  no weights.
   (1) the asset-link chip row has been dead upstream (`<include android:id>` on
   `player_asset_link_row` overrides the ChipGroup root's `asset_link_chip_group` id, so
   `updateAssetLinkChips` always returned before touching the labels); the label logic now

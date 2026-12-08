@@ -137,54 +137,20 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/rating_container" />
 
-    <LinearLayout
-        android:id="@+id/player_artist_album_row"
+    <TextView
+        android:id="@+id/player_artist_album_label"
+        style="@style/TitleMedium"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
+        android:layout_marginStart="24dp"
+        android:layout_marginEnd="24dp"
+        android:ellipsize="end"
+        android:singleLine="true"
+        android:textSize="@dimen/_14sdp"
+        android:textColor="?attr/colorOnSurfaceVariant"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/player_media_title_label">
-
-        <TextView
-            android:id="@+id/player_artist_name_label"
-            style="@style/TitleMedium"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="24dp"
-            android:layout_weight="1"
-            android:ellipsize="marquee"
-            android:singleLine="true"
-            android:textSize="@dimen/_14sdp"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:text="@string/label_placeholder" />
-
-        <TextView
-            android:id="@+id/player_artist_album_separator"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:layout_marginEnd="4dp"
-            android:text="@string/player_artist_album_separator"
-            android:textSize="@dimen/_14sdp"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:visibility="gone" />
-
-        <TextView
-            android:id="@+id/player_album_name_label"
-            style="@style/TitleMedium"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="24dp"
-            android:ellipsize="end"
-            android:maxWidth="@dimen/_180sdp"
-            android:singleLine="true"
-            android:textSize="@dimen/_14sdp"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:visibility="gone" />
-
-    </LinearLayout>
+        app:layout_constraintTop_toBottomOf="@+id/player_media_title_label" />
 
 
     <LinearLayout
@@ -272,7 +238,7 @@
         app:buffered_color="?attr/colorOnSecondaryContainer"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/player_artist_album_row"
+        app:layout_constraintTop_toBottomOf="@+id/player_artist_album_label"
         app:played_color="?attr/colorOnPrimaryContainer"
         app:scrubber_color="?attr/colorOnPrimaryContainer"
         app:unplayed_color="?attr/colorPrimaryContainer" />
