@@ -67,6 +67,18 @@ class HomeTabTemporeFragment : Fragment() {
         return view
     }
 
+
+    /**
+     * Null-safe observeAsState: the upstream samples deliver onChanged(null) as their
+     * first emission, which must not reach these non-null Kotlin lists (crash on
+     * device 2026-12-08: List.size() on null during the first composition).
+     */
+    @androidx.compose.runtime.Composable
+    private fun <T> androidx.lifecycle.LiveData<T>.observeAsStateSafe(default: T): T {
+        val state = observeAsState(default)
+        return state.value ?: default
+    }
+
     override fun onDestroyView() {
         composeView = null
         super.onDestroyView()
@@ -77,12 +89,16 @@ class HomeTabTemporeFragment : Fragment() {
         val lifecycleOwner = LocalLifecycleOwner.current
         val activity = activity as? MainActivity
 
+        // Upstream HomeViewModel samples start as new MutableLiveData<>(null), so their
+        // first observer receives onChanged(null) (upstream observers treat null as
+        // "hide"). observeAsState would hand that null straight into these non-null
+        // Kotlin lists, hence the null-safe read.
         val jumpLocal by temporeHomeViewModel.localRecentAlbums.observeAsState(emptyList())
-        val serverRecent by homeViewModel.getRecentlyPlayedAlbumList(lifecycleOwner).observeAsState(emptyList())
+        val serverRecent = homeViewModel.getRecentlyPlayedAlbumList(lifecycleOwner).observeAsStateSafe(emptyList())
         val mixSeeds by temporeHomeViewModel.mixSeeds.observeAsState(emptyList())
-        val newestAlbums by homeViewModel.getMostRecentlyAddedAlbums(lifecycleOwner).observeAsState(emptyList())
-        val rediscover by homeViewModel.getChronologySample(lifecycleOwner).observeAsState(emptyList())
-        val pinnedPlaylists by homeViewModel.getPinnedPlaylists(lifecycleOwner).observeAsState(emptyList())
+        val newestAlbums = homeViewModel.getMostRecentlyAddedAlbums(lifecycleOwner).observeAsStateSafe(emptyList())
+        val rediscover = homeViewModel.getChronologySample(lifecycleOwner).observeAsStateSafe(emptyList())
+        val pinnedPlaylists = homeViewModel.getPinnedPlaylists(lifecycleOwner).observeAsStateSafe(emptyList())
 
         val jumpBackIn = remember(jumpLocal, serverRecent) {
             mergeJumpBackIn(jumpLocal, serverRecent)

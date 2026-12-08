@@ -61,6 +61,17 @@ class TemporeLibraryFragment : Fragment() {
         return view
     }
 
+
+    /**
+     * Null-safe observeAsState (see HomeTabTemporeFragment): a null emission from an
+     * upstream sample must not reach these non-null Kotlin lists.
+     */
+    @androidx.compose.runtime.Composable
+    private fun <T> androidx.lifecycle.LiveData<T>.observeAsStateSafe(default: T): T {
+        val state = observeAsState(default)
+        return state.value ?: default
+    }
+
     override fun onDestroyView() {
         composeView = null
         super.onDestroyView()
@@ -71,12 +82,15 @@ class TemporeLibraryFragment : Fragment() {
         val activity = activity as? MainActivity
         val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
 
-        val playlists by playlistRepository.getPlaylists(false, 0).observeAsState(emptyList())
-        val albums by albumRepository.getAlbums(albumType(sort), ALBUM_FETCH, null, null).observeAsState(emptyList())
-        val artists by artistRepository.getArtists(false, 0).observeAsState(emptyList())
-        val starredAlbums by albumRepository.getStarredAlbums(false, 0).observeAsState(emptyList())
-        val starredArtists by artistRepository.getStarredArtists(false, 0).observeAsState(emptyList())
-        val starredSongs by songRepository.getStarredSongs(false, 0).observeAsState(emptyList())
+        // Null-safe reads: some upstream repository LiveData start as new
+        // MutableLiveData<>(null) and would deliver onChanged(null) to the first
+        // observer, leaking through into these non-null Kotlin lists.
+        val playlists = playlistRepository.getPlaylists(false, 0).observeAsStateSafe(emptyList())
+        val albums = albumRepository.getAlbums(albumType(sort), ALBUM_FETCH, null, null).observeAsStateSafe(emptyList())
+        val artists = artistRepository.getArtists(false, 0).observeAsStateSafe(emptyList())
+        val starredAlbums = albumRepository.getStarredAlbums(false, 0).observeAsStateSafe(emptyList())
+        val starredArtists = artistRepository.getStarredArtists(false, 0).observeAsStateSafe(emptyList())
+        val starredSongs = songRepository.getStarredSongs(false, 0).observeAsStateSafe(emptyList())
 
         val sortedPlaylists = remember(playlists, sort) { sortPlaylists(playlists, sort) }
         val sortedArtists = remember(artists, sort) { sortArtists(artists, sort) }
