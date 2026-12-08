@@ -132,7 +132,7 @@
         android:ellipsize="marquee"
         android:singleLine="true"
         android:text="@string/label_placeholder"
-        android:textSize="@dimen/_20sdp"
+        android:textSize="@dimen/_18sdp"
         app:layout_constraintEnd_toStartOf="@+id/button_favorite"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/rating_container" />
