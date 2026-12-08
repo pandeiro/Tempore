@@ -659,7 +659,7 @@ public class PlayerControllerFragment extends Fragment {
         }
         if (!TextUtils.isEmpty(artistName) && !TextUtils.isEmpty(albumTitle)) {
             int start = line.length();
-            line.append("  •  ");
+            line.append(" · ");
             line.setSpan(new android.text.style.ForegroundColorSpan(textColor), start, line.length(),
                     android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
@@ -675,6 +675,8 @@ public class PlayerControllerFragment extends Fragment {
                 : android.text.method.LinkMovementMethod.getInstance());
         playerArtistAlbumLabel.setHighlightColor(0);
         playerArtistAlbumLabel.setVisibility(empty ? View.GONE : View.VISIBLE);
+        // the line marquees when it overflows instead of truncating the album
+        playerArtistAlbumLabel.setSelected(!empty);
 
         // Saved-queue and instant-mix items can lose the album field entirely
         // (device-verified 2026-12-08: title + artist present, album absent in the
