@@ -233,7 +233,6 @@ private fun MixesRow(seeds: List<TemporeHomeViewModel.Tile>, onMixClick: (Tempor
             Column(
                 modifier = Modifier
                     .width(CAROUSEL_TILE_SIZE.dp)
-                    .clip(RoundedCornerShape(12.dp))
                     .clickable { onMixClick(seed) }
                     .padding(4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -273,7 +272,6 @@ private fun RediscoverRow(songs: List<Child>, onRediscoverClick: (List<Child>, I
             Column(
                 modifier = Modifier
                     .width(CAROUSEL_TILE_SIZE.dp)
-                    .clip(RoundedCornerShape(12.dp))
                     .clickable { onRediscoverClick(songs, index) }
                     .padding(4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -354,7 +352,6 @@ private fun PlaylistRow(playlists: List<Playlist>, onPlaylistClick: (Playlist) -
             Column(
                 modifier = Modifier
                     .width(CAROUSEL_TILE_SIZE.dp)
-                    .clip(RoundedCornerShape(12.dp))
                     .clickable { onPlaylistClick(playlist) }
                     .padding(4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -394,7 +391,6 @@ private fun CoverTile(
             .then(
                 if (size > 0.dp) Modifier.width(size) else Modifier
             )
-            .clip(RoundedCornerShape(12.dp))
             .clickable { onClick() },
     ) {
         CoverArt(

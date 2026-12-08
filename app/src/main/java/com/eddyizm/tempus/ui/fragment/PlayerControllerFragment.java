@@ -93,6 +93,8 @@ public class PlayerControllerFragment extends Fragment {
     private Chip playbackSpeedButton;
     private ToggleButton skipSilenceToggleButton;
     private Chip playerQualityChip;
+    private Chip playerFormatChip;
+    private Chip playerRateChip;
     private ConstraintLayout playerQuickActionView;
     private ImageButton playerOpenQueueButton;
     private ImageButton playerOpenLyricsButton;
@@ -108,8 +110,14 @@ public class PlayerControllerFragment extends Fragment {
     // Quality chip content: format part (suffix / transcode label) and bitrate part
     // (kbps • depth • rate), assembled by updateQualityChip().
     private String qualityFormatText = "";
+    private String qualityRateText = "";
     private String qualityDetailText = "";
     private Observer<List<Child>> radioMixObserver;
+    private final com.eddyizm.tempus.repository.SongRepository songRepository =
+            new com.eddyizm.tempus.repository.SongRepository();
+    private String albumFetchedForSongId;
+    private LiveData<com.eddyizm.tempus.subsonic.models.Child> albumFetchLive;
+    private Observer<com.eddyizm.tempus.subsonic.models.Child> albumFetchObserver;
 
     private MainActivity activity;
     private PlayerBottomSheetViewModel playerBottomSheetViewModel;
@@ -222,6 +230,8 @@ public class PlayerControllerFragment extends Fragment {
         playerAlbumSeparatorLabel = bind.getRoot().findViewById(R.id.player_artist_album_separator);
         playbackSpeedButton = bind.getRoot().findViewById(R.id.player_playback_speed_button);
         skipSilenceToggleButton = bind.getRoot().findViewById(R.id.player_skip_silence_toggle_button);
+        playerFormatChip = bind.getRoot().findViewById(R.id.player_format_chip);
+        playerRateChip = bind.getRoot().findViewById(R.id.player_rate_chip);
         playerQualityChip = bind.getRoot().findViewById(R.id.player_quality_chip);
         playerQuickActionView = bind.getRoot().findViewById(R.id.player_quick_action_view);
         playerOpenQueueButton = bind.getRoot().findViewById(R.id.player_open_queue_button);
@@ -472,19 +482,16 @@ public class PlayerControllerFragment extends Fragment {
 
             qualityFormatText = extension;
 
-            if (bitrate.equals("Original") && !isLocal) {
-                qualityDetailText = "";
-            } else {
-                List<String> items = new ArrayList<>();
-                if (!bitrate.trim().isEmpty())
-                    items.add(bitrate);
-                if (!bitDepth.trim().isEmpty())
-                    items.add(bitDepth);
-                if (!samplingRate.trim().isEmpty())
-                    items.add(samplingRate);
-                qualityDetailText = TextUtils.join(" • ", items);
-            }
-            updateQualityChip();
+            // File type / rate / quality are separate pills now (owner note
+            // 2026-12-08): rate = bitrate, quality = depth + sample rate.
+            qualityRateText = bitrate.equals("Original") && !isLocal ? "" : bitrate;
+            List<String> qualityItems = new ArrayList<>();
+            if (!bitDepth.trim().isEmpty())
+                qualityItems.add(bitDepth);
+            if (!samplingRate.trim().isEmpty())
+                qualityItems.add(samplingRate);
+            qualityDetailText = TextUtils.join(" • ", qualityItems);
+            updateQualityChips();
         }
 
         if (!isLocal) {
@@ -496,22 +503,35 @@ public class PlayerControllerFragment extends Fragment {
             dialog.show(activity.getSupportFragmentManager(), null);
         });
 
-        playerQualityChip.setOnClickListener(view -> {
+        playerFormatChip.setOnClickListener(view -> {
             TrackInfoDialog dialog = new TrackInfoDialog(mediaMetadata);
             dialog.show(activity.getSupportFragmentManager(), null);
         });
     }
 
-    private void updateQualityChip() {
-        if (playerQualityChip == null) return;
-        StringBuilder text = new StringBuilder(qualityFormatText == null ? "" : qualityFormatText);
-        if (qualityDetailText != null && !qualityDetailText.isEmpty() && Preferences.getBitrateVisible()) {
-            if (text.length() > 0) text.append(" • ");
-            text.append(qualityDetailText);
-        }
-        playerQualityChip.setText(text.length() > 0
-                ? text.toString()
+    private boolean hasAlbum(CharSequence albumTitle) {
+        return !TextUtils.isEmpty(albumTitle);
+    }
+
+    private void applyAlbumName(String name) {
+        if (TextUtils.isEmpty(name)) return;
+        setTextIfChanged(playerAlbumNameLabel, name);
+        playerAlbumNameLabel.setVisibility(View.VISIBLE);
+        playerAlbumSeparatorLabel.setVisibility(View.VISIBLE);
+    }
+
+    private void updateQualityChips() {
+        if (playerFormatChip == null) return;
+        playerFormatChip.setText(qualityFormatText != null && !qualityFormatText.isEmpty()
+                ? qualityFormatText
                 : getString(R.string.player_unknown_format));
+        boolean detailVisible = Preferences.getBitrateVisible();
+        playerRateChip.setVisibility(qualityRateText != null && !qualityRateText.isEmpty() && detailVisible
+                ? View.VISIBLE : View.GONE);
+        playerRateChip.setText(qualityRateText != null ? qualityRateText : "");
+        playerQualityChip.setVisibility(qualityDetailText != null && !qualityDetailText.isEmpty() && detailVisible
+                ? View.VISIBLE : View.GONE);
+        playerQualityChip.setText(qualityDetailText != null ? qualityDetailText : "");
     }
 
     private MediaBrowser getBrowser() {
@@ -526,7 +546,7 @@ public class PlayerControllerFragment extends Fragment {
 
     private void setMediaFormatFromFileReturnedByServer() {
         if (com.eddyizm.tempus.lan.LanRemoteSession.isActive()) return;
-        if (playerQualityChip == null) return;
+        if (playerFormatChip == null) return;
 
         MediaBrowser browser = getBrowser();
         // Guard against local files here too: onTracksChanged also calls this, and a local
@@ -554,29 +574,38 @@ public class PlayerControllerFragment extends Fragment {
         }
 
         if (Objects.equals(browser.getMediaMetadata().extras.getString("type"), Constants.MEDIA_TYPE_RADIO)) {
-            qualityDetailText = (format.bitrate / 1000) + "kbps";
+            qualityRateText = (format.bitrate / 1000) + "kbps";
         } else if (format.bitrate != Format.NO_VALUE && format.bitrate > 0) {
             if (transcoded) {
-                qualityDetailText = (format.bitrate / 1000) + "kbps";
+                qualityRateText = (format.bitrate / 1000) + "kbps";
             }
         } else if (transcoded) {
             String targetBitrate = MusicUtil.getBitratePreference();
-            qualityDetailText = !targetBitrate.equals("0") ? targetBitrate + "kbps" : "";
+            qualityRateText = !targetBitrate.equals("0") ? targetBitrate + "kbps" : "";
         }
-        updateQualityChip();
+        updateQualityChips();
 
     }
 
     private void updateAssetLinkChips(MediaMetadata mediaMetadata) {
-        if (assetLinkChipGroup == null)
-            return;
+        // The asset-link chip row has been dead upstream: <include android:id> on
+        // player_asset_link_row overrides the ChipGroup root's own
+        // asset_link_chip_group id, so assetLinkChipGroup was always null and this
+        // method always returned before touching the labels (which is why the
+        // album line never showed). The label work below now runs regardless; the
+        // chip row stays behind its null guard until that include-id quirk is
+        // fixed upstream.
+        boolean chipRowAlive = assetLinkChipGroup != null;
         String mediaType = mediaMetadata.extras != null
                 ? mediaMetadata.extras.getString("type", Constants.MEDIA_TYPE_MUSIC)
                 : Constants.MEDIA_TYPE_MUSIC;
         if (!Constants.MEDIA_TYPE_MUSIC.equals(mediaType)) {
-            clearAssetLinkChip(playerSongLinkChip);
-            clearAssetLinkChip(playerAlbumLinkChip);
-            clearAssetLinkChip(playerArtistLinkChip);
+            if (chipRowAlive) {
+                clearAssetLinkChip(playerSongLinkChip);
+                clearAssetLinkChip(playerAlbumLinkChip);
+                clearAssetLinkChip(playerArtistLinkChip);
+                syncAssetLinkGroupVisibility();
+            }
             // Radio has no album/artist pages: stale listeners from the previous
             // track must not survive a station change.
             bindAssetLinkView(playerMediaTitleLabel, null);
@@ -584,7 +613,6 @@ public class PlayerControllerFragment extends Fragment {
             bindAssetLinkView(playerAlbumNameLabel, null);
             playerAlbumSeparatorLabel.setVisibility(View.GONE);
             playerAlbumNameLabel.setVisibility(View.GONE);
-            syncAssetLinkGroupVisibility();
             return;
         }
 
@@ -592,10 +620,14 @@ public class PlayerControllerFragment extends Fragment {
         String albumId = mediaMetadata.extras != null ? mediaMetadata.extras.getString("albumId") : null;
         String artistId = mediaMetadata.extras != null ? mediaMetadata.extras.getString("artistId") : null;
 
-        AssetLinkUtil.AssetLink songLink = bindAssetLinkChip(playerSongLinkChip, AssetLinkUtil.TYPE_SONG, songId);
-        AssetLinkUtil.AssetLink albumLink = bindAssetLinkChip(playerAlbumLinkChip, AssetLinkUtil.TYPE_ALBUM, albumId);
-        AssetLinkUtil.AssetLink artistLink = bindAssetLinkChip(playerArtistLinkChip, AssetLinkUtil.TYPE_ARTIST,
-                artistId);
+        AssetLinkUtil.AssetLink songLink = AssetLinkUtil.buildAssetLink(AssetLinkUtil.TYPE_SONG, songId);
+        AssetLinkUtil.AssetLink albumLink = AssetLinkUtil.buildAssetLink(AssetLinkUtil.TYPE_ALBUM, albumId);
+        AssetLinkUtil.AssetLink artistLink = AssetLinkUtil.buildAssetLink(AssetLinkUtil.TYPE_ARTIST, artistId);
+        if (chipRowAlive) {
+            bindAssetLinkChip(playerSongLinkChip, AssetLinkUtil.TYPE_SONG, songId);
+            bindAssetLinkChip(playerAlbumLinkChip, AssetLinkUtil.TYPE_ALBUM, albumId);
+            bindAssetLinkChip(playerArtistLinkChip, AssetLinkUtil.TYPE_ARTIST, artistId);
+        }
 
         // The artwork itself is inert now: the overlay is gone and navigation lives
         // in the title and the Artist • Album line.
@@ -612,19 +644,49 @@ public class PlayerControllerFragment extends Fragment {
         if (artistLink != null || songLink != null) {
             setupCopyTextOnLongTap(playerArtistNameLabel);
         }
-        bindAssetLinkView(playerAlbumNameLabel, albumLink);
-        if (albumLink != null) {
-            setupCopyTextOnLongTap(playerAlbumNameLabel);
-        }
-        // The service puts the album name in the extras ("album"); mediaMetadata
-        // albumTitle is not guaranteed to be set.
+        // The album name shows whenever it is known, clickable only when the
+        // albumId gives it a page to open: instant-mix and saved-queue items can
+        // carry the album name without an albumId (device-verified 2026-12-08 —
+        // gating on the asset link hid the name on such tracks).
         CharSequence albumTitle = mediaMetadata.extras != null ? mediaMetadata.extras.getString("album") : null;
         if (TextUtils.isEmpty(albumTitle)) albumTitle = mediaMetadata.albumTitle;
-        boolean hasAlbum = albumLink != null && !TextUtils.isEmpty(albumTitle);
-        if (hasAlbum) {
-            setTextIfChanged(playerAlbumNameLabel, albumTitle);
-            playerAlbumNameLabel.setVisibility(View.VISIBLE);
-            playerAlbumSeparatorLabel.setVisibility(View.VISIBLE);
+        if (TextUtils.isEmpty(albumTitle)) {
+            // fall back to the playing track object, which always carries the album
+            com.eddyizm.tempus.subsonic.models.Child liveMedia = playerBottomSheetViewModel.getLiveMedia().getValue();
+            String mediaId = mediaMetadata.extras != null ? mediaMetadata.extras.getString("id") : null;
+            if (liveMedia != null && liveMedia.getAlbum() != null
+                    && (mediaId == null || mediaId.equals(liveMedia.getId()))) {
+                albumTitle = liveMedia.getAlbum();
+            }
+        }
+        // Saved-queue and instant-mix items can lose the album field entirely
+        // (device-verified 2026-12-08: title + artist present, album absent in the
+        // Child AND in the mapped extras). Fetch the full song once per song id and
+        // fill the line when it lands.
+        if (!hasAlbum(albumTitle) && songId != null && !songId.isEmpty()
+                && !songId.equals(albumFetchedForSongId)
+                && !com.eddyizm.tempus.util.NetworkUtil.isOffline()) {
+            albumFetchedForSongId = songId;
+            if (albumFetchObserver != null && albumFetchLive != null) {
+                albumFetchLive.removeObserver(albumFetchObserver);
+            }
+            albumFetchLive = songRepository.getSong(songId);
+            albumFetchObserver = full -> {
+                if (full == null) return;
+                albumFetchLive.removeObserver(albumFetchObserver);
+                if (bind == null) return;
+                // another track took over while the answer was out?
+                com.eddyizm.tempus.subsonic.models.Child liveNow =
+                        playerBottomSheetViewModel.getLiveMedia().getValue();
+                if (liveNow == null || !songId.equals(liveNow.getId())) return;
+                applyAlbumName(full.getAlbum());
+            };
+            albumFetchLive.observe(getViewLifecycleOwner(), albumFetchObserver);
+        }
+        bindAssetLinkView(playerAlbumNameLabel, albumLink);
+        setupCopyTextOnLongTap(playerAlbumNameLabel);
+        if (hasAlbum(albumTitle)) {
+            applyAlbumName(albumTitle.toString());
         } else {
             playerAlbumNameLabel.setVisibility(View.GONE);
             playerAlbumSeparatorLabel.setVisibility(View.GONE);

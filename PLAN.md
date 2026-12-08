@@ -713,6 +713,16 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
   §9.8 pending). Seam delta measured on the committed tree: 41 files / 1,108 added lines; cap raised to
   45 / 1,300 in
   `check-seams.sh`; seams recorded as P1-1..P1-7 in `slsk/SEAMS.md` with anchors.
+- **Device-verified follow-up (2026-12-08)**: the album line needed two extra fixes —
+  (1) the asset-link chip row has been dead upstream (`<include android:id>` on
+  `player_asset_link_row` overrides the ChipGroup root's `asset_link_chip_group` id, so
+  `updateAssetLinkChips` always returned before touching the labels); the label logic now
+  runs independently of the chip row, and (2) instant-mix and saved-queue items can lose
+  the album field entirely (title + artist present, album absent in the Child and in the
+  mapped extras), so the line falls back through extras "album" → `mediaMetadata.albumTitle`
+  → the playing `Child` → a one-shot full-song fetch per song id. The quality chip row
+  became three pills (file type / rate / quality) with distinct container tones per owner
+  note.
 - **Artist • Album line**: `player_artist_name_label` keeps the artist; new
   `player_album_name_label` + `player_artist_album_separator` ("•") sit to its right. Both are
   link-styled (`AssetLinkUtil.applyLinkAppearance`) and navigate via the track's own

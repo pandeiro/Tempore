@@ -48,15 +48,39 @@
         app:layout_constraintTop_toBottomOf="@+id/guideline"
         app:singleLine="true">
 
+        <!-- File type / rate / quality as separate pills, each with its own
+             container tone so they read apart (spec §9.1, owner note 2026-12-08) -->
         <com.google.android.material.chip.Chip
-            android:id="@+id/player_quality_chip"
+            android:id="@+id/player_format_chip"
             style="@style/Widget.Material3.Chip.Assist.Elevated"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:clickable="true"
             android:focusable="true"
             android:text="Unknown"
-            android:textSize="@dimen/_12sdp" />
+            android:textColor="?attr/colorOnSecondaryContainer"
+            android:textSize="@dimen/_12sdp"
+            app:chipBackgroundColor="?attr/colorSecondaryContainer" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/player_rate_chip"
+            style="@style/Widget.Material3.Chip.Assist.Elevated"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="?attr/colorOnTertiaryContainer"
+            android:textSize="@dimen/_12sdp"
+            android:visibility="gone"
+            app:chipBackgroundColor="?attr/colorTertiaryContainer" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/player_quality_chip"
+            style="@style/Widget.Material3.Chip.Assist.Elevated"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textSize="@dimen/_12sdp"
+            android:visibility="gone"
+            app:chipBackgroundColor="?attr/colorSurfaceVariant" />
 
         <com.google.android.material.chip.Chip
             android:id="@+id/player_remote_toggle"

@@ -308,7 +308,6 @@ private fun MediaTile(
     if (isGrid) {
         Column(
             modifier = Modifier
-                .clip(RoundedCornerShape(12.dp))
                 .clickable { onClick() },
         ) {
             CoverArt(
@@ -329,7 +328,6 @@ private fun MediaTile(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
                 .clickable { onClick() }
                 .padding(vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -411,7 +409,6 @@ private fun LikedContent(
                     Column(
                         modifier = Modifier
                             .width(GRID_TILE.dp)
-                            .clip(RoundedCornerShape(12.dp))
                             .clickable { callbacks.onAlbumClick(album) },
                     ) {
                         CoverArt(
@@ -444,7 +441,6 @@ private fun LikedContent(
                     Column(
                         modifier = Modifier
                             .width(GRID_TILE.dp)
-                            .clip(RoundedCornerShape(12.dp))
                             .clickable { callbacks.onArtistClick(artist) },
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
