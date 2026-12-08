@@ -616,7 +616,10 @@ public class PlayerControllerFragment extends Fragment {
         if (albumLink != null) {
             setupCopyTextOnLongTap(playerAlbumNameLabel);
         }
-        CharSequence albumTitle = mediaMetadata.albumTitle;
+        // The service puts the album name in the extras ("album"); mediaMetadata
+        // albumTitle is not guaranteed to be set.
+        CharSequence albumTitle = mediaMetadata.extras != null ? mediaMetadata.extras.getString("album") : null;
+        if (TextUtils.isEmpty(albumTitle)) albumTitle = mediaMetadata.albumTitle;
         boolean hasAlbum = albumLink != null && !TextUtils.isEmpty(albumTitle);
         if (hasAlbum) {
             setTextIfChanged(playerAlbumNameLabel, albumTitle);

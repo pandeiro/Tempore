@@ -76,7 +76,7 @@ fun TemporeHomeScreen(
     callbacks: TemporeHomeCallbacks,
     modifier: Modifier = Modifier,
 ) {
-    MaterialTheme(colorScheme = rememberAppColorScheme()) {
+    MaterialTheme(colorScheme = com.github.pandeiro.tempore.ui.rememberTemporeColorScheme(), typography = com.github.pandeiro.tempore.ui.rememberAppTypography()) {
         LazyColumn(
             modifier = modifier.fillMaxSize(),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 96.dp),
@@ -150,7 +150,6 @@ private fun SectionHeader(title: String, subtitle: String? = null, actionLabel: 
                 Text(
                     subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -299,7 +298,6 @@ private fun RediscoverRow(songs: List<Child>, onRediscoverClick: (List<Child>, I
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -333,7 +331,7 @@ private fun ContinueListeningRow(points: List<Preferences.ResumePoint>, onResume
                 Spacer(modifier = Modifier.width(10.dp))
                 Column {
                     Text(point.title ?: "", maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
-                    Text(point.album ?: "", maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(point.album ?: "", maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
                     Text(
                         stringResource(R.string.tempore_home_resume_at, formatPosition(point.position)),
                         style = MaterialTheme.typography.labelSmall,
@@ -410,7 +408,7 @@ private fun CoverTile(
         Spacer(modifier = Modifier.height(6.dp))
         Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
         if (showSubtitle && subtitle.isNotBlank()) {
-            Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall)
         }
     }
 }

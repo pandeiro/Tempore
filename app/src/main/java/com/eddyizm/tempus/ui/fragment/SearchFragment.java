@@ -418,21 +418,21 @@ public class SearchFragment extends Fragment implements ClickCallback {
         final Child chosenSong = topSong;
         if (topAlbum != null) {
             bindTopResult("album", topAlbum.getCoverArtId(), topAlbum.getName(),
-                    getString(R.string.asset_link_label_album), R.drawable.ic_albums, () -> {
+                    getString(R.string.search_top_result_album), R.drawable.ic_albums, () -> {
                         Bundle bundle = new Bundle();
                         bundle.putParcelable(Constants.ALBUM_OBJECT, chosenAlbum);
                         Navigation.findNavController(requireView()).navigate(R.id.albumPageFragment, bundle);
                     });
         } else if (topArtist != null) {
             bindTopResult("artist", topArtist.getCoverArtId(), topArtist.getName(),
-                    getString(R.string.asset_link_label_artist), R.drawable.ic_artists, () -> {
+                    getString(R.string.search_top_result_artist), R.drawable.ic_artists, () -> {
                         Bundle bundle = new Bundle();
                         bundle.putParcelable(Constants.ARTIST_OBJECT, chosenArtist.strippedForNav());
                         Navigation.findNavController(requireView()).navigate(R.id.artistPageFragment, bundle);
                     });
         } else if (topSong != null) {
             bindTopResult("song", topSong.getCoverArtId(), topSong.getTitle(),
-                    getString(R.string.asset_link_label_song), R.drawable.ic_mix_from_here, () -> {
+                    getString(R.string.search_top_result_song), R.drawable.ic_mix_from_here, () -> {
                         MediaManager.startQueue(mediaBrowserListenableFuture,
                                 new ArrayList<>(Collections.singletonList(chosenSong)), 0);
                         activity.setBottomSheetInPeek(true);
@@ -676,6 +676,12 @@ public class SearchFragment extends Fragment implements ClickCallback {
             artistAdapter.setItems(artistResults);
             albumAdapter.setItems(albumResults);
             songHorizontalAdapter.setItems(songResults);
+
+            // See all exists once a section has data (spec §9.4); the buttons are
+            // hidden by default in the layout.
+            bind.searchArtistsSeeAll.setVisibility(!artistResults.isEmpty() ? View.VISIBLE : View.GONE);
+            bind.searchAlbumsSeeAll.setVisibility(!albumResults.isEmpty() ? View.VISIBLE : View.GONE);
+            bind.searchSongsSeeAll.setVisibility(!songResults.isEmpty() ? View.VISIBLE : View.GONE);
 
             updateTopResult();
             applyFilter();

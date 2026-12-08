@@ -82,10 +82,10 @@ fun TemporeLibraryScreen(
     callbacks: TemporeLibraryCallbacks,
     modifier: Modifier = Modifier,
 ) {
-    MaterialTheme(colorScheme = rememberAppColorScheme()) {
+    MaterialTheme(colorScheme = com.github.pandeiro.tempore.ui.rememberTemporeColorScheme(), typography = com.github.pandeiro.tempore.ui.rememberAppTypography()) {
         LazyColumn(
             modifier = modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 96.dp),
+            contentPadding = PaddingValues(bottom = 180.dp),
         ) {
             item(key = "browse") {
                 Row(
@@ -97,7 +97,6 @@ fun TemporeLibraryScreen(
                     Text(
                         stringResource(R.string.tempore_library_browse),
                         style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     BrowsePill(stringResource(R.string.tempore_library_folders), callbacks.onFolders)
@@ -323,7 +322,7 @@ private fun MediaTile(
             Spacer(modifier = Modifier.height(6.dp))
             Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
             if (subtitle.isNotBlank()) {
-                Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall)
             }
         }
     } else {
@@ -346,7 +345,7 @@ private fun MediaTile(
             Column {
                 Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
                 if (subtitle.isNotBlank()) {
-                    Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall)
                 }
             }
         }
@@ -393,7 +392,6 @@ private fun LikedContent(
                     Text(
                         likedSongsCount.toString() + " " + stringResource(R.string.search_title_song).lowercase(),
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -426,7 +424,7 @@ private fun LikedContent(
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(album.name.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
-                        Text(album.artist.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(album.artist.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
@@ -468,7 +466,6 @@ private fun LikedContent(
             Text(
                 stringResource(R.string.search_title_empty_response),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(16.dp),
             )
         }
