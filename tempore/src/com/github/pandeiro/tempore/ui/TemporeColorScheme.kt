@@ -1,10 +1,9 @@
 package com.github.pandeiro.tempore.ui
 
-import android.app.Activity
 import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import com.google.android.material.color.MaterialColors
 
 /**
@@ -16,10 +15,10 @@ import com.google.android.material.color.MaterialColors
  */
 @Composable
 fun rememberTemporeColorScheme(): ColorScheme {
-    val activity = LocalContext.current as? Activity
-        ?: return androidx.compose.material3.lightColorScheme()
-
-    val decor = activity.window.decorView
+    // The host view carries the activity's themed context (AppTheme: light/dark/
+    // AMOLED/dynamic accent), so attributes resolve exactly like every other
+    // screen - without casting the Compose local context.
+    val decor = LocalView.current
 
     fun c(attr: Int, fallback: Int): Color = Color(MaterialColors.getColor(decor, attr, fallback))
     fun c(attr: Int): Color = Color(MaterialColors.getColor(decor, attr, 0xFF000000.toInt()))
