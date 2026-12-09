@@ -193,7 +193,6 @@ public class AlbumListPageFragment extends Fragment implements ClickCallback {
         if (Constants.ALBUM_BY_GENRE.equals(albumListPageViewModel.title)) {
             shuffleAllAdapter = new ShuffleAllHeaderAdapter(this::shuffleGenre);
             ConcatAdapter concat = new ConcatAdapter(shuffleAllAdapter, albumHorizontalAdapter);
-            concat.setStateRestorationPolicy(RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY);
             listAdapter = concat;
         }
 
