@@ -94,7 +94,7 @@ fun TemporeHomeScreen(
                         actionLabel = stringResource(R.string.tempore_home_see_all),
                         onAction = callbacks.onSeeAllRecent,
                     )
-                    JumpBackInGrid(jumpBackIn.take(8), callbacks.onAlbumClick)
+                    JumpBackInGrid(jumpBackIn.take(4), callbacks.onAlbumClick)
                 }
             }
             if (continueListening.isNotEmpty()) {
@@ -147,7 +147,7 @@ private fun SectionHeader(title: String, subtitle: String? = null, actionLabel: 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 16.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 28.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column {
