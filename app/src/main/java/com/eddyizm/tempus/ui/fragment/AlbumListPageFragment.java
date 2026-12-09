@@ -1,6 +1,7 @@
 package com.eddyizm.tempus.ui.fragment;
 
 import android.annotation.SuppressLint;
+import android.content.ComponentName;
 import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -19,21 +20,33 @@ import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
 import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
+import androidx.media3.session.MediaBrowser;
+import androidx.media3.session.SessionToken;
 import androidx.navigation.Navigation;
+import androidx.recyclerview.widget.ConcatAdapter;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.eddyizm.tempus.R;
 import com.eddyizm.tempus.databinding.FragmentAlbumListPageBinding;
 import com.eddyizm.tempus.interfaces.ClickCallback;
+import com.eddyizm.tempus.service.MediaManager;
+import com.eddyizm.tempus.service.MediaService;
 import com.eddyizm.tempus.subsonic.models.AlbumID3;
+import com.eddyizm.tempus.subsonic.models.Child;
 import com.eddyizm.tempus.ui.activity.MainActivity;
 import com.eddyizm.tempus.ui.adapter.AlbumHorizontalAdapter;
 import com.eddyizm.tempus.util.Constants;
 import com.eddyizm.tempus.viewmodel.AlbumListPageViewModel;
+import com.github.pandeiro.tempore.genre.ShuffleAllHeaderAdapter;
+import com.google.common.util.concurrent.ListenableFuture;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 @OptIn(markerClass = UnstableApi.class)
@@ -43,11 +56,28 @@ public class AlbumListPageFragment extends Fragment implements ClickCallback {
     private MainActivity activity;
     private AlbumListPageViewModel albumListPageViewModel;
     private AlbumHorizontalAdapter albumHorizontalAdapter;
+    private ShuffleAllHeaderAdapter shuffleAllAdapter;
+    private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setHasOptionsMenu(true);
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        mediaBrowserListenableFuture = new MediaBrowser.Builder(
+                requireContext(),
+                new SessionToken(requireContext(), new ComponentName(requireContext(), MediaService.class))
+        ).buildAsync();
+    }
+
+    @Override
+    public void onStop() {
+        if (mediaBrowserListenableFuture != null) MediaBrowser.releaseFuture(mediaBrowserListenableFuture);
+        super.onStop();
     }
 
     @Override
@@ -125,6 +155,15 @@ public class AlbumListPageFragment extends Fragment implements ClickCallback {
             activity.navController.navigateUp();
         });
 
+        // Genre pages get a single "Genre: X" header: the back arrow + title in the
+        // toolbar, no second 84dp title sector (which would repeat the name and leave
+        // a gap). Other album lists keep the upstream collapsing header.
+        if (Constants.ALBUM_BY_GENRE.equals(albumListPageViewModel.title) && albumListPageViewModel.genre != null) {
+            bind.appBarLayout.setVisibility(View.GONE);
+            bind.toolbar.setTitle(getString(R.string.album_list_page_genre_title, albumListPageViewModel.genre.getGenre()));
+            return;
+        }
+
         bind.appBarLayout.addOnOffsetChangedListener((appBarLayout, verticalOffset) -> {
             if (bind == null) return;
 
@@ -150,9 +189,22 @@ public class AlbumListPageFragment extends Fragment implements ClickCallback {
         // on back). Matches ArtistCatalogueFragment, which is why Artists already behaves.
         albumHorizontalAdapter.setStateRestorationPolicy(RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY);
 
-        bind.albumListRecyclerView.setAdapter(albumHorizontalAdapter);
+        RecyclerView.Adapter<?> listAdapter = albumHorizontalAdapter;
+        if (Constants.ALBUM_BY_GENRE.equals(albumListPageViewModel.title)) {
+            shuffleAllAdapter = new ShuffleAllHeaderAdapter(this::shuffleGenre);
+            ConcatAdapter concat = new ConcatAdapter(shuffleAllAdapter, albumHorizontalAdapter);
+            concat.setStateRestorationPolicy(RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY);
+            listAdapter = concat;
+        }
+
+        bind.albumListRecyclerView.setAdapter(listAdapter);
         albumListPageViewModel.getAlbumList(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), albums -> {
             albumHorizontalAdapter.setItems(albums);
+            if (shuffleAllAdapter != null) {
+                shuffleAllAdapter.setSubtitle(albums.isEmpty() ?
+                        getString(R.string.album_list_page_no_albums) :
+                        getString(R.string.generic_list_page_count, albums.size()));
+            }
             setAlbumListPageSubtitle(albums);
             setAlbumListPageSorter();
         });
@@ -163,6 +215,33 @@ public class AlbumListPageFragment extends Fragment implements ClickCallback {
         });
 
         bind.albumListSortImageView.setOnClickListener(view -> showPopupMenu(view, R.menu.sort_horizontal_album_popup_menu));
+    }
+
+    /**
+     * Shuffle all of a genre's songs and start playing them. getRandomSongs caps at
+     * 500 on Navidrome (maxNumber), which matches the existing genre song list.
+     */
+    private void shuffleGenre() {
+        ListenableFuture<MediaBrowser> future = mediaBrowserListenableFuture;
+        if (future == null) return;
+
+        LiveData<List<Child>> live = albumListPageViewModel.getGenreShuffleSongs();
+        live.observeForever(new Observer<List<Child>>() {
+            @Override
+            public void onChanged(List<Child> songs) {
+                live.removeObserver(this);
+                if (songs == null || songs.isEmpty()) return;
+
+                List<Child> queue = new ArrayList<>(songs);
+                Collections.shuffle(queue);
+                MediaManager.startQueue(
+                        future,
+                        queue.subList(0, Math.min(albumListPageViewModel.maxNumber, queue.size())),
+                        0
+                );
+                activity.setBottomSheetInPeek(true);
+            }
+        });
     }
 
     @Override

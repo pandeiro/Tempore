@@ -871,6 +871,21 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
   (empty state renders nothing), so no item is ever inserted above the anchor. Scroll
   state stays plain `remember` (fresh top each open, as decided 2026-12-08).
 
+### 2026-12-09 — Genre page: one header + Shuffle All (spec §9.3)
+
+- **Header**: a genre page now shows a single `Genre: Funk` title in the toolbar (back
+  arrow + title). The 84dp title sector is hidden for this mode, removing the duplicate
+  genre name and the "Albums" toolbar label + gap the owner flagged as unpolished.
+- **Shuffle All** is the first list row (fork-owned `ShuffleAllHeaderAdapter` +
+  `item_shuffle_all.xml` under `tempore/`, so no seam budget): tapping it fetches
+  `getRandomSongs(..., genre)`, shuffles the result, starts the queue and peeks the player.
+  Capped at `maxNumber` (500) because Navidrome caps `getRandomSongs`; "all" would mean
+  paging `getSongsByGenre` (dozens of requests for large genres) and is deliberately not
+  done. The row's subtitle is the verified album count.
+- **Albums** follow unchanged (byGenre list, verified counts).
+- **Verified**: `assembleTempusRelease`, `testTempusDebugUnitTest`, `check-seams.sh`
+  green; installed on the Pixel 10a.
+
 ### 2026-12-08 — Home: Genres row (spec §9.3 amendment)
 
 - **Genres row** (fork-owned Compose, `tempore/src/com/github/pandeiro/tempore/home/`):
@@ -1214,7 +1229,8 @@ playlists; shares; radio stations. Target: a short, fixed order:
    chosen by a blend of recency (recently played albums), relevance (album count) and a
    day-stable random draw that avoids genres shown in the last week. A tile only appears
    when the server really has albums in that genre, and its count is the verified
-   album-list total. Tap opens the albums in that genre; See all opens the genre catalogue.
+   album-list total. Tap opens the genre page: a single `Genre: X` header, a Shuffle All
+   row (up to 500 shuffled songs), then the albums; See all opens the genre catalogue.
 7. **Pinned playlists**: only when any exist.
 - Starred items move to Library → Liked (§9.6). ~~Radio and Podcasts stay as tabs~~ —
   removed 2026-12-08 (owner decision; see log).
