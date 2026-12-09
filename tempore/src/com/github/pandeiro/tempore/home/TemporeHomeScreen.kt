@@ -3,6 +3,9 @@ package com.github.pandeiro.tempore.home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,9 +24,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -81,26 +83,24 @@ fun TemporeHomeScreen(
     callbacks: TemporeHomeCallbacks,
     modifier: Modifier = Modifier,
 ) {
-    LaunchedEffect(listState) {
-        snapshotFlow { listState.isScrollInProgress }.collect { scrolling ->
-            if (!scrolling) {
-                android.util.Log.d("TemporeHome", "scrollRest idx=" + listState.firstVisibleItemIndex
-                        + " off=" + listState.firstVisibleItemScrollOffset
-                        + " items=" + listState.layoutInfo.totalItemsCount)
-            }
-        }
+    // The appbar scrolling-view behavior measures this list taller than the
+    // visible screen (it scrolls under the collapsing toolbar), so the viewport
+    // bottom hangs past the display. Measure that overhang and add it to the
+    // padding, so the LAST tile always scrolls clear of the mini-player + nav
+    // with a fixed visible clearance.
+    var listOverhangPx by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val screenHeightPx = LocalView.current.resources.displayMetrics.heightPixels
+    val bottomPadding = with(LocalDensity.current) {
+        176.dp + listOverhangPx.toFloat().toDp()
     }
     MaterialTheme(colorScheme = com.github.pandeiro.tempore.ui.rememberTemporeColorScheme(), typography = com.github.pandeiro.tempore.ui.rememberAppTypography()) {
         LazyColumn(
             modifier = modifier
                 .fillMaxSize()
                 .onGloballyPositioned { c ->
-                    val b = c.boundsInWindow()
-                    android.util.Log.d("TemporeHome", "listViewport y=" + b.top + ".." + b.bottom + " h=" + b.height)
+                    listOverhangPx = (c.boundsInWindow().bottom - screenHeightPx).coerceAtLeast(0f).toInt()
                 },
-            // Mini-player (~72dp) + bottom nav (~80dp) overlay the list; the last
-            // section (Pinned playlists) must scroll clear of both.
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 212.dp),
+            contentPadding = PaddingValues(bottom = bottomPadding),
         ) {
             // Item is always present: sections load asynchronously, and an item
             // inserted above the viewport's anchor shifts the anchor down - the
