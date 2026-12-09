@@ -908,6 +908,11 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
   candidate backfills. Counts are capped at the detail page's 500 ("500+ albums").
 - **Cache:** the picks key is versioned (`v2`) so the pre-fix day cache is ignored; the
   verified tiles (with the capped flag) are cached as before.
+- **Follow-up (owner-reported Funk (38) → page (0)):** the full 38-album Funk payload parses
+  fine and the server returns it in <100 ms, so the empty page was the page's pre-response
+  state: `getAlbumsByGenre` seeded its LiveData with an empty list, so the subtitle said
+  `0` while the request was still in flight. It now starts with no value; the page shows
+  "Loading…" until the response and "No albums" (with an error log) if it really is empty.
 
 ### 2026-12-06 — Listening UX P5 "Library" built (spec §9.5–§9.6)
 

@@ -42,6 +42,8 @@
     <string name="album_catalogue_title_expanded">Browse Albums</string>
     <string name="album_error_retrieving_artist">Error retrieving artist</string>
     <string name="album_list_page_downloaded">Downloaded albums</string>
+    <string name="album_list_page_loading">Loading…</string>
+    <string name="album_list_page_no_albums">No albums</string>
     <string name="album_list_page_most_played">Most played albums</string>
     <string name="album_list_page_new_releases">New releases</string>
     <string name="album_list_page_recently_added">Recently added albums</string>

@@ -57,7 +57,9 @@ public class AlbumRepository {
     }
 
     public MutableLiveData<List<AlbumID3>> getAlbumsByGenre(String genre, int size) {
-        MutableLiveData<List<AlbumID3>> listLiveAlbums = new MutableLiveData<>(new ArrayList<>());
+        // No initial value: the album list page shows a loading label until the
+        // response lands, instead of briefly claiming the genre is empty.
+        MutableLiveData<List<AlbumID3>> listLiveAlbums = new MutableLiveData<>();
 
         App.getSubsonicClientInstance(false)
                 .getAlbumSongListClient()
@@ -72,12 +74,14 @@ public class AlbumRepository {
 
                             listLiveAlbums.setValue(response.body().getSubsonicResponse().getAlbumList2().getAlbums());
                         } else {
+                            Log.e("AlbumRepository", "API Error on getAlbumsByGenre. HTTP Code: " + response.code());
                             listLiveAlbums.setValue(new ArrayList<>());
                         }
                     }
 
                     @Override
                     public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
+                        Log.e("AlbumRepository", "Network Failure on getAlbumsByGenre: " + t.getMessage());
                         listLiveAlbums.setValue(new ArrayList<>());
                     }
                 });
