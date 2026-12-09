@@ -32,7 +32,7 @@ public class AlbumSongListClient {
 
     public Call<ApiResponse> getAlbumList2ByGenre(String genre, int size, int offset) {
         Log.d(TAG, "getAlbumList2ByGenre()");
-        return albumSongListService.getAlbumList2ByGenre(subsonic.getParams(), size, offset, genre, Preferences.getActiveMusicFolderId());
+        return albumSongListService.getAlbumList2ByGenre(subsonic.getParams(), "byGenre", size, offset, genre, Preferences.getActiveMusicFolderId());
     }
 
     public Call<ApiResponse> getRandomSongs(int size, Integer fromYear, Integer toYear) {

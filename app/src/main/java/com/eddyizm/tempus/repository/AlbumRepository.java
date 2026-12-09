@@ -57,7 +57,9 @@ public class AlbumRepository {
     }
 
     public MutableLiveData<List<AlbumID3>> getAlbumsByGenre(String genre, int size) {
-        MutableLiveData<List<AlbumID3>> listLiveAlbums = new MutableLiveData<>(new ArrayList<>());
+        // No initial value: the album list page shows a loading label until the
+        // response lands, instead of briefly claiming the genre is empty.
+        MutableLiveData<List<AlbumID3>> listLiveAlbums = new MutableLiveData<>();
 
         App.getSubsonicClientInstance(false)
                 .getAlbumSongListClient()
@@ -72,17 +74,73 @@ public class AlbumRepository {
 
                             listLiveAlbums.setValue(response.body().getSubsonicResponse().getAlbumList2().getAlbums());
                         } else {
+                            Log.e("AlbumRepository", "API Error on getAlbumsByGenre. HTTP Code: " + response.code());
                             listLiveAlbums.setValue(new ArrayList<>());
                         }
                     }
 
                     @Override
                     public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
+                        Log.e("AlbumRepository", "Network Failure on getAlbumsByGenre: " + t.getMessage());
                         listLiveAlbums.setValue(new ArrayList<>());
                     }
                 });
 
         return listLiveAlbums;
+    }
+
+    /** One cheap by-genre probe: does the genre have albums, and how many in total. */
+    public static class GenreAlbumCheck {
+        /** Exact album total, or -1 when the server sent no X-Total-Count header. */
+        public final int total;
+        public final boolean hasAlbums;
+
+        public GenreAlbumCheck(int total, boolean hasAlbums) {
+            this.total = total;
+            this.hasAlbums = hasAlbums;
+        }
+    }
+
+    /**
+     * Probe a genre with size=1 instead of downloading the whole list. Navidrome puts
+     * the exact album count in the X-Total-Count header; other servers may not, in
+     * which case total is -1 (the caller hides the count). A null check means the
+     * request failed and must not be treated as an empty genre.
+     */
+    public void getAlbumsByGenreCheck(String genre, Consumer<GenreAlbumCheck> callback) {
+        App.getSubsonicClientInstance(false)
+                .getAlbumSongListClient()
+                .getAlbumList2ByGenre(genre, 1, 0)
+                .enqueue(new Callback<ApiResponse>() {
+                    @Override
+                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
+                        if (!response.isSuccessful()
+                                || response.body() == null
+                                || response.body().getSubsonicResponse() == null
+                                || response.body().getSubsonicResponse().getAlbumList2() == null) {
+                            callback.accept(null);
+                            return;
+                        }
+
+                        List<AlbumID3> albums = response.body().getSubsonicResponse().getAlbumList2().getAlbums();
+                        int total = -1;
+                        String header = response.headers().get("X-Total-Count");
+                        if (header != null) {
+                            try {
+                                total = Integer.parseInt(header.trim());
+                            } catch (NumberFormatException ignored) {
+                                total = -1;
+                            }
+                        }
+                        boolean hasAlbums = total > 0 || (albums != null && !albums.isEmpty());
+                        callback.accept(new GenreAlbumCheck(total, hasAlbums));
+                    }
+
+                    @Override
+                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
+                        callback.accept(null);
+                    }
+                });
     }
 
     public MutableLiveData<List<AlbumID3>> getStarredAlbums(boolean random, int size) {

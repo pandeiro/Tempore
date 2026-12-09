@@ -9,8 +9,11 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
 import com.eddyizm.tempus.repository.AlbumRepository;
+import com.eddyizm.tempus.repository.SongRepository;
 import com.eddyizm.tempus.subsonic.models.AlbumID3;
 import com.eddyizm.tempus.subsonic.models.ArtistID3;
+import com.eddyizm.tempus.subsonic.models.Child;
+import com.eddyizm.tempus.subsonic.models.Genre;
 import com.eddyizm.tempus.util.Constants;
 
 import java.util.ArrayList;
@@ -20,9 +23,11 @@ import java.util.List;
 
 public class AlbumListPageViewModel extends AndroidViewModel {
     private final AlbumRepository albumRepository;
+    private final SongRepository songRepository;
 
     public String title;
     public ArtistID3 artist;
+    public Genre genre;
     public List<AlbumID3> albums;
 
     private MutableLiveData<List<AlbumID3>> albumList;
@@ -32,6 +37,13 @@ public class AlbumListPageViewModel extends AndroidViewModel {
     public AlbumListPageViewModel(@NonNull Application application) {
         super(application);
         albumRepository = new AlbumRepository();
+        songRepository = new SongRepository();
+    }
+
+    /** A shuffled-by-server sample of the genre's songs, capped at the page size. */
+    public LiveData<List<Child>> getGenreShuffleSongs() {
+        if (genre == null) return new MutableLiveData<>(new ArrayList<>());
+        return songRepository.getRandomSampleWithGenre(maxNumber, null, null, genre.getGenre());
     }
 
     public LiveData<List<AlbumID3>> getAlbumList(LifecycleOwner owner) {
@@ -60,6 +72,9 @@ public class AlbumListPageViewModel extends AndroidViewModel {
                             Comparator.nullsFirst(Comparator.naturalOrder())).reversed());
                     albumList.postValue(albums.subList(0, Math.min(20, albums.size())));
                 });
+                break;
+            case Constants.ALBUM_BY_GENRE:
+                albumList = albumRepository.getAlbumsByGenre(genre.getGenre(), maxNumber);
                 break;
         }
 

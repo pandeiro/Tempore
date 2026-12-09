@@ -871,6 +871,64 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
   (empty state renders nothing), so no item is ever inserted above the anchor. Scroll
   state stays plain `remember` (fresh top each open, as decided 2026-12-08).
 
+### 2026-12-09 — Genre page: one header + Shuffle All (spec §9.3)
+
+- **Header**: a genre page now shows a single `Genre: Funk` title in the toolbar (back
+  arrow + title). The 84dp title sector is hidden for this mode, removing the duplicate
+  genre name and the "Albums" toolbar label + gap the owner flagged as unpolished.
+- **Shuffle All** is the first list row (fork-owned `ShuffleAllHeaderAdapter` +
+  `item_shuffle_all.xml` under `tempore/`, so no seam budget): tapping it fetches
+  `getRandomSongs(..., genre)`, shuffles the result, starts the queue and peeks the player.
+  Capped at `maxNumber` (500) because Navidrome caps `getRandomSongs`; "all" would mean
+  paging `getSongsByGenre` (dozens of requests for large genres) and is deliberately not
+  done. The row's subtitle is the verified album count.
+- **Albums** follow unchanged (byGenre list, verified counts).
+- **Verified**: `assembleTempusRelease`, `testTempusDebugUnitTest`, `check-seams.sh`
+  green; installed on the Pixel 10a.
+
+### 2026-12-08 — Home: Genres row (spec §9.3 amendment)
+
+- **Genres row** (fork-owned Compose, `tempore/src/com/github/pandeiro/tempore/home/`):
+  3 rows × 2 accent-colored tiles between Rediscover and Pinned playlists. No icons to
+  source, so each tile's Material color pair is derived from the genre name; the subtitle
+  is the album count.
+- **Selection** (`HomeGenreSelection`, pure and unit-tested): `score = 0.6 × recency +
+  0.4 × relevance`. Recency is rank-decayed over the server's `recent` albums already
+  fetched for Jump back in; relevance is log-normalized `albumCount` from `getGenres`
+  (falls back to `songCount`, then uniform). Top 4 by score, then 2 weighted-random picks
+  seeded by the day + server id, skipping genres shown in the last 7 days. The day's picks
+  and last-shown times live in fork-owned `TemporeHomePrefs` — no new Room state.
+- **Navigation**: a tile opens the existing `AlbumListPageFragment` in a new by-genre mode
+  (`ALBUM_BY_GENRE` + `GENRE_OBJECT`, seam P3-2), so it lists releases rather than songs;
+  See all opens `GenreCatalogueFragment`.
+- **Verified**: `testTempusDebugUnitTest` (new `HomeGenreSelectionTest`),
+  `assembleTempusRelease` (lintVital clean), installed on the Pixel 10a over the existing
+  release package (`-PtemporeRc=5` keeps versionCode monotonic); `check-seams.sh` green.
+  Visual pass pending (the device was locked at install time).
+
+### 2026-12-08 — Home Genres: verified counts + no empty genres (spec §9.3 feedback)
+
+- **Bug (owner-reported):** a "Southern Soul" tile advertised 1 album but its detail page
+  listed none. Two causes: (1) the `getAlbumList2ByGenre` Retrofit overload never sent
+  `type=byGenre`, so every by-genre request failed with Subsonic error 10 and the detail
+  page was always empty; (2) `getGenres` aggregates genres from song tags server-wide,
+  while `getAlbumList2?type=byGenre` is album-level and honors the active music folder, so
+  a genre can be advertised yet have no album-list result.
+- **Fix:** the overload now sends `type=byGenre` (`AlbumSongListService`/`Client`); the
+  home row then ranks candidates (`HomeGenreSelection.rank`) and probes them in order with
+  `getAlbumList2?type=byGenre&size=1` (`AlbumRepository.getAlbumsByGenreCheck`), keeping
+  the first six with real albums. Navidrome's `X-Total-Count` header gives the exact total,
+  so the tile shows the same count the detail page will; servers without the header get no
+  count at all (never a wrong one). Genres with zero albums are dropped and the next
+  candidate backfills. Counts are capped at the detail page's 500 ("500+ albums").
+- **Cache:** the picks key is versioned (`v2`) so the pre-fix day cache is ignored; the
+  verified tiles (with the capped flag) are cached as before.
+- **Follow-up (owner-reported Funk (38) → page (0)):** the full 38-album Funk payload parses
+  fine and the server returns it in <100 ms, so the empty page was the page's pre-response
+  state: `getAlbumsByGenre` seeded its LiveData with an empty list, so the subtitle said
+  `0` while the request was still in flight. It now starts with no value; the page shows
+  "Loading…" until the response and "No albums" (with an error log) if it really is empty.
+
 ### 2026-12-06 — Listening UX P5 "Library" built (spec §9.5–§9.6)
 
 - **Implemented on `epic/listening-ux`, no device pass yet** (acceptance at the end of the
@@ -1151,7 +1209,8 @@ hidden when empty:
 upstream line (`HomePager.addFragment` in `HomeFragment.java`). Upstream
 `HomeTabMusicFragment` stays compiled but dormant (nothing instantiates it). Section order
 and reachability audit in the development-log entry of the same date; seam P3-1 in
-`slsk/SEAMS.md`.
+`slsk/SEAMS.md`. **2026-12-08:** a Genres row was added between Rediscover and Pinned
+playlists (seam P3-2; details in the log entry of that date).
 
 Today the music tab (`HomeTabMusicFragment`, ~1,400 lines) has about 17 possible sections:
 starred tracks, albums and artists; best of; made for you; flashback; last week; most played;
@@ -1166,7 +1225,13 @@ playlists; shares; radio stations. Target: a short, fixed order:
    generated when tapped, not fetched in advance. The existing Discovery "shuffle all" sits
    alongside.
 5. **Rediscover**: the existing Flashback, retitled.
-6. **Pinned playlists**: only when any exist.
+6. **Genres**: six accent-colored tiles (3 rows × 2) from the whole genre catalogue,
+   chosen by a blend of recency (recently played albums), relevance (album count) and a
+   day-stable random draw that avoids genres shown in the last week. A tile only appears
+   when the server really has albums in that genre, and its count is the verified
+   album-list total. Tap opens the genre page: a single `Genre: X` header, a Shuffle All
+   row (up to 500 shuffled songs), then the albums; See all opens the genre catalogue.
+7. **Pinned playlists**: only when any exist.
 - Starred items move to Library → Liked (§9.6). ~~Radio and Podcasts stay as tabs~~ —
   removed 2026-12-08 (owner decision; see log).
 - Before anything is cut, check each dropped section's data source. Anything that can't be

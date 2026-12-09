@@ -8,6 +8,12 @@
     <string name="tempore_home_mixes">Mixes</string>
     <string name="tempore_home_shuffle_all">Shuffle all</string>
     <string name="tempore_home_rediscover">Rediscover</string>
+    <string name="tempore_home_genres">Genres</string>
+    <plurals name="tempore_home_genre_album_count">
+        <item quantity="one">%1$d album</item>
+        <item quantity="other">%1$d albums</item>
+    </plurals>
+    <string name="tempore_home_genre_album_count_capped">%1$d+ albums</string>
     <string name="tempore_home_pinned_playlists">Pinned playlists</string>
     <string name="tempore_home_generating_mix">Generating mix…</string>
     <string name="tempore_home_resume_at">Resume at %1$s</string>

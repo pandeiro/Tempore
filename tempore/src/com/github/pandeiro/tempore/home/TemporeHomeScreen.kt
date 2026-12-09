@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -29,10 +30,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,6 +63,8 @@ data class TemporeHomeCallbacks(
     val onShuffleAll: () -> Unit = {},
     val onRediscoverClick: (List<Child>, Int) -> Unit = { _, _ -> },
     val onPlaylistClick: (Playlist) -> Unit = {},
+    val onGenreClick: (GenreTile) -> Unit = {},
+    val onSeeAllGenres: () -> Unit = {},
 )
 
 private const val CAROUSEL_TILE_SIZE = 150
@@ -79,6 +84,7 @@ fun TemporeHomeScreen(
     mixSeeds: List<TemporeHomeViewModel.Tile>,
     rediscover: List<Child>,
     rediscoverPeriodLabel: String,
+    genreTiles: List<GenreTile>,
     pinnedPlaylists: List<Playlist>,
     callbacks: TemporeHomeCallbacks,
     modifier: Modifier = Modifier,
@@ -148,6 +154,16 @@ fun TemporeHomeScreen(
                         subtitle = rediscoverPeriodLabel,
                     )
                     RediscoverRow(rediscover, callbacks.onRediscoverClick)
+                }
+            }
+            if (genreTiles.isNotEmpty()) {
+                item(key = "genres") {
+                    SectionHeader(
+                        title = stringResource(R.string.tempore_home_genres),
+                        actionLabel = stringResource(R.string.tempore_home_see_all),
+                        onAction = callbacks.onSeeAllGenres,
+                    )
+                    GenresGrid(genreTiles, callbacks.onGenreClick)
                 }
             }
             if (pinnedPlaylists.isNotEmpty()) {
@@ -363,6 +379,89 @@ private fun ContinueListeningRow(points: List<Preferences.ResumePoint>, onResume
             }
         }
     }
+}
+
+@Composable
+private fun GenresGrid(tiles: List<GenreTile>, onGenreClick: (GenreTile) -> Unit) {
+    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+        tiles.chunked(2).forEach { rowTiles ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                rowTiles.forEach { tile ->
+                    GenreTileCard(tile, Modifier.weight(1f), onGenreClick)
+                }
+                if (rowTiles.size == 1) {
+                    Spacer(Modifier.weight(1f))
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+    }
+}
+
+@Composable
+private fun GenreTileCard(tile: GenreTile, modifier: Modifier, onGenreClick: (GenreTile) -> Unit) {
+    val (container, content) = genreAccent(tile.accentIndex)
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(container)
+            .clickable { onGenreClick(tile) }
+            .padding(horizontal = 12.dp, vertical = 14.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(content.copy(alpha = 0.7f)),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                tile.name,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = content,
+            )
+        }
+        Spacer(Modifier.height(4.dp))
+        if (tile.albumCount >= 0) {
+            Text(
+                if (tile.capped) {
+                    stringResource(R.string.tempore_home_genre_album_count_capped, tile.albumCount)
+                } else {
+                    pluralStringResource(
+                        R.plurals.tempore_home_genre_album_count,
+                        tile.albumCount,
+                        tile.albumCount,
+                    )
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = content.copy(alpha = 0.7f),
+            )
+        }
+    }
+}
+
+/**
+ * Stable accent per genre: no icons to source, so the tile's color is derived from
+ * its name. Role pairs keep text contrast in both light and dark themes.
+ */
+@Composable
+private fun genreAccent(index: Int): Pair<Color, Color> {
+    val scheme = MaterialTheme.colorScheme
+    val accents = listOf(
+        scheme.primaryContainer to scheme.onPrimaryContainer,
+        scheme.secondaryContainer to scheme.onSecondaryContainer,
+        scheme.tertiaryContainer to scheme.onTertiaryContainer,
+        scheme.errorContainer to scheme.onErrorContainer,
+        scheme.surfaceContainerHigh to scheme.onSurface,
+        scheme.primary to scheme.onPrimary,
+        scheme.secondary to scheme.onSecondary,
+        scheme.tertiary to scheme.onTertiary,
+    )
+    return accents[Math.floorMod(index, accents.size)]
 }
 
 @Composable
