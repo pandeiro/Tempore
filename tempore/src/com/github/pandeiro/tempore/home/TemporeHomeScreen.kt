@@ -80,7 +80,9 @@ fun TemporeHomeScreen(
     MaterialTheme(colorScheme = com.github.pandeiro.tempore.ui.rememberTemporeColorScheme(), typography = com.github.pandeiro.tempore.ui.rememberAppTypography()) {
         LazyColumn(
             modifier = modifier.fillMaxSize(),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 96.dp),
+            // Mini-player (~72dp) + bottom nav (~80dp) overlay the list; the last
+            // section (Pinned playlists) must scroll clear of both.
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 180.dp),
         ) {
             // Item is always present: sections load asynchronously, and an item
             // inserted above the viewport's anchor shifts the anchor down - the
