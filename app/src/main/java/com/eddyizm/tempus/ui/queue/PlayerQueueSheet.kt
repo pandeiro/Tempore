@@ -113,6 +113,7 @@ fun PlayerQueueSheet(
     isPlaying: Boolean,
     downloadedIds: Set<String>,
     onTrackClick: (Int, Child, List<Child>) -> Unit,
+    onTrackLongClick: (Int, Child) -> Unit,
     onRemoveTrack: (Int) -> Unit,
     onSwapTracks: (from: Int, to: Int) -> Unit,
     onClearUpcoming: (List<Child>, Int) -> Unit,
@@ -280,6 +281,7 @@ fun PlayerQueueSheet(
                     onTrackClick = { clickedIdx, clickedChild ->
                         onTrackClick(clickedIdx, clickedChild, currentRawSongs)
                     },
+                    onTrackLongClick = onTrackLongClick,
                     onRemoveTrack = { removeIndex, _ ->
                         reorderedChildList = null
                         onRemoveTrack(removeIndex)

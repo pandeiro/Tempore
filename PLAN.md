@@ -275,6 +275,7 @@ is exercised at feature milestones against the real servers.
 | D10 | Automated fork releases (spec §2.8): every merge to `main` → signed prerelease; `N` = release-train `run_number`, `versionCode` = `baseCode*10000+N` (supersedes `baseCode*100+N`); stable = promoted prerelease | installable APKs from GitHub with zero local steps; `/releases/latest` ignores prereleases so the in-app update channel stays curated; scheme stays monotonic across upstream syncs |
 | D11 | Upstream merges stay human (§2.5): the sync sentinel only detects, dry-runs, gates, and prepares sync branches/PRs | an unattended merge can silently break a seam; the sentinel turns sync day into "read the verdict issue → prepare → review → merge" |
 | D12 | Fork keystore mirrored into GitHub Actions secrets (encrypted, set 2026-11-26) | required for CI-signed releases; personal fork key whose exposure surface is "GitHub Actions"; alternative (hand-signing every build) defeats the automation |
+| D13 | Bottom bar is Home / Search / Library. Downloads moves into Library as a filter (spec §9.5–§9.6, owner-approved 2026-12-01) | Matches the Spotify/Qobuz model. Search is a main destination, not a toolbar icon, and downloads are a view of your library rather than a place of their own. Downloads keeps its tab until the Library filter ships (§9.8) |
 
 ## 5. Merged spec reference (from the 2026-11-07 drafts; now the only copy)
 
@@ -687,6 +688,212 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
   device; `slsk/tools/local-install.sh` builds with the newest published RC + 1 so local
   release APKs install over CI builds instead of failing the version downgrade check.
 
+### 2026-12-01 — Listening UX epic planned (spec §9, no code yet)
+
+- **Trigger**: on device, the Now Playing screen seemed to offer no way to the playing
+  track's album. A side-by-side with Qobuz's player led to a whole-app audit against the
+  Qobuz/Spotify bar for playback, organization and search.
+- **Audit finding**: most features exist but can't be reached from where the user is. Tapping
+  the player title already opens the album (`PlayerControllerFragment.initMediaLabelButton`),
+  but it isn't styled as a link and only works once the album fetch has loaded. The track
+  menu (`SongBottomSheetDialog`) is complete but can't be opened from the player or the
+  queue. The cover-art overlay hides four unlabeled actions, one of them a duplicate. Root
+  causes and the target UX per surface are in §9.1–§9.6.
+- **Owner decisions (2026-12-01)**: bottom bar becomes Home / Search / Library, and Downloads
+  becomes a Library filter (D13). The same-label related-albums row is deferred to the backlog.
+  Delivery order: Player → Album page → Home → Search results → Library (§9.8).
+- **Code placement (owner-approved 2026-12-01, §9.7)**: new code lives in a fork-owned
+  `tempore/` tree. Whole screens are swapped in at one-line hooks, and the seam budget (25
+  files / 287 lines against a 25 / 300 cap) is raised per phase by the measured delta.
+- Work happens on the epic branch `epic/listening-ux`, with one PR per phase.
+
+### 2026-12-01 — Listening UX P1 "Now Playing" built (spec §9.1)
+
+- **Implemented on `epic/listening-ux`, no device pass yet** (Pixel/Navidrome acceptance per
+  §9.8 pending). Seam delta measured on the committed tree: 41 files / 1,108 added lines; cap raised to
+  45 / 1,300 in
+  `check-seams.sh`; seams recorded as P1-1..P1-7 in `slsk/SEAMS.md` with anchors.
+- **Device-verified follow-up (2026-12-08)**: the album line needed three extra fixes —
+  (3) the three-view "Artist • Album" row kept fighting itself on device (marquee +
+  link-colored fragments + GONE-view constraint collapse rendered garbage), so it is now
+  ONE TextView (`player_artist_album_label`) with styled spans — artist / " • " / album,
+  each part link-colored and tappable when its id exists, plain otherwise; no marquee,
+  no weights.
+  (1) the asset-link chip row has been dead upstream (`<include android:id>` on
+  `player_asset_link_row` overrides the ChipGroup root's `asset_link_chip_group` id, so
+  `updateAssetLinkChips` always returned before touching the labels); the label logic now
+  runs independently of the chip row, and (2) instant-mix and saved-queue items can lose
+  the album field entirely (title + artist present, album absent in the Child and in the
+  mapped extras), so the line falls back through extras "album" → `mediaMetadata.albumTitle`
+  → the playing `Child` → a one-shot full-song fetch per song id. The quality chip row
+  became three pills (file type / rate / quality) with distinct container tones per owner
+  note.
+- **Artist • Album line**: `player_artist_name_label` keeps the artist; new
+  `player_album_name_label` + `player_artist_album_separator` ("•") sit to its right. Both are
+  link-styled (`AssetLinkUtil.applyLinkAppearance`) and navigate via the track's own
+  `albumId`/`artistId` (`activity.openAssetLink`), so they work immediately — the
+  `getLiveAlbum()`/`getLiveArtist()` deferred listeners (`initMediaLabelButton` /
+  `initArtistLabelButton`) are deleted. Long-press still copies the visible text; when
+  `albumId` or the metadata album title is missing (radio, podcasts), the album part is hidden.
+- **⋮ opens the track menu**: `SongBottomSheetDialog` reused in a new player mode
+  (`Constants.PLAYER_MODE`): Play next / Add to queue hidden, four rows appended — Playback
+  speed, Sleep timer, Equalizer (only when the built-in EQ is selected), LAN play (only when
+  offered). `player_overflow_menu.xml` deleted.
+- **Cover overlay removed**: tap button, 2×2 button group and its four handlers are gone from
+  `PlayerCoverFragment` / `inner_fragment_player_cover.xml`. Download and Add to playlist now
+  live in ⋮; the duplicate Lyrics button is gone; the artwork itself is inert.
+- **Top row demoted to a chip row under the art** (`player_chip_row`, all four controller
+  layout variants): one quality chip (format + bitrate/depth/rate; tap = track-info dialog;
+  the bitrate-visibility preference still gates the bitrate part), speed chip visible only
+  ≠1.00x, LAN target chip (active device when `LanDevicePicker.isOffered()`, moved in from the
+  parent layout), sleep-timer countdown chip while a timer runs. The long-press toggles for
+  bitrate/quick-row visibility were removed with the old top row.
+- **Bottom row = Radio · Lyrics · Info · Queue**: Radio generates an instant mix from the
+  current track and **replaces** the queue (`MediaManager.startQueue`, matching the track
+  menu) — the overlay's append (`enqueue`) behavior is gone. Info moves from the old top row
+  into the bottom row; land variants keep their hidden quick-action row, Info stays reachable
+  via the quality chip. sw600dp gains a ⋮ button (it had none).
+- **Queue rows**: long-press opens the same player-mode track menu
+  (`PlayerQueueItem` → `PlayerQueueList` → `PlayerQueueSheet` → `PlayerQueueBridge`); swipe
+  and drag unchanged.
+- **P1b ("Playing from …") deferred** as planned — not started in this pass.
+- **Verified**: `assembleTempusDebug`, `assembleDegoogledDebug`, `lintTempusDebug`,
+  `testTempusDebugUnitTest`, `check-seams.sh` all green.
+
+### 2026-12-04 — Listening UX P2 "Album page" built (spec §9.2)
+
+- **Implemented on `epic/listening-ux`, no device pass yet** (§9.8 Pixel/Navidrome
+  acceptance pending). Seam delta measured: 8 files / +408 added lines (committed totals
+  48 files / 1,516 added); cap raised to 50 / 1,700; seams P2-1..P2-4 recorded in
+  `slsk/SEAMS.md` with anchors.
+- **Rows ride inside the track list.** `AlbumPageFragment` appends the two section rows to
+  `songRecyclerView` via `ConcatAdapter` (songs → More by → You might also like), so the page
+  keeps scrolling as one list and no `fragment_album_page` layout changes were needed — the
+  "2 layouts" estimate from §9.7 was not consumed. Rows are set up once per album id (the
+  album observer re-fires on the repo refetch) and triggered lazily via
+  `songRecyclerView.post` after the track list is drawn.
+- **More by <artist>**: `ArtistRepository.getArtist` albums minus the open album, newest
+  first, max 12; header opens the artist page through `MainActivity.openAssetLink`.
+- **You might also like**: `getArtistInfo2` similar artists (first 5 with ids; a similar
+  artist not in the library contributes nothing), newest-first 2 albums each, then
+  `getAlbumList2 type=byGenre` on the album's first genre filtered to ±5 years client-side;
+  deduped, excluding this album and this artist, capped at 12. `byGenre` needed a new
+  Retrofit overload (`AlbumSongListService.getAlbumList2ByGenre`) because the existing
+  `getAlbumList2` method cannot express the genre query.
+- **Caching / failure**: rows cached per album id in `AlbumPageViewModel`; a cache hit
+  requires both parts so a partially failed album retries on the next visit. A failed call
+  writes nothing — its row stays collapsed (airplane mode hides both rows quietly).
+- **Row UI**: new `RelatedAlbumsRowAdapter` + `view_album_related_row.xml` — tappable header
+  (row 1) above a horizontal `AlbumCarouselAdapter` carousel (artist name shown on row 2
+  only); empty list ⇒ 0 items ⇒ collapsed.
+- **Verified**: `assembleTempusDebug`, `assembleDegoogledDebug`, `lintTempusDebug`,
+  `testTempusDebugUnitTest`, `check-seams.sh` all green.
+
+### 2026-12-06 — Listening UX P3 "Home" built (spec §9.3)
+
+- **Implemented on `epic/listening-ux`, no device pass yet** (§9.8 acceptance runs at the
+  end of the epic, per owner). Upstream touch: exactly one line (`HomeFragment.java`
+  swaps `HomeTabMusicFragment` for `tempore/…/HomeTabTemporeFragment` in the `HomePager`).
+  The old fragment stays compiled but dormant.
+- **Fork-owned tree landed**: `tempore/src` + `tempore/res` compile into the app module via
+  the S2 app-hook (same mechanism as `slsk/app-glue`), excluded from the seam budget like
+  `slsk/` (`check-seams.sh` now excludes `:!tempore`). No separate module needed; the
+  `:slsk:ui` catalog is untouched.
+- **New tab (fixed order)**, all sections self-hiding when empty:
+  1. **Jump back in** — 2-column grid, up to 8 tiles: local play history first (Room
+     `chronology` table, deduped per album id, newest first), filled from the server
+     `recent` album list; header opens the Recently played album list.
+  2. **Continue listening** — same resume points as upstream
+     (`Preferences.getContinueListening()` + `QueueRepository.syncBookmarksFromServer`),
+     DSub-style resume via the fork's `TemporeHomeViewModel.resume` (album tracks +
+     saved position, single-track fallback).
+  3. **New in your library** — `getAlbumList2?type=newest`; header opens the Recently
+     added list. Soulseek downloads appear here once scanned.
+  4. **Mixes** — 4 artist cards seeded from the most recently played artists in local
+     history; each mix generated on tap (`getArtistInstantMix`, replaces the queue); the
+     Discovery **shuffle all** sits in the header.
+  5. **Rediscover** — the Flashback chronology row (top-played songs), upstream's default
+     last-week period in v1; tap plays the song in queue context. The period picker
+     (last month / year) is not carried — noted.
+  6. **Pinned playlists** — only when any exist.
+- **Dropped sections audit** (spec §9.3: every cut must stay reachable or be noted):
+  starred tracks/albums/artists → P5 Library → Liked (**unreachable between P3 and P5,
+  accepted with the fixed phase order**); best-of and artist radio and top songs → artist
+  page sectors (Library → Artists); most-played albums → Library → Albums → sort by most
+  played; discovery songs row → Mixes + shuffle all; flashback → Rediscover.
+  **Shares are cut with no replacement** — they had no other surface (spec permits noting
+  the cut); revisit in P5 or drop permanently.
+- **Upstream's Reorganize** doesn't apply to the new tab (fixed order v1); the
+  `HomeRearrangementDialog` is dormant with the old fragment.
+- **Verified**: `assembleTempusDebug`, `assembleDegoogledDebug`, `lintTempusDebug`,
+  `testTempusDebugUnitTest`, `check-seams.sh` all green (upstream delta: 1 line).
+
+### 2026-12-06 — Listening UX P4 "Search results" built (spec §9.4)
+
+- **Implemented on `epic/listening-ux`, no device pass yet** (acceptance at the end of the
+  epic). Upstream delta: 8 files / +~780 added lines (committed totals ~57 files / ~2,300
+  added); cap raised to 60 / 2,400; seams P4-1..P4-4 in `slsk/SEAMS.md` with anchors.
+- **Bottom bar (D13)**: Home · Search · Library · Downloads. `searchFragment` added to
+  `bottom_nav_menu.xml` and `NavigationHelper.isTargetDestination`. First selection is a
+  fresh entry (new view → the §8.2 auto-show policy runs); reselecting while on Search
+  re-expands the input (`SearchFragment.onSearchTabReselected()`, reached from a
+  reselect listener in `NavigationHelper`); back-stack returns keep the §8.2 behavior.
+  The toolbar search icon from Home and Library already existed (§8), unchanged.
+- **Filter chips** above the results: All · Songs · Albums · Artists · Playlists
+  (single-select ChipGroup); sector visibility recomputed on every change.
+- **Top result card on All**: exact/prefix name match on artist → album → song, else the
+  first artist; tap navigates (or plays a song).
+- **See all**: each section expands in place — the horizontal carousel becomes a paged
+  vertical list (2-column grid for artists/albums, plain list for songs), `search3`
+  offsets fetch the next page at the end of the list, and "Show less" collapses back to
+  the 20-item sample. Pages and answers from an older query are dropped via a search
+  token. No separate screen, so no nav-graph growth.
+- **Playlists**: matched on the device against the user's playlist list
+  (`search3` doesn't return playlists), shown in a new Playlists section.
+- **Empty Library search with no recents**: a genre grid in the suggestion area;
+  a genre tap opens the genre's song list.
+- **Verified**: `assembleTempusDebug`, `assembleDegoogledDebug`, `lintTempusDebug`,
+  `testTempusDebugUnitTest`, `check-seams.sh` all green.
+
+### 2026-12-08 — Home: tabs removed + opens-at-top fix (spec §9.3 amendment)
+
+- **Owner decision 2026-12-08 (§9.3 amendment): the Music / Podcast / Radio tab bar is
+  removed entirely** — Podcasts and Radio have no use in the fork and the tab bar cost
+  vertical space on every screen above the home content. `HomeFragment.initHomePager` now
+  adds only the fork-owned Home page; the `TabLayout` is never created. The
+  `isPodcastSectionVisible`/`isRadioSectionVisible` settings toggles remain compiled for
+  upstream parity; re-adding tabs means restoring one `addFragment` call each. The old
+  podcast/radio fragments stay compiled but unreachable from Home.
+- **Home opens at the top of the list.** Root cause of "opens at midpoint": sections load
+  asynchronously, and the Jump back in data arrives *last*, so its item is inserted at
+  index 0 above the list's already-established viewport anchor, which shifts the visible
+  position. Fix (fork-owned): the `jump_back_in` LazyColumn item is now unconditional
+  (empty state renders nothing), so no item is ever inserted above the anchor. Scroll
+  state stays plain `remember` (fresh top each open, as decided 2026-12-08).
+
+### 2026-12-06 — Listening UX P5 "Library" built (spec §9.5–§9.6)
+
+- **Implemented on `epic/listening-ux`, no device pass yet** (acceptance at the end of the
+  epic). Upstream delta: 2 files (nav_graph destination class swap, Downloads menu item
+  removed); everything else fork-owned in `tempore/…/library/`, outside the budget. Seams
+  P5-1/P5-2 recorded in `slsk/SEAMS.md`.
+- **Library screen** (fork-owned, Compose): a Browse row (Folders → index, Genres → the
+  existing genre catalogue) above the chip list — Playlists · Albums · Artists · Liked ·
+  Downloaded — replacing the old stacked sections (`LibraryFragment` stays compiled but
+  dormant, exactly like the old music tab after P3).
+- **Liked**: a "Liked songs" playlist-style entry at the top (tap plays the starred songs,
+  rating-filtered) plus starred albums and artists (`getStarred2` through the existing
+  repositories).
+- **Downloaded**: selecting the chip opens the existing `downloadFragment` destination —
+  the whole Downloads surface (group-by, refresh, shuffle all, delete) keeps its one home;
+  the tab itself is gone from the bottom bar (§9.5).
+- **Sort + layout**: A–Z / Recently added / Recently played with a grid/list toggle,
+  remembered per chip in fork-owned SharedPreferences. Albums sort server-side
+  (`alphabeticalByName` / `newest` / `recent`), playlists client-side (name / changed /
+  lastPlayed); artists A–Z only — `ArtistID3` carries no play or add dates (noted).
+- **Verified**: `assembleTempusDebug`, `assembleDegoogledDebug`, `lintTempusDebug`,
+  `testTempusDebugUnitTest`, `check-seams.sh` all green.
+
 ## 7. Backlog (post-MVP candidates)
 
 - Revisit `POST /transfers/downloads/batches` when the server upgrades past slskd 0.26.x
@@ -700,6 +907,16 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
   .getScanStatus()` bug was fixed upstream in v4.32.0, #1215.)
 - Android Auto voice: structured-extras fallback (see 2026-11-23 entry) if device tests
   show free-text routing misses.
+- Listening UX follow-ups (§9):
+  - Shares had no replacement when P3 cut the Home shares row (§9.3, 2026-12-06); decide:
+    a Library entry point, or drop the surface permanently.
+  - "More from this label" album row. `AlbumID3.recordLabels` is already parsed, but the
+    Subsonic API has no label filter, so it needs a client-side library index.
+  - Multi-artist chooser on the player artist link. `Child` doesn't model OpenSubsonic
+    `artists`, so this needs an upstream model change.
+  - Mini-player swipe left/right to skip.
+  - Upstream the player-navigation fix (§9.1) as a generic contribution, like
+    eddyizm/tempus#1358.
 
 ## 8. Search UX epic (2026-11-23 · branch `feat/search-ux`)
 
@@ -835,3 +1052,233 @@ the §3 gate, plus `assembleTempusRelease` because the serialized history entry 
    upstream DAO doesn't expose timestamps.
 4. The candidate length limit is 60 chars, applied to live candidates only (not to result
    lists).
+
+## 9. Listening UX epic (2026-12-01 · planned)
+
+Status: **planned, no code yet.** Epic branch `epic/listening-ux`; §9.7 approved. Goal: bring playback, browsing and search up to the Qobuz/Spotify bar. The
+guiding finding is that **reachability, not missing features**, is the gap: Tempore already
+has most of the actions (track menu, instant mix, album/artist pages, a strong queue editor),
+but they're hidden, duplicated, or missing from the surface the user is on.
+
+### 9.1 Now Playing (phase P1)
+
+**As built (2026-12-01, no device pass yet):** everything below is implemented except P1b
+("Playing from …"), which stays deferred. Details and the seam/budget accounting are in the
+development-log entry of the same date; seams P1-1..P1-7 in `slsk/SEAMS.md`.
+
+**Today** (`PlayerControllerFragment`, `PlayerCoverFragment`, `inner_fragment_player_*`):
+- The title opens the album and the artist opens the artist page, but neither looks
+  tappable. The title's listener is only attached once `getLiveAlbum()` has loaded, so an
+  early tap does nothing. The album name is never shown.
+- The top row is speed (always shown, even at 1.00x), format, bitrate/depth/rate and ⓘ.
+- The ⋮ menu has only LAN play, EQ and Add to playlist.
+- A hand-pointer button over the cover art opens a 2×2 overlay with four unlabeled icons:
+  Download, Add to playlist, Instant mix and Lyrics. Lyrics duplicates the bottom-row
+  button. The overlay's Instant mix *appends* (`MediaManager.enqueue`), while the track
+  menu's Instant mix *replaces* the queue (`startQueue`). Same name, different behavior.
+- Bottom row: sleep timer, lyrics, queue.
+
+**Target** (modeled on Qobuz's player):
+```
+ ┌──────────────────────────────────────┐
+ │                ▔▔▔                   │
+ │      ┌────────────────────────┐      │
+ │      │       cover art        │      │  no overlay, no button on the art
+ │      └────────────────────────┘      │
+ │  [ FLAC 16/44.1 ]  [ ⌂ Living room ] │  quality chip (tap = track info) · LAN target chip
+ │  I Am Somebody                ♡   ⋮  │
+ │  Grant Green • Live at Club Mozam…   │  two separate links, link-styled
+ │  ━━━━━━━━━━━○──────────────────────  │
+ │   ⤮     ⏮      ( ▶ )      ⏭     ⟳    │
+ │   ⟟ Radio   ❝ Lyrics   ⓘ Info   ≡ Queue │
+ └──────────────────────────────────────┘
+```
+- **`Artist • Album` line** under the title, two separate tap targets using the existing
+  `AssetLinkUtil.applyLinkAppearance`. Navigation uses the track's own `albumId`/`artistId`,
+  so it works right away instead of waiting for `getLiveAlbum()`/`getLiveArtist()`.
+  Long-press to copy stays. When `albumId` is missing (e.g. internet radio), the album part
+  is hidden.
+- **⋮ opens the track menu** (`SongBottomSheetDialog`, reused rather than copied). Items
+  that make no sense for the current track (Play next, Add to queue) are hidden. Player-only
+  items are appended: Playback speed, Sleep timer, Equalizer (when selected), LAN play.
+- **Cover overlay removed.** Download and Add to playlist live in ⋮, and the duplicate Lyrics
+  button goes. Instant mix becomes the bottom-row **Radio**, with one behavior everywhere:
+  replace the queue, starting from the current track (matching the track menu).
+- **Top row demoted.** Format and bitrate become one quality chip under the art; tapping it
+  opens the existing track-info dialog. Speed shows as a chip only when it isn't 1.00x. A LAN
+  target chip shows the active device when `LanDevicePicker.isOffered()`. While a sleep timer
+  runs, a countdown chip appears in the same row.
+- **Bottom row:** Radio · Lyrics · Info · Queue.
+- **Queue rows** (`ui/queue/PlayerQueueItem.kt`): long-press opens the same track menu, so
+  Go to album, Go to artist and Add to playlist work from the queue. Swipe and drag stay
+  unchanged.
+- **Stretch (P1b): "Playing from …"** header at the top of the player, naming the album,
+  playlist, artist, mix or search that started playback. Tapping it navigates there. Needs
+  a small piece of new state recorded wherever a queue starts (`MediaManager.startQueue`
+  callers), so it ships after P1 if it touches too many call sites.
+- Every layout variant gets the same treatment: `layout`, `layout-land`, `layout-sw600dp`,
+  `layout-sw600dp-land` (`inner_fragment_player_controller_layout.xml` has all four, and
+  sw600dp has no ⋮ today).
+
+### 9.2 Album page (phase P2)
+
+**As built (2026-12-04, no device pass yet):** both rows implemented as specified below —
+no layout edits were needed because the rows ride inside the track-list `RecyclerView` as
+`ConcatAdapter` sections. Details in the development-log entry of the same date; seams
+P2-1..P2-4 in `slsk/SEAMS.md`.
+
+Today the page ends after the last track. Two rows are appended below the track list, each
+hidden when empty:
+1. **More by <album artist>**: the artist's albums (the same `getArtist` call the artist page
+   makes) without the current one, newest first, max 12. Tapping the header opens the artist
+   page.
+2. **You might also like**: up to 12 albums, filled in this order and deduped, excluding
+   this album and this artist:
+   - a. albums by **similar artists that are in the library** (`getArtistInfo2`
+     `similarArtist` with ids; Navidrome sources these from Last.fm). Take at most 2 albums
+     from each of the first 5 similar artists.
+   - b. **same genre, same era**: `getAlbumList2?type=byGenre` for the album's first genre,
+     keeping only albums within ±5 years of this one (the API can't filter genre and year
+     together).
+- Loaded lazily after the track list is drawn and cached per album id in the page's
+  ViewModel. A failed call only hides its row; it never shows an error.
+- Same-label row: backlog (§7, owner decision 2026-12-01).
+
+### 9.3 Home (phase P3)
+
+**As built (2026-12-06, no device pass yet):** the new tab is fork-owned
+(`tempore/src/com/github/pandeiro/tempore/home/`, Compose) and swapped in at exactly one
+upstream line (`HomePager.addFragment` in `HomeFragment.java`). Upstream
+`HomeTabMusicFragment` stays compiled but dormant (nothing instantiates it). Section order
+and reachability audit in the development-log entry of the same date; seam P3-1 in
+`slsk/SEAMS.md`.
+
+Today the music tab (`HomeTabMusicFragment`, ~1,400 lines) has about 17 possible sections:
+starred tracks, albums and artists; best of; made for you; flashback; last week; most played;
+top songs; new releases; recently added; last played; continue listening; discovery; pinned
+playlists; shares; radio stations. Target: a short, fixed order:
+1. **Jump back in**: a compact 2-column grid of the 6–8 albums, playlists and artists played
+   most recently, from the local play history plus the server's `recent` album list.
+2. **Continue listening**: the existing resume row.
+3. **New in your library**: `getAlbumList2?type=newest`. This is where Soulseek downloads
+   show up once the server has scanned them.
+4. **Mixes**: instant-mix cards seeded from the 3–4 artists played most recently. Each mix is
+   generated when tapped, not fetched in advance. The existing Discovery "shuffle all" sits
+   alongside.
+5. **Rediscover**: the existing Flashback, retitled.
+6. **Pinned playlists**: only when any exist.
+- Starred items move to Library → Liked (§9.6). ~~Radio and Podcasts stay as tabs~~ —
+  removed 2026-12-08 (owner decision; see log).
+- Before anything is cut, check each dropped section's data source. Anything that can't be
+  reached elsewhere gets an entry point in Library or Search, or the cut is noted here.
+- Upstream's "Reorganize" doesn't apply to the new tab (fixed order in v1).
+
+### 9.4 Search results (phase P4)
+
+**As built (2026-12-06, no device pass yet):** all five bullets implemented; "See all"
+expands each section in place (carousel → paged vertical, 2-col grid for artists/albums)
+instead of opening a separate screen, so no new nav destination was needed. Bottom bar is
+Home · Search · Library · Downloads (Downloads removal is P5). Seams P4-1..P4-4 in
+`slsk/SEAMS.md`; details in the dev-log entry of the same date.
+
+§8 already settled the search box (input, drafts, suggestions, recents, scope). P4 covers
+what's below it and how Search is entered.
+- **Bottom-bar Search tab** (D13). Selecting the tab is a *fresh entry* under the §8.2
+  policy. Reselecting it while on Search focuses the input. Back-stack returns behave as in
+  §8.2. The toolbar search icon goes from Home and Library.
+- **Filter chips** above the results: All · Songs · Albums · Artists · Playlists.
+- **Top result** card on All: an exact or prefix name match on artist, then album, then song.
+  Otherwise the first artist.
+- **See all** for each section opens a full paged list. `search3` offsets already page songs
+  (`SearchingRepository`, the songs-only call); the same is added for albums and artists.
+  Today artists and albums stop at 20 in sideways carousels with no way to see more.
+- **Playlists** are matched on the device against the user's playlist list. `search3`
+  doesn't return playlists.
+- **Empty Library search** with no recents: a genre grid to browse.
+
+### 9.5 Bottom bar (phases P4–P5, D13)
+
+**As built (2026-12-06):** P4 shipped Home · Search · Library · Downloads; P5 removed the
+Downloads item. The Downloads destination stays in the nav graph and opens from the
+Library → Downloaded chip, so group-by, refresh, shuffle all and delete keep their one
+home. `NavigationHelper.isTargetDestination` still treats it as a bar destination, so the
+bar stays visible there.
+
+- P4 adds Search: Home · Search · Library · Downloads (temporary).
+- P5 removes the Downloads tab once Library → Downloaded ships. Nothing in Downloads may
+  become unreachable (group-by, refresh, shuffle all, delete).
+
+### 9.6 Library (phase P5)
+
+**As built (2026-12-06, no device pass yet):** the new Library is fork-owned
+(`tempore/src/com/github/pandeiro/tempore/library/`, Compose) and swapped in by changing
+the destination class of `libraryFragment` in the nav graph (one line). Chips: Playlists ·
+Albums · Artists · Liked · Downloaded; Folders and Genres remain Browse pills opening
+their existing catalogues. Liked = "Liked songs" playlist-style entry + starred albums +
+artists. Downloaded opens the existing Downloads screen (all actions intact). Sort +
+grid/list layout remembered per chip (artists A–Z only — `ArtistID3` carries no dates).
+Seams P5-1/P5-2 in `slsk/SEAMS.md`; details in the dev-log entry of the same date.
+
+Today Library is a stack of sections (Folders, Albums, Artists, Genres, Playlists), each with
+its own "See all", while liked items live on Home. Target is one list:
+- **Chips**: Playlists · Albums · Artists · Liked · Downloaded. Genres and Folders are a
+  "Browse" row above the list, not chips.
+- **Liked**: starred songs, albums and artists (`getStarred2`). Songs show as one "Liked
+  songs" playlist-style entry at the top, Spotify-style.
+- **Downloaded**: the current Downloads content and actions, hosted inside Library.
+- **Sort**: recently played · recently added · A–Z. **Layout**: grid/list toggle. Both are
+  remembered per chip.
+
+### 9.7 Code placement & seam budget (decide before P1)
+
+`slsk/tools/check-seams.sh` today: **25 files / 287 added lines** against a 25 / 300 cap, so
+the budget is already full. Estimated upstream touch for the whole epic:
+- **P1**: the player fragments + 4 controller layouts + the cover layout + `PlayerQueueItem.kt`
+  + strings.
+- **P2**: `AlbumPageFragment` + 2 layouts.
+- **P3**: the `HomePager` tab registration.
+- **P4–P5**: `bottom_nav_menu.xml`, `MainActivity` + the S6 nav graph, and S3/S4 growth.
+
+That's roughly 12–15 new upstream files.
+
+Approved by the owner on 2026-12-01:
+1. **New code is fork-owned** in a new top-level `tempore/` tree, built like `:slsk:ui` and
+   app-glue (own resource prefix, compiled through the S2 hook) and excluded from the budget
+   the same way `slsk/` is. Putting it under `slsk/` would mislabel it, since it isn't
+   Soulseek code.
+2. **Whole screens are swapped, not edited**: the new Home tab, the album-page rows and the
+   new Library are fork-owned and hooked in at one line each. Only the player (P1) and queue
+   rows are real in-place edits, because they have to be.
+3. **The budget is raised per phase** with the measured delta, as was done for S8–S12, and
+   each new seam is recorded in `slsk/SEAMS.md` with anchors.
+4. **P1's navigation fix is offered upstream** (§7). If upstream takes it, the fork drops
+   those lines.
+
+### 9.8 Delivery & acceptance
+
+One PR per phase, in order P1 → P2 → P3 → P4 → P5 (owner-approved 2026-12-01). Each PR must
+pass the §3 gate and update this section with "as built" notes. Device acceptance runs on
+the Pixel against Navidrome, both flavors:
+- **P1**: tap the artist and the album within 1 s of a track change, and both navigate. ⋮
+  shows Go to album, Go to artist, Download, Add to playlist, Share, Rate and Playback speed.
+  No overlay button on the art. The quality chip opens track info. Radio replaces the queue.
+  Long-press a queue row to open the track menu. Check portrait, landscape and a tablet-width
+  window.
+- **P2**: an artist with one album has no "More by" row. Grant Green → Live at Club
+  Mozambique shows his other albums, then similar-artist and jazz ±5y albums. Airplane mode
+  hides both rows quietly.
+- **P3**: Home has at most 6 sections. A freshly scanned Soulseek download appears in New
+  in your library. Every dropped section's content is reachable somewhere.
+- **P4**: Search tab is a fresh entry, and reselect focuses the input. "See all" pages past
+  20. A playlist name finds the playlist. §8.5 regressions still pass.
+- **P5**: the Downloads tab is gone and every one of its actions works from Library →
+  Downloaded. Liked shows starred songs, albums and artists.
+
+### 9.9 Decisions taken (owner-approved 2026-12-01)
+
+1. Bottom bar: Home / Search / Library. Downloads becomes a Library filter (D13).
+2. Related albums v1: More by artist + similar artists + genre ±5y. Label row deferred.
+3. Phase order: Player → Album page → Home → Search results → Library.
+4. Home keeps new-music surfacing, mixes and jump-back-in, and loses most of the rest.
+5. Code placement and seam budget per §9.7: fork-owned `tempore/` tree, screens swapped in at
+   one-line hooks, budget raised per phase.

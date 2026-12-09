@@ -6,6 +6,7 @@ object Constants {
     const val ITEM_POSITION = "ITEM_POSITION"
 
     const val TRACK_OBJECT = "TRACK_OBJECT"
+    const val PLAYER_MODE = "PLAYER_MODE"
     const val TRACKS_OBJECT = "TRACKS_OBJECT"
     const val ALBUM_OBJECT = "ALBUM_OBJECT"
     const val ARTIST_OBJECT = "ARTIST_OBJECT"

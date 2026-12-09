@@ -135,6 +135,91 @@ public class SearchingRepository {
         return result;
     }
 
+    // Paged result fetches for the search "See all" lists (spec §9.4): the same
+    // search3 endpoint, one type at a time, so a section can grow past its first
+    // page while the other sections keep their 20-item samples.
+
+    public MutableLiveData<List<Child>> searchSongsPage(String query, int offset, int size) {
+        MutableLiveData<List<Child>> result = new MutableLiveData<>(new ArrayList<>());
+
+        App.getSubsonicClientInstance(false)
+                .getSearchingClient()
+                .search3(query, size, offset, 0, 0, 0, 0)
+                .enqueue(new Callback<ApiResponse>() {
+                    @Override
+                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
+                        if (response.isSuccessful() && response.body() != null
+                                && response.body().getSubsonicResponse().getSearchResult3() != null
+                                && response.body().getSubsonicResponse().getSearchResult3().getSongs() != null) {
+                            result.setValue(response.body().getSubsonicResponse().getSearchResult3().getSongs());
+                        } else {
+                            result.setValue(new ArrayList<>());
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
+                        result.setValue(new ArrayList<>());
+                    }
+                });
+
+        return result;
+    }
+
+    public MutableLiveData<List<ArtistID3>> searchArtistsPage(String query, int offset, int size) {
+        MutableLiveData<List<ArtistID3>> result = new MutableLiveData<>(new ArrayList<>());
+
+        App.getSubsonicClientInstance(false)
+                .getSearchingClient()
+                .search3(query, 0, 0, 0, 0, size, offset)
+                .enqueue(new Callback<ApiResponse>() {
+                    @Override
+                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
+                        if (response.isSuccessful() && response.body() != null
+                                && response.body().getSubsonicResponse().getSearchResult3() != null
+                                && response.body().getSubsonicResponse().getSearchResult3().getArtists() != null) {
+                            result.setValue(response.body().getSubsonicResponse().getSearchResult3().getArtists());
+                        } else {
+                            result.setValue(new ArrayList<>());
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
+                        result.setValue(new ArrayList<>());
+                    }
+                });
+
+        return result;
+    }
+
+    public MutableLiveData<List<AlbumID3>> searchAlbumsPage(String query, int offset, int size) {
+        MutableLiveData<List<AlbumID3>> result = new MutableLiveData<>(new ArrayList<>());
+
+        App.getSubsonicClientInstance(false)
+                .getSearchingClient()
+                .search3(query, 0, 0, size, offset, 0, 0)
+                .enqueue(new Callback<ApiResponse>() {
+                    @Override
+                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
+                        if (response.isSuccessful() && response.body() != null
+                                && response.body().getSubsonicResponse().getSearchResult3() != null
+                                && response.body().getSubsonicResponse().getSearchResult3().getAlbums() != null) {
+                            result.setValue(response.body().getSubsonicResponse().getSearchResult3().getAlbums());
+                        } else {
+                            result.setValue(new ArrayList<>());
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
+                        result.setValue(new ArrayList<>());
+                    }
+                });
+
+        return result;
+    }
+
     public MutableLiveData<List<String>> getSuggestions(String query) {
         MutableLiveData<List<String>> suggestions = new MutableLiveData<>();
 

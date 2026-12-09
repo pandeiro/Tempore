@@ -230,5 +230,62 @@
             android:paddingBottom="12dp"
             android:text="@string/song_bottom_sheet_share"
             android:visibility="gone"/>
+
+        <!-- Player-only rows (visible when opened from the Now Playing player): -->
+        <TextView
+            android:id="@+id/playback_speed_row"
+            style="@style/LabelMedium"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:paddingStart="20dp"
+            android:paddingTop="12dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="12dp"
+            android:text="@string/player_menu_playback_speed"
+            android:visibility="gone"/>
+
+        <TextView
+            android:id="@+id/sleep_timer_row"
+            style="@style/LabelMedium"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:paddingStart="20dp"
+            android:paddingTop="12dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="12dp"
+            android:text="@string/player_menu_sleep_timer"
+            android:visibility="gone"/>
+
+        <TextView
+            android:id="@+id/equalizer_row"
+            style="@style/LabelMedium"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:paddingStart="20dp"
+            android:paddingTop="12dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="12dp"
+            android:text="@string/settings_app_equalizer"
+            android:visibility="gone"/>
+
+        <TextView
+            android:id="@+id/lan_play_row"
+            style="@style/LabelMedium"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:paddingStart="20dp"
+            android:paddingTop="12dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="12dp"
+            android:text="@string/lan_play_on"
+            android:visibility="gone"/>
     </LinearLayout>
 </LinearLayout>

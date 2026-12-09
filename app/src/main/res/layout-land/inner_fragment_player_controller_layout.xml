@@ -13,87 +13,91 @@
         android:orientation="vertical"
         app:layout_constraintGuide_percent="0.45" />
 
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:id="@+id/player_media_quality_sector"
+    <com.google.android.material.chip.ChipGroup
+        android:id="@+id/player_chip_row"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginVertical="8dp"
-        android:gravity="center"
-        android:orientation="horizontal"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="16dp"
+        app:chipSpacingHorizontal="8dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@+id/vertical_guideline"
-        app:layout_constraintTop_toTopOf="parent">
+        app:layout_constraintTop_toTopOf="parent"
+        app:singleLine="true">
 
-        <ImageButton
-            android:id="@+id/player_info_track"
-            android:layout_width="wrap_content"
-            android:layout_height="@dimen/_50sdp"
-            android:padding="@dimen/_16sdp"
-            android:layout_marginEnd="@dimen/_8sdp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="@id/player_media_quality_sector_center"
-            app:layout_constraintBottom_toBottomOf="@id/player_media_quality_sector_center"
-            app:srcCompat="@drawable/ic_info_stream"
-            app:tint="?attr/colorOnPrimaryContainer" />
-
-        <Button
-            android:id="@+id/player_playback_speed_button"
-            style="@style/Widget.Material3.Button.TextButton"
+        <!-- File type / rate / quality as separate pills, each with its own
+             container tone so they read apart (spec §9.1, owner note 2026-12-08) -->
+        <com.google.android.material.chip.Chip
+            android:id="@+id/player_format_chip"
+            style="@style/Widget.Material3.Chip.Assist.Elevated"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="center"
+            android:clickable="true"
+            android:focusable="true"
+            android:text="Unknown"
+            android:textColor="?attr/colorOnSecondaryContainer"
             android:textSize="@dimen/_12sdp"
-            android:insetLeft="0dp"
-            android:insetTop="0dp"
-            android:insetRight="0dp"
-            android:insetBottom="0dp"
-            app:cornerRadius="30dp"
-            app:tint="?attr/colorOnPrimaryContainer"
-            tools:layout_editor_absoluteX="36dp"
-            tools:layout_editor_absoluteY="2dp" />
+            app:chipBackgroundColor="?attr/colorSecondaryContainer" />
 
-        <androidx.constraintlayout.widget.ConstraintLayout
-            android:id="@+id/player_media_quality_sector_center"
+        <com.google.android.material.chip.Chip
+            android:id="@+id/player_rate_chip"
+            style="@style/Widget.Material3.Chip.Assist.Elevated"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent">
+            android:textColor="?attr/colorOnTertiaryContainer"
+            android:textSize="@dimen/_12sdp"
+            android:visibility="gone"
+            app:chipBackgroundColor="?attr/colorTertiaryContainer" />
 
-            <TextView
-                android:id="@+id/player_media_bitrate"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textSize="@dimen/_12sdp"
-                android:layout_marginStart="@dimen/_8sdp"
-                android:background="?attr/colorSurface"
-                app:layout_constraintTop_toTopOf="@id/player_media_extension"
-                app:layout_constraintBottom_toBottomOf="@id/player_media_extension"
-                app:layout_constraintStart_toEndOf="@id/player_media_extension"
-                app:layout_constraintEnd_toEndOf="parent"/>
+        <com.google.android.material.chip.Chip
+            android:id="@+id/player_quality_chip"
+            style="@style/Widget.Material3.Chip.Assist.Elevated"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textSize="@dimen/_12sdp"
+            android:visibility="gone"
+            app:chipBackgroundColor="?attr/colorSurfaceVariant" />
 
-            <com.google.android.material.chip.Chip
-                android:id="@+id/player_media_extension"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:clickable="true"
-                android:checked="true"
-                android:focusable="true"
-                android:text="Unknown"
-                android:textSize="@dimen/_12sdp"
-                app:chipStrokeWidth="0dp"
-                app:chipBackgroundColor="?attr/colorSecondaryContainer"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintEnd_toStartOf="@id/player_media_bitrate"
-                app:layout_constraintHorizontal_chainStyle="packed"/>
+        <com.google.android.material.chip.Chip
+            android:id="@+id/player_remote_toggle"
+            style="@style/Widget.Material3.Chip.Assist.Elevated"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:clickable="true"
+            android:focusable="true"
+            android:text="@string/lan_play_on"
+            android:textSize="@dimen/_12sdp"
+            android:visibility="gone"
+            app:chipIcon="@drawable/ic_lan_remote"
+            app:chipIconSize="18dp" />
 
-        </androidx.constraintlayout.widget.ConstraintLayout>
+        <com.google.android.material.chip.Chip
+            android:id="@+id/player_playback_speed_button"
+            style="@style/Widget.Material3.Chip.Assist.Elevated"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:clickable="true"
+            android:focusable="true"
+            android:textColor="?attr/colorPrimary"
+            android:textSize="@dimen/_12sdp"
+            android:visibility="gone" />
 
-    </androidx.constraintlayout.widget.ConstraintLayout>
+        <com.google.android.material.chip.Chip
+            android:id="@+id/player_sleep_timer_chip"
+            style="@style/Widget.Material3.Chip.Assist.Elevated"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:clickable="true"
+            android:focusable="true"
+            android:textSize="@dimen/_12sdp"
+            android:textColor="?attr/colorPrimary"
+            android:visibility="gone"
+            app:chipIcon="@drawable/ic_timer"
+            app:chipIconSize="18dp" />
+
+    </com.google.android.material.chip.ChipGroup>
 
     <androidx.viewpager2.widget.ViewPager2
         android:id="@+id/player_media_cover_view_pager"
@@ -117,7 +121,7 @@
         android:scaleY="0.8"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@+id/vertical_guideline"
-        app:layout_constraintTop_toBottomOf="@+id/player_media_quality_sector">
+        app:layout_constraintTop_toBottomOf="@+id/player_chip_row">
 
         <RatingBar
             android:id="@+id/song_rating_bar"
@@ -149,28 +153,63 @@
         android:ellipsize="marquee"
         android:singleLine="true"
         android:text="@string/label_placeholder"
-        android:textSize="@dimen/_20sdp"
+        android:textSize="@dimen/_18sdp"
         app:layout_constraintVertical_chainStyle="packed"
-        app:layout_constraintBottom_toTopOf="@+id/player_artist_name_label"
+        app:layout_constraintBottom_toTopOf="@+id/player_artist_album_row"
         app:layout_constraintEnd_toStartOf="@+id/button_favorite"
         app:layout_constraintStart_toEndOf="@+id/vertical_guideline"
-        app:layout_constraintTop_toBottomOf="@+id/player_media_quality_sector" />
+        app:layout_constraintTop_toBottomOf="@+id/player_chip_row" />
 
-    <TextView
-        android:id="@+id/player_artist_name_label"
-        style="@style/TitleMedium"
+    <LinearLayout
+        android:id="@+id/player_artist_album_row"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="24dp"
-        android:layout_marginEnd="24dp"
-        android:ellipsize="marquee"
-        android:singleLine="true"
-        android:text="@string/label_placeholder"
-        android:textSize="@dimen/_14sdp"
-        app:layout_constraintEnd_toStartOf="@+id/button_favorite"
-        app:layout_constraintStart_toEndOf="@+id/vertical_guideline"
-        app:layout_constraintTop_toBottomOf="@+id/player_media_title_label"
-        app:layout_constraintBottom_toTopOf="@id/exo_progress"/>
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+                app:layout_constraintBottom_toTopOf="@id/exo_progress"
+app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/player_media_title_label">
+
+        <!-- Artist anchored, always full; the release marquees when it overflows -->
+        <TextView
+            android:id="@+id/player_artist_name_label"
+            style="@style/TitleMedium"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="24dp"
+            android:singleLine="true"
+            android:textSize="@dimen/_13sdp"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:text="@string/label_placeholder" />
+
+        <TextView
+            android:id="@+id/player_artist_album_separator"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
+            android:text="@string/player_artist_album_separator"
+            android:textSize="@dimen/_13sdp"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/player_album_name_label"
+            style="@style/TitleMedium"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="24dp"
+            android:ellipsize="marquee"
+            android:marqueeRepeatLimit="marquee_forever"
+            android:singleLine="true"
+            android:textSize="@dimen/_13sdp"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:visibility="gone" />
+
+    </LinearLayout>
+
 
     <ToggleButton
         android:id="@+id/button_favorite"
@@ -222,7 +261,7 @@
         app:buffered_color="?attr/colorOnSecondaryContainer"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@+id/vertical_guideline"
-        app:layout_constraintTop_toBottomOf="@+id/player_artist_name_label"
+        app:layout_constraintTop_toBottomOf="@+id/player_artist_album_row"
         app:layout_constraintBottom_toTopOf="@+id/player_play_pause_placeholder_view"
         app:played_color="?attr/colorOnPrimaryContainer"
         app:scrubber_color="?attr/colorOnPrimaryContainer"
@@ -405,36 +444,20 @@
         android:visibility="gone"
         tools:visibility="visible">
 
-        <!-- Sleep timer: first element of the horizontal spread chain -->
-        <LinearLayout
-            android:id="@+id/player_sleep_timer_container"
+        <!-- Radio (instant mix replacing the queue): first element of the horizontal spread chain -->
+        <ImageButton
+            android:id="@+id/player_open_radio_button"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:gravity="center_horizontal"
+            android:padding="16dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/player_bottom_radio"
             app:layout_constraintHorizontal_chainStyle="spread"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toStartOf="@+id/player_open_lyrics_button"
             app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintBottom_toBottomOf="parent">
-
-            <ImageButton
-                android:id="@+id/player_sleep_timer_button"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:padding="8dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                app:srcCompat="@drawable/ic_timer" />
-
-            <TextView
-                android:id="@+id/player_sleep_timer_label"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textSize="9sp"
-                android:text=""
-                android:visibility="gone" />
-
-        </LinearLayout>
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:srcCompat="@drawable/ic_mix_from_here" />
 
         <!-- Lyrics: -->
         <ImageButton
@@ -443,12 +466,24 @@
             android:layout_height="wrap_content"
             android:padding="16dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            app:layout_constraintStart_toEndOf="@+id/player_sleep_timer_container"
-            app:layout_constraintEnd_toStartOf="@+id/player_open_queue_button"
+            app:layout_constraintStart_toEndOf="@+id/player_open_radio_button"
+            app:layout_constraintEnd_toStartOf="@+id/player_info_track"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent"
             app:srcCompat="@drawable/ic_lyrics" />
 
+        <!-- Info: -->
+        <ImageButton
+            android:id="@+id/player_info_track"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:padding="16dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            app:layout_constraintStart_toEndOf="@+id/player_open_lyrics_button"
+            app:layout_constraintEnd_toStartOf="@+id/player_open_queue_button"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:srcCompat="@drawable/ic_info_stream" />
 
         <!-- Queue: last element of the horizontal spread chain -->
         <ImageButton
@@ -457,7 +492,7 @@
             android:layout_height="wrap_content"
             android:padding="16dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            app:layout_constraintStart_toEndOf="@+id/player_open_lyrics_button"
+            app:layout_constraintStart_toEndOf="@+id/player_info_track"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent"

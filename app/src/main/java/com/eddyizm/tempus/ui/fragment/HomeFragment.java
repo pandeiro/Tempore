@@ -86,16 +86,17 @@ public class HomeFragment extends Fragment {
     private void initHomePager() {
         HomePager pager = new HomePager(this);
 
-        pager.addFragment(new HomeTabMusicFragment(), getString(R.string.home_section_music), R.drawable.ic_home);
+        pager.addFragment(new com.github.pandeiro.tempore.home.HomeTabTemporeFragment(), getString(R.string.home_section_music), R.drawable.ic_home);
 
-        if (Preferences.isPodcastSectionVisible())
-            pager.addFragment(new HomeTabPodcastFragment(), getString(R.string.home_section_podcast), R.drawable.ic_graphic_eq);
-
-        if (Preferences.isRadioSectionVisible())
-            pager.addFragment(new HomeTabRadioFragment(), getString(R.string.home_section_radio), R.drawable.ic_play_for_work);
+        // Tempore (owner decision 2026-12-09, spec §9.3 amendment): the
+        // Music / Podcast / Radio tab bar is removed - the fork has no use for
+        // Podcasts and Radio and the bar cost vertical space. The pager holds the
+        // music tab only; the podcast and radio fragments stay compiled for
+        // upstream parity, and the settings toggles become no-ops with this bar
+        // gone (re-adding the two addFragment lines restores them).
 
         bind.homeViewPager.setAdapter(pager);
-        bind.homeViewPager.setOffscreenPageLimit(3);
+        bind.homeViewPager.setOffscreenPageLimit(1);
         bind.homeViewPager.setUserInputEnabled(false);
 
         new TabLayoutMediator(tabLayout, bind.homeViewPager,
@@ -105,7 +106,9 @@ public class HomeFragment extends Fragment {
                 }
         ).attach();
 
-        tabLayout.setVisibility(Preferences.isPodcastSectionVisible() || Preferences.isRadioSectionVisible() ? View.VISIBLE : View.GONE);
+        // Tabs are gone: the mediator still runs (single page, no-op), the bar
+        // itself stays out of the layout.
+        tabLayout.setVisibility(View.GONE);
 
         bind.homeViewPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
             @Override

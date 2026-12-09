@@ -79,7 +79,7 @@
     <string name="artist_page_title_single_section">Singles</string>
     <string name="artist_page_title_compilation_section">Compilations</string>
     <string name="artist_page_title_soundtrack_section">Soundtracks</string>
-    <string name="artist_page_title_live_section">Lives</string>
+    <string name="artist_page_title_live_section">Live</string>
     <string name="artist_page_title_remix_section">Remixes</string>
     <string name="artist_page_title_appears_on_section">Appears On</string>
     <string name="artist_page_title_biography_lastfm_button">Read more on Last.fm</string>
@@ -827,6 +827,22 @@
     <string name="playlist_error_not_found_message">This playlist could not be found on the server. It will be removed from your local cache.</string>
     <string name="playlist_error_not_found_toast">Playlist removed from cache</string>
     <string name="player_overflow_menu_add_to_playlist">Add to playlist</string>
+    <string name="player_menu_playback_speed">Playback speed</string>
+    <string name="player_menu_sleep_timer">Sleep timer</string>
+    <string name="player_artist_album_separator" translatable="false">•</string>
+    <string name="player_bottom_radio">Radio</string>
+    <string name="album_page_more_by_artist">More by %1$s</string>
+    <string name="album_page_you_might_also_like">You might also like</string>
+    <string name="menu_search_label">Search</string>
+    <string name="search_filter_all">All</string>
+    <string name="search_title_playlist">Playlists</string>
+    <string name="search_top_result">Top result</string>
+    <string name="search_top_result_artist">Artist</string>
+    <string name="search_top_result_album">Album</string>
+    <string name="search_top_result_song">Song</string>
+    <string name="search_see_all">See all</string>
+    <string name="search_show_less">Show less</string>
+    <string name="search_browse_genres">Browse by genre</string>
 
     <!-- Crash Activity -->
 

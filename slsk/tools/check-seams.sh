@@ -9,18 +9,24 @@ BASE=$(git merge-base HEAD upstream/main 2>/dev/null || echo HEAD)
 
 # 1) diff budget. README/AGENTS/PLAN/CHANGELOG are the fork documentation layer
 # (declared fork-owned, see slsk/SEAMS.md rules).
-read -r FILES ADDED <<<"$(git diff --numstat "$BASE" HEAD -- . ':!slsk' ':!ARCHITECTURE.md' ':!PLAN.md' ':!README.md' ':!AGENTS.md' ':!CHANGELOG.md' ':!.github/workflows/slsk_*.yml' \
+read -r FILES ADDED <<<"$(git diff --numstat "$BASE" HEAD -- . ':!slsk' ':!tempore' ':!ARCHITECTURE.md' ':!PLAN.md' ':!README.md' ':!AGENTS.md' ':!CHANGELOG.md' ':!.github/workflows/slsk_*.yml' \
   | awk '{f++; a+=$1} END {print (f+0)" "(a+0)}')"
-echo "seam diff outside slsk/ + fork docs: $FILES files, $ADDED added lines"
+echo "seam diff outside slsk/ + tempore/ + fork docs: $FILES files, $ADDED added lines"
 # fork-owned rebrand-identity resources (seam R3) raised this from 12;
 # launcher-adjacent recolors + shortcut icon (seam R4) raised it to 16;
 # update-check rechannel (seams S8/S9) raised it to 18;
 # artist-page release-type fallback (seam S10, issue #6) raised it to 20;
 # github_release.yml tempore-tag guard (seam S11) raised it to 21;
-# artist-biography rendering (seam S12) raised it to 25.
-if [ "$FILES" -gt 25 ] || [ "$ADDED" -gt 300 ]; then
-  echo "FAIL: seam budget exceeded (max 25 files / 300 added lines)" >&2
-  git diff --numstat "$BASE" HEAD -- . ':!slsk' ':!ARCHITECTURE.md' ':!PLAN.md' ':!README.md' ':!AGENTS.md' ':!CHANGELOG.md' ':!.github/workflows/slsk_*.yml'
+# artist-biography rendering (seam S12) raised it to 25;
+# listening-UX P1 (spec §9.1: chip row, Artist•Album line, track menu, queue long-press,
+# cover overlay removal) raised it to 45 / 1300;
+# related-album rows (seam P2-1..P2-4, spec §9.2) raised it to 50 / 1700;
+# search results + bottom-bar Search tab (seams P4-1..P4-4, spec §9.4) raised it to 60 / 2400;
+# listening-ux P1/P2 in-place player + album-page edits (spec §9.1–§9.2, measured at the
+# 2026-12-08 epic state: 54 files / 2648 added lines) raised it to 60 / 3000.
+if [ "$FILES" -gt 60 ] || [ "$ADDED" -gt 3000 ]; then
+  echo "FAIL: seam budget exceeded (max 60 files / 3000 added lines)" >&2
+  git diff --numstat "$BASE" HEAD -- . ':!slsk' ':!tempore' ':!ARCHITECTURE.md' ':!PLAN.md' ':!README.md' ':!AGENTS.md' ':!CHANGELOG.md' ':!.github/workflows/slsk_*.yml'
   exit 1
 fi
 
@@ -58,6 +64,26 @@ anchor_check app/src/main/java/com/eddyizm/tempus/github/Github.java 'return "ht
 anchor_check app/src/main/java/com/eddyizm/tempus/util/Preferences.kt 'private const val GITHUB_UPDATE_CHECK = "github_update_check"'
 anchor_check app/src/main/java/com/eddyizm/tempus/viewmodel/ArtistPageViewModel.java 'absence of metadata defaults to "album"'
 anchor_check .github/workflows/github_release.yml "contains(github.ref_name, 'tempore')" # seam S11: train tags never re-trigger the legacy workflow
+anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/PlayerControllerFragment.java "private void showTrackMenu()" # seam P1-1: player ⋮ opens the track menu
+anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/PlayerControllerFragment.java "private void startRadio()" # seam P1-1: bottom-row Radio replaces the queue
+anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/PlayerCoverFragment.kt "onCoverClick = {" # seam P1-2: cover overlay removed, art inert
+anchor_check app/src/main/res/layout/inner_fragment_player_controller_layout.xml "@+id/player_chip_row" # seam P1-3: under-the-art chip row
+anchor_check app/src/main/res/layout/inner_fragment_player_controller_layout.xml "@+id/player_open_radio_button" # seam P1-3: bottom row Radio
+anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/bottomsheetdialog/SongBottomSheetDialog.java "private void initPlayerModeRows(View view)" # seam P1-4: player-mode track menu rows
+anchor_check app/src/main/java/com/eddyizm/tempus/ui/queue/PlayerQueueBridge.kt "onTrackLongClick = { _, clickedSong ->" # seam P1-5: queue long-press menu
+anchor_check app/src/main/java/com/eddyizm/tempus/util/Constants.kt 'const val PLAYER_MODE = "PLAYER_MODE"' # seam P1-6
+anchor_check app/src/main/java/com/eddyizm/tempus/viewmodel/AlbumPageViewModel.java "public void loadRelatedContent(AlbumID3 album)" # seam P2-1: related rows, cached per album id
+anchor_check app/src/main/java/com/eddyizm/tempus/ui/adapter/RelatedAlbumsRowAdapter.java "setItems(@Nullable List<AlbumID3> albums)" # seam P2-2: section row adapter
+anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/AlbumPageFragment.java "private void initRelatedRows(AlbumID3 album)" # seam P2-3: rows appended via ConcatAdapter
+anchor_check app/src/main/java/com/eddyizm/tempus/repository/AlbumRepository.java "getAlbumList2ByGenre(genre, size, 0)" # seam P2-4: byGenre call
+anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/HomeFragment.java "pager.addFragment(new com.github.pandeiro.tempore.home.HomeTabTemporeFragment()" # seam P3-1: fork-owned Home tab swap
+anchor_check app/src/main/java/com/eddyizm/tempus/navigation/NavigationHelper.java "setOnItemReselectedListener" # seam P4-1: reselect focuses the input
+anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/SearchFragment.java "public void onSearchTabReselected()" # seam P4-1: reselect focuses the input
+anchor_check app/src/main/java/com/eddyizm/tempus/repository/SearchingRepository.java "public MutableLiveData<List<ArtistID3>> searchArtistsPage" # seam P4-2: paged search fetches
+anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/SearchFragment.java "private void initFilterChips()" # seam P4-3: filter chips + expandable results
+anchor_check app/src/main/res/navigation/nav_graph.xml 'com.github.pandeiro.tempore.library.TemporeLibraryFragment' # seam P5-1: fork-owned Library swap
+anchor_check tempore/src/com/github/pandeiro/tempore/library/TemporeLibraryFragment.kt 'class TemporeLibraryFragment : Fragment()' # seam P5-1
+anchor_check tempore/src/com/github/pandeiro/tempore/library/TemporeLibraryScreen.kt 'enum class TemporeLibraryChip' # seam P5-2
 anchor_check app/src/main/java/com/eddyizm/tempus/util/MusicUtil.java 'public static String getReadableMultilineString(String string)' # seam S12
 anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/ArtistPageFragment.java 'private boolean bindBiography(String biography, String lastFmUrl)' # seam S12
 anchor_check app/src/main/res/layout/fragment_artist_page.xml '@+id/bio_text_view' # seam S12

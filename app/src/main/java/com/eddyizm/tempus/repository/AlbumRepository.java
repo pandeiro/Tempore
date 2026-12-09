@@ -56,6 +56,35 @@ public class AlbumRepository {
         return listLiveAlbums;
     }
 
+    public MutableLiveData<List<AlbumID3>> getAlbumsByGenre(String genre, int size) {
+        MutableLiveData<List<AlbumID3>> listLiveAlbums = new MutableLiveData<>(new ArrayList<>());
+
+        App.getSubsonicClientInstance(false)
+                .getAlbumSongListClient()
+                .getAlbumList2ByGenre(genre, size, 0)
+                .enqueue(new Callback<ApiResponse>() {
+                    @Override
+                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
+                        if (response.isSuccessful()
+                            && response.body() != null
+                            && response.body().getSubsonicResponse().getAlbumList2() != null
+                            && response.body().getSubsonicResponse().getAlbumList2().getAlbums() != null) {
+
+                            listLiveAlbums.setValue(response.body().getSubsonicResponse().getAlbumList2().getAlbums());
+                        } else {
+                            listLiveAlbums.setValue(new ArrayList<>());
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
+                        listLiveAlbums.setValue(new ArrayList<>());
+                    }
+                });
+
+        return listLiveAlbums;
+    }
+
     public MutableLiveData<List<AlbumID3>> getStarredAlbums(boolean random, int size) {
         MutableLiveData<List<AlbumID3>> starredAlbums = new MutableLiveData<>(new ArrayList<>());
 
