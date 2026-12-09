@@ -5,7 +5,6 @@ import com.google.gson.JsonDeserializer
 import com.google.gson.JsonElement
 import com.google.gson.JsonParseException
 import java.lang.reflect.Type
-import java.text.ParseException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -23,20 +22,27 @@ class EmptyDateTypeAdapter : JsonDeserializer<Date> {
 
     @Throws(JsonParseException::class)
     override fun deserialize(json: JsonElement, typeOfT: Type, context: JsonDeserializationContext): Date? {
-        val jsonString = json.asString.trim()
+        val jsonString = try {
+            json.asString.trim()
+        } catch (e: Exception) {
+            return null
+        }
 
         if (jsonString.isEmpty()) {
             return null
         }
 
+        // SimpleDateFormat.parse throws StringIndexOutOfBoundsException (not
+        // ParseException) on truncated/numeric dates like "1690000000000"; that
+        // used to escape and fail the whole response (e.g. Library -> Albums).
         for (format in dateFormats) {
             try {
                 return format.parse(jsonString)
-            } catch (e: ParseException) {
+            } catch (e: Exception) {
                 // Ignore and try the next format
             }
         }
-        
-        return null 
+
+        return null
     }
 }
