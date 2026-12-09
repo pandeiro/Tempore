@@ -188,13 +188,20 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
                 )
         ) {
 
-            if (differ.getCurrentList().get(position).getDiscNumber() != null) {
+            // Single-disc albums get no disc heading at all: the header only
+            // makes sense when the album actually has more than one disc.
+            boolean multiDisc = differ.getCurrentList().stream().anyMatch(
+                    s -> s != null && s.getDiscNumber() != null && s.getDiscNumber() > 1);
+
+            if (multiDisc && differ.getCurrentList().get(position).getDiscNumber() != null) {
                 holder.item.discTitleTextView.setText(holder.itemView.getContext().getString(R.string.disc_titleless, differ.getCurrentList().get(position).getDiscNumber().toString()));
                 holder.item.differentDiskDividerSector.setVisibility(View.VISIBLE);
                 holder.item.discTitleTextView.setVisibility(View.VISIBLE);
                 holder.item.differentDiskDivider.setVisibility(View.VISIBLE);
             } else {
                 holder.item.differentDiskDividerSector.setVisibility(View.GONE);
+                holder.item.differentDiskDivider.setVisibility(View.GONE);
+                holder.item.discTitleTextView.setVisibility(View.GONE);
             }
 
             if (album != null && album.getDiscTitles() != null) {
@@ -206,6 +213,8 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
             }
         } else {
             holder.item.differentDiskDividerSector.setVisibility(View.GONE);
+            holder.item.differentDiskDivider.setVisibility(View.GONE);
+            holder.item.discTitleTextView.setVisibility(View.GONE);
         }
 
         if (Preferences.showItemRating()) {
