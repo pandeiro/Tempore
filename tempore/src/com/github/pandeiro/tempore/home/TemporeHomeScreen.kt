@@ -21,10 +21,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -77,9 +81,23 @@ fun TemporeHomeScreen(
     callbacks: TemporeHomeCallbacks,
     modifier: Modifier = Modifier,
 ) {
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.isScrollInProgress }.collect { scrolling ->
+            if (!scrolling) {
+                android.util.Log.d("TemporeHome", "scrollRest idx=" + listState.firstVisibleItemIndex
+                        + " off=" + listState.firstVisibleItemScrollOffset
+                        + " items=" + listState.layoutInfo.totalItemsCount)
+            }
+        }
+    }
     MaterialTheme(colorScheme = com.github.pandeiro.tempore.ui.rememberTemporeColorScheme(), typography = com.github.pandeiro.tempore.ui.rememberAppTypography()) {
         LazyColumn(
-            modifier = modifier.fillMaxSize(),
+            modifier = modifier
+                .fillMaxSize()
+                .onGloballyPositioned { c ->
+                    val b = c.boundsInWindow()
+                    android.util.Log.d("TemporeHome", "listViewport y=" + b.top + ".." + b.bottom + " h=" + b.height)
+                },
             // Mini-player (~72dp) + bottom nav (~80dp) overlay the list; the last
             // section (Pinned playlists) must scroll clear of both.
             contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 212.dp),
