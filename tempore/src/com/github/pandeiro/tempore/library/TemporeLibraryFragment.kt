@@ -85,12 +85,17 @@ class TemporeLibraryFragment : Fragment() {
         // Null-safe reads: some upstream repository LiveData start as new
         // MutableLiveData<>(null) and would deliver onChanged(null) to the first
         // observer, leaking through into these non-null Kotlin lists.
-        val playlists = playlistRepository.getPlaylists(false, 0).observeAsStateSafe(emptyList())
-        val albums = albumRepository.getAlbums(albumType(sort), ALBUM_FETCH, null, null).observeAsStateSafe(emptyList())
-        val artists = artistRepository.getArtists(false, 0).observeAsStateSafe(emptyList())
-        val starredAlbums = albumRepository.getStarredAlbums(false, 0).observeAsStateSafe(emptyList())
-        val starredArtists = artistRepository.getStarredArtists(false, 0).observeAsStateSafe(emptyList())
-        val starredSongs = songRepository.getStarredSongs(false, 0).observeAsStateSafe(emptyList())
+        // remember() pins each repository LiveData to this composition: these
+        // repository methods return a FRESH LiveData (and fire a fresh request)
+        // on every call, so calling them inline recomposed forever, always
+        // observing a still-empty instance (Library -> Albums stayed empty).
+        val playlists = remember { playlistRepository.getPlaylists(false, 0) }.observeAsStateSafe(emptyList())
+        val albums = remember(sort) { albumRepository.getAlbums(albumType(sort), ALBUM_FETCH, null, null) }
+            .observeAsStateSafe(emptyList())
+        val artists = remember { artistRepository.getArtists(false, 0) }.observeAsStateSafe(emptyList())
+        val starredAlbums = remember { albumRepository.getStarredAlbums(false, 0) }.observeAsStateSafe(emptyList())
+        val starredArtists = remember { artistRepository.getStarredArtists(false, 0) }.observeAsStateSafe(emptyList())
+        val starredSongs = remember { songRepository.getStarredSongs(false, 0) }.observeAsStateSafe(emptyList())
 
         val sortedPlaylists = remember(playlists, sort) { sortPlaylists(playlists, sort) }
         val sortedArtists = remember(artists, sort) { sortArtists(artists, sort) }
