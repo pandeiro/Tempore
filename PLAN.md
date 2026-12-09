@@ -894,14 +894,17 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
 ### 2026-12-08 — Home Genres: verified counts + no empty genres (spec §9.3 feedback)
 
 - **Bug (owner-reported):** a "Southern Soul" tile advertised 1 album but its detail page
-  listed none. `getGenres` aggregates genres from song tags (`albumCount` is not the same
-  universe as `getAlbumList2?type=byGenre`, which filters at album level), so a genre can
-  be advertised yet have no album-list result.
-- **Fix:** the home row now ranks candidates (`HomeGenreSelection.rank`) and probes them in
-  order with `getAlbumList2?type=byGenre&size=1` (`AlbumRepository.getAlbumsByGenreCheck`),
-  keeping the first six with real albums. Navidrome's `X-Total-Count` header gives the exact
-  total, so the tile shows the same count the detail page will; servers without the header
-  get no count at all (never a wrong one). Genres with zero albums are dropped and the next
+  listed none. Two causes: (1) the `getAlbumList2ByGenre` Retrofit overload never sent
+  `type=byGenre`, so every by-genre request failed with Subsonic error 10 and the detail
+  page was always empty; (2) `getGenres` aggregates genres from song tags server-wide,
+  while `getAlbumList2?type=byGenre` is album-level and honors the active music folder, so
+  a genre can be advertised yet have no album-list result.
+- **Fix:** the overload now sends `type=byGenre` (`AlbumSongListService`/`Client`); the
+  home row then ranks candidates (`HomeGenreSelection.rank`) and probes them in order with
+  `getAlbumList2?type=byGenre&size=1` (`AlbumRepository.getAlbumsByGenreCheck`), keeping
+  the first six with real albums. Navidrome's `X-Total-Count` header gives the exact total,
+  so the tile shows the same count the detail page will; servers without the header get no
+  count at all (never a wrong one). Genres with zero albums are dropped and the next
   candidate backfills. Counts are capped at the detail page's 500 ("500+ albums").
 - **Cache:** the picks key is versioned (`v2`) so the pre-fix day cache is ignored; the
   verified tiles (with the capped flag) are cached as before.
