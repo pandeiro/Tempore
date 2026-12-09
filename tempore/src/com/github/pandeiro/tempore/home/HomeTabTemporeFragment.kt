@@ -93,6 +93,11 @@ class HomeTabTemporeFragment : Fragment() {
         // first observer receives onChanged(null) (upstream observers treat null as
         // "hide"). observeAsState would hand that null straight into these non-null
         // Kotlin lists, hence the null-safe read.
+        // Plain remember (not saveable): Home always opens at the top. The default
+        // LazyColumn state is rememberSaveable and ComposeView restores it through
+        // the fragment's saved-instance-state chain, which dropped the app back
+        // mid-scroll on relaunch (device-reported 2026-12-09).
+        val listState = androidx.compose.runtime.remember { androidx.compose.foundation.lazy.LazyListState() }
         val jumpLocal by temporeHomeViewModel.localRecentAlbums.observeAsState(emptyList())
         val serverRecent = homeViewModel.getRecentlyPlayedAlbumList(lifecycleOwner).observeAsStateSafe(emptyList())
         val mixSeeds by temporeHomeViewModel.mixSeeds.observeAsState(emptyList())
@@ -129,6 +134,7 @@ class HomeTabTemporeFragment : Fragment() {
         )
 
         TemporeHomeScreen(
+            listState = listState,
             jumpBackIn = jumpBackIn,
             continueListening = continueListening,
             newestAlbums = newestAlbums,
@@ -143,7 +149,6 @@ class HomeTabTemporeFragment : Fragment() {
     override fun onStart() {
         super.onStart()
         temporeHomeViewModel.observeLocalHistory(viewLifecycleOwner)
-
         refreshContinueListening()
         // Sync from server bookmarks (async) so cross-device resume points appear too.
         com.eddyizm.tempus.repository.QueueRepository().syncBookmarksFromServer { refreshContinueListening() }

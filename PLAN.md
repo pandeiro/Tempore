@@ -855,6 +855,22 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
 - **Verified**: `assembleTempusDebug`, `assembleDegoogledDebug`, `lintTempusDebug`,
   `testTempusDebugUnitTest`, `check-seams.sh` all green.
 
+### 2026-12-08 — Home: tabs removed + opens-at-top fix (spec §9.3 amendment)
+
+- **Owner decision 2026-12-08 (§9.3 amendment): the Music / Podcast / Radio tab bar is
+  removed entirely** — Podcasts and Radio have no use in the fork and the tab bar cost
+  vertical space on every screen above the home content. `HomeFragment.initHomePager` now
+  adds only the fork-owned Home page; the `TabLayout` is never created. The
+  `isPodcastSectionVisible`/`isRadioSectionVisible` settings toggles remain compiled for
+  upstream parity; re-adding tabs means restoring one `addFragment` call each. The old
+  podcast/radio fragments stay compiled but unreachable from Home.
+- **Home opens at the top of the list.** Root cause of "opens at midpoint": sections load
+  asynchronously, and the Jump back in data arrives *last*, so its item is inserted at
+  index 0 above the list's already-established viewport anchor, which shifts the visible
+  position. Fix (fork-owned): the `jump_back_in` LazyColumn item is now unconditional
+  (empty state renders nothing), so no item is ever inserted above the anchor. Scroll
+  state stays plain `remember` (fresh top each open, as decided 2026-12-08).
+
 ### 2026-12-06 — Listening UX P5 "Library" built (spec §9.5–§9.6)
 
 - **Implemented on `epic/listening-ux`, no device pass yet** (acceptance at the end of the
@@ -1151,7 +1167,8 @@ playlists; shares; radio stations. Target: a short, fixed order:
    alongside.
 5. **Rediscover**: the existing Flashback, retitled.
 6. **Pinned playlists**: only when any exist.
-- Starred items move to Library → Liked (§9.6). Radio and Podcasts stay as tabs.
+- Starred items move to Library → Liked (§9.6). ~~Radio and Podcasts stay as tabs~~ —
+  removed 2026-12-08 (owner decision; see log).
 - Before anything is cut, check each dropped section's data source. Anything that can't be
   reached elsewhere gets an entry point in Library or Search, or the cut is noted here.
 - Upstream's "Reorganize" doesn't apply to the new tab (fixed order in v1).
