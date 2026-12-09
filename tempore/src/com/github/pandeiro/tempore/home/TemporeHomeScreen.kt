@@ -66,6 +66,7 @@ private const val CAROUSEL_TILE_SIZE = 150
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
 fun TemporeHomeScreen(
+    listState: androidx.compose.foundation.lazy.LazyListState,
     jumpBackIn: List<TemporeHomeViewModel.Tile>,
     continueListening: List<Preferences.ResumePoint>,
     newestAlbums: List<AlbumID3>,
@@ -81,8 +82,11 @@ fun TemporeHomeScreen(
             modifier = modifier.fillMaxSize(),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 96.dp),
         ) {
-            if (jumpBackIn.isNotEmpty()) {
-                item(key = "jump_back_in") {
+            // Item is always present: sections load asynchronously, and an item
+            // inserted above the viewport's anchor shifts the anchor down - the
+            // home screen would open scrolled. Empty state renders nothing.
+            item(key = "jump_back_in") {
+                if (jumpBackIn.isNotEmpty()) {
                     SectionHeader(
                         title = stringResource(R.string.tempore_home_jump_back_in),
                         actionLabel = stringResource(R.string.tempore_home_see_all),
