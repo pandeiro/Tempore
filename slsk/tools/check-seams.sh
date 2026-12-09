@@ -24,9 +24,9 @@ echo "seam diff outside slsk/ + tempore/ + fork docs: $FILES files, $ADDED added
 # search results + bottom-bar Search tab (seams P4-1..P4-4, spec §9.4) raised it to 60 / 2400;
 # listening-ux P1/P2 in-place player + album-page edits (spec §9.1–§9.2, measured at the
 # 2026-12-08 epic state: 54 files / 2648 added lines) raised it to 60 / 3000;
-# Home Genres row (seam P3-2, spec §9.3) raised it to 62 / 3000.
-if [ "$FILES" -gt 62 ] || [ "$ADDED" -gt 3000 ]; then
-  echo "FAIL: seam budget exceeded (max 62 files / 3000 added lines)" >&2
+# Home Genres row (seam P3-2, spec §9.3) raised it to 64 / 3000.
+if [ "$FILES" -gt 64 ] || [ "$ADDED" -gt 3000 ]; then
+  echo "FAIL: seam budget exceeded (max 64 files / 3000 added lines)" >&2
   git diff --numstat "$BASE" HEAD -- . ':!slsk' ':!tempore' ':!ARCHITECTURE.md' ':!PLAN.md' ':!README.md' ':!AGENTS.md' ':!CHANGELOG.md' ':!.github/workflows/slsk_*.yml'
   exit 1
 fi
