@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import android.widget.Toast
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -22,6 +23,7 @@ import com.eddyizm.tempus.service.MediaManager
 import com.eddyizm.tempus.subsonic.models.AlbumID3
 import com.eddyizm.tempus.subsonic.models.ArtistID3
 import com.eddyizm.tempus.subsonic.models.Child
+import com.eddyizm.tempus.subsonic.models.Genre
 import com.eddyizm.tempus.subsonic.models.Playlist
 import com.eddyizm.tempus.ui.activity.MainActivity
 import com.eddyizm.tempus.util.Constants
@@ -104,6 +106,11 @@ class HomeTabTemporeFragment : Fragment() {
         val newestAlbums = homeViewModel.getMostRecentlyAddedAlbums(lifecycleOwner).observeAsStateSafe(emptyList())
         val rediscover = homeViewModel.getChronologySample(lifecycleOwner).observeAsStateSafe(emptyList())
         val pinnedPlaylists = homeViewModel.getPinnedPlaylists(lifecycleOwner).observeAsStateSafe(emptyList())
+        val genreTiles by temporeHomeViewModel.genreTiles.observeAsState(emptyList())
+
+        LaunchedEffect(serverRecent) {
+            temporeHomeViewModel.setRecentAlbums(serverRecent)
+        }
 
         val jumpBackIn = remember(jumpLocal, serverRecent) {
             mergeJumpBackIn(jumpLocal, serverRecent)
@@ -131,6 +138,17 @@ class HomeTabTemporeFragment : Fragment() {
                 val bundle = Bundle().apply { putParcelable(Constants.PLAYLIST_OBJECT, playlist) }
                 activity?.navController?.navigate(R.id.playlistPageFragment, bundle)
             },
+            onGenreClick = { tile ->
+                val genre = Genre(genre = tile.name, albumCount = tile.albumCount)
+                val bundle = Bundle().apply {
+                    putString(Constants.ALBUM_BY_GENRE, Constants.ALBUM_BY_GENRE)
+                    putParcelable(Constants.GENRE_OBJECT, genre)
+                }
+                activity?.navController?.navigate(R.id.albumListPageFragment, bundle)
+            },
+            onSeeAllGenres = {
+                activity?.navController?.navigate(R.id.genreCatalogueFragment)
+            },
         )
 
         TemporeHomeScreen(
@@ -141,6 +159,7 @@ class HomeTabTemporeFragment : Fragment() {
             mixSeeds = mixSeeds,
             rediscover = rediscover,
             rediscoverPeriodLabel = getString(R.string.home_title_last_week),
+            genreTiles = genreTiles,
             pinnedPlaylists = pinnedPlaylists,
             callbacks = callbacks,
         )
@@ -149,6 +168,7 @@ class HomeTabTemporeFragment : Fragment() {
     override fun onStart() {
         super.onStart()
         temporeHomeViewModel.observeLocalHistory(viewLifecycleOwner)
+        temporeHomeViewModel.observeGenreCatalog(viewLifecycleOwner)
         refreshContinueListening()
         // Sync from server bookmarks (async) so cross-device resume points appear too.
         com.eddyizm.tempus.repository.QueueRepository().syncBookmarksFromServer { refreshContinueListening() }

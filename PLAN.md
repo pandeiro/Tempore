@@ -871,6 +871,26 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
   (empty state renders nothing), so no item is ever inserted above the anchor. Scroll
   state stays plain `remember` (fresh top each open, as decided 2026-12-08).
 
+### 2026-12-08 — Home: Genres row (spec §9.3 amendment)
+
+- **Genres row** (fork-owned Compose, `tempore/src/com/github/pandeiro/tempore/home/`):
+  3 rows × 2 accent-colored tiles between Rediscover and Pinned playlists. No icons to
+  source, so each tile's Material color pair is derived from the genre name; the subtitle
+  is the album count.
+- **Selection** (`HomeGenreSelection`, pure and unit-tested): `score = 0.6 × recency +
+  0.4 × relevance`. Recency is rank-decayed over the server's `recent` albums already
+  fetched for Jump back in; relevance is log-normalized `albumCount` from `getGenres`
+  (falls back to `songCount`, then uniform). Top 4 by score, then 2 weighted-random picks
+  seeded by the day + server id, skipping genres shown in the last 7 days. The day's picks
+  and last-shown times live in fork-owned `TemporeHomePrefs` — no new Room state.
+- **Navigation**: a tile opens the existing `AlbumListPageFragment` in a new by-genre mode
+  (`ALBUM_BY_GENRE` + `GENRE_OBJECT`, seam P3-2), so it lists releases rather than songs;
+  See all opens `GenreCatalogueFragment`.
+- **Verified**: `testTempusDebugUnitTest` (new `HomeGenreSelectionTest`),
+  `assembleTempusRelease` (lintVital clean), installed on the Pixel 10a over the existing
+  release package (`-PtemporeRc=5` keeps versionCode monotonic); `check-seams.sh` green.
+  Visual pass pending (the device was locked at install time).
+
 ### 2026-12-06 — Listening UX P5 "Library" built (spec §9.5–§9.6)
 
 - **Implemented on `epic/listening-ux`, no device pass yet** (acceptance at the end of the
@@ -1151,7 +1171,8 @@ hidden when empty:
 upstream line (`HomePager.addFragment` in `HomeFragment.java`). Upstream
 `HomeTabMusicFragment` stays compiled but dormant (nothing instantiates it). Section order
 and reachability audit in the development-log entry of the same date; seam P3-1 in
-`slsk/SEAMS.md`.
+`slsk/SEAMS.md`. **2026-12-08:** a Genres row was added between Rediscover and Pinned
+playlists (seam P3-2; details in the log entry of that date).
 
 Today the music tab (`HomeTabMusicFragment`, ~1,400 lines) has about 17 possible sections:
 starred tracks, albums and artists; best of; made for you; flashback; last week; most played;
@@ -1166,7 +1187,11 @@ playlists; shares; radio stations. Target: a short, fixed order:
    generated when tapped, not fetched in advance. The existing Discovery "shuffle all" sits
    alongside.
 5. **Rediscover**: the existing Flashback, retitled.
-6. **Pinned playlists**: only when any exist.
+6. **Genres**: six accent-colored tiles (3 rows × 2) from the whole genre catalogue,
+   chosen by a blend of recency (recently played albums), relevance (album count) and a
+   day-stable random draw that avoids genres shown in the last week. Tap opens the albums
+   in that genre; See all opens the genre catalogue.
+7. **Pinned playlists**: only when any exist.
 - Starred items move to Library → Liked (§9.6). ~~Radio and Podcasts stay as tabs~~ —
   removed 2026-12-08 (owner decision; see log).
 - Before anything is cut, check each dropped section's data source. Anything that can't be

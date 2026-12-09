@@ -11,6 +11,7 @@ import androidx.lifecycle.MutableLiveData;
 import com.eddyizm.tempus.repository.AlbumRepository;
 import com.eddyizm.tempus.subsonic.models.AlbumID3;
 import com.eddyizm.tempus.subsonic.models.ArtistID3;
+import com.eddyizm.tempus.subsonic.models.Genre;
 import com.eddyizm.tempus.util.Constants;
 
 import java.util.ArrayList;
@@ -23,6 +24,7 @@ public class AlbumListPageViewModel extends AndroidViewModel {
 
     public String title;
     public ArtistID3 artist;
+    public Genre genre;
     public List<AlbumID3> albums;
 
     private MutableLiveData<List<AlbumID3>> albumList;
@@ -60,6 +62,9 @@ public class AlbumListPageViewModel extends AndroidViewModel {
                             Comparator.nullsFirst(Comparator.naturalOrder())).reversed());
                     albumList.postValue(albums.subList(0, Math.min(20, albums.size())));
                 });
+                break;
+            case Constants.ALBUM_BY_GENRE:
+                albumList = albumRepository.getAlbumsByGenre(genre.getGenre(), maxNumber);
                 break;
         }
 

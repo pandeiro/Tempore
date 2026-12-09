@@ -104,6 +104,10 @@ public class AlbumListPageFragment extends Fragment implements ClickCallback {
             albumListPageViewModel.albums = args.getParcelableArrayList(Constants.ALBUMS_OBJECT);
             albumListPageViewModel.title = args.getString(Constants.ALBUM_LIST_TITLE, "");
             bind.pageTitleLabel.setText(albumListPageViewModel.title);
+        } else if (args.getString(Constants.ALBUM_BY_GENRE) != null && args.getParcelable(Constants.GENRE_OBJECT) != null) {
+            albumListPageViewModel.genre = args.getParcelable(Constants.GENRE_OBJECT);
+            albumListPageViewModel.title = Constants.ALBUM_BY_GENRE;
+            bind.pageTitleLabel.setText(albumListPageViewModel.genre.getGenre());
         }
     }
 
@@ -217,6 +221,7 @@ public class AlbumListPageFragment extends Fragment implements ClickCallback {
             case Constants.ALBUM_RECENTLY_PLAYED:
             case Constants.ALBUM_MOST_PLAYED:
             case Constants.ALBUM_RECENTLY_ADDED:
+            case Constants.ALBUM_BY_GENRE:
                 bind.pageSubtitleLabel.setText(albums.size() < albumListPageViewModel.maxNumber ?
                         getString(R.string.generic_list_page_count, albums.size()) :
                         getString(R.string.generic_list_page_count_unknown, albumListPageViewModel.maxNumber)
@@ -233,6 +238,7 @@ public class AlbumListPageFragment extends Fragment implements ClickCallback {
             case Constants.ALBUM_RECENTLY_PLAYED:
             case Constants.ALBUM_MOST_PLAYED:
             case Constants.ALBUM_RECENTLY_ADDED:
+            case Constants.ALBUM_BY_GENRE:
                 bind.albumListSortImageView.setVisibility(View.GONE);
                 break;
             case Constants.ALBUM_STARRED:

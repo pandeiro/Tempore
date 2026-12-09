@@ -8,8 +8,11 @@ import androidx.lifecycle.MutableLiveData
 import com.eddyizm.tempus.model.Chronology
 import com.eddyizm.tempus.repository.AlbumRepository
 import com.eddyizm.tempus.repository.ChronologyRepository
+import com.eddyizm.tempus.repository.GenreRepository
 import com.eddyizm.tempus.service.MediaManager
+import com.eddyizm.tempus.subsonic.models.AlbumID3
 import com.eddyizm.tempus.subsonic.models.Child
+import com.eddyizm.tempus.subsonic.models.Genre
 import com.eddyizm.tempus.util.Preferences
 import com.google.common.util.concurrent.ListenableFuture
 import androidx.media3.session.MediaBrowser
@@ -35,12 +38,67 @@ class TemporeHomeViewModel(application: Application) : AndroidViewModel(applicat
     private val chronologyDao =
         com.eddyizm.tempus.database.AppDatabase.getInstance().chronologyDao()
     private val albumRepository = AlbumRepository()
+    private val genreRepository = GenreRepository()
 
     private val _localRecentAlbums = MutableLiveData<List<Tile>>(emptyList())
     val localRecentAlbums: LiveData<List<Tile>> = _localRecentAlbums
 
     private val _mixSeeds = MutableLiveData<List<Tile>>(emptyList())
     val mixSeeds: LiveData<List<Tile>> = _mixSeeds
+
+    private val _genreTiles = MutableLiveData<List<GenreTile>>(emptyList())
+    val genreTiles: LiveData<List<GenreTile>> = _genreTiles
+
+    private var genreCatalog: List<Genre>? = null
+    private var recentAlbums: List<AlbumID3> = emptyList()
+    private var genreCatalogObserved = false
+
+    /** Genres for the Home row, sorted by the server. Recomputed once per load. */
+    fun observeGenreCatalog(owner: LifecycleOwner) {
+        if (genreCatalogObserved) return
+        genreCatalogObserved = true
+        genreRepository.getGenres(false, -1).observe(owner) { genres ->
+            genreCatalog = genres.orEmpty()
+            recomputeGenreTiles()
+        }
+    }
+
+    /** The server's recently played albums, already fetched for Jump back in. */
+    fun setRecentAlbums(albums: List<AlbumID3>) {
+        if (albums.map { it.id } == recentAlbums.map { it.id }) return
+        recentAlbums = albums
+        recomputeGenreTiles()
+    }
+
+    private fun recomputeGenreTiles() {
+        val genres = genreCatalog ?: return
+        val now = System.currentTimeMillis()
+        val dayKey = TemporeHomePrefs.dayKey(now)
+        val serverId = Preferences.getServerId()
+        val picksKey = TemporeHomePrefs.picksKey(dayKey, serverId)
+        val context = getApplication<Application>()
+
+        // The recent list can arrive empty while its fetch is in flight. Only freeze
+        // the day's picks once there is real recency data, otherwise keep recomputing.
+        if (recentAlbums.isNotEmpty()) {
+            val cached = TemporeHomePrefs.loadPicks(context, picksKey)
+            if (cached != null) {
+                _genreTiles.value = cached
+                return
+            }
+        }
+
+        val lastShown = TemporeHomePrefs.loadLastShown(context)
+        val seed = (dayKey + (serverId ?: "")).hashCode().toLong()
+        val tiles = HomeGenreSelection.select(genres, recentAlbums, seed, lastShown, now)
+
+        if (tiles.isNotEmpty() && recentAlbums.isNotEmpty()) {
+            TemporeHomePrefs.savePicks(context, picksKey, tiles)
+            val updated = lastShown.apply { tiles.forEach { put(it.name.lowercase(), now) } }
+            TemporeHomePrefs.saveLastShown(context, updated)
+        }
+        _genreTiles.value = tiles
+    }
 
     /** Newest-first local history of this server, deduped per album and per artist. */
     fun observeLocalHistory(owner: LifecycleOwner) {
