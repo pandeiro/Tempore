@@ -154,27 +154,60 @@
         android:singleLine="true"
         android:text="@string/label_placeholder"
         app:layout_constraintVertical_chainStyle="packed"
-        app:layout_constraintBottom_toTopOf="@+id/player_artist_album_label"
+        app:layout_constraintBottom_toTopOf="@+id/player_artist_album_row"
         app:layout_constraintEnd_toStartOf="@+id/button_favorite"
         app:layout_constraintStart_toEndOf="@+id/vertical_guideline"
         app:layout_constraintTop_toBottomOf="@+id/player_chip_row" />
 
-    <TextView
-        android:id="@+id/player_artist_album_label"
-        style="@style/TitleMedium"
+    <LinearLayout
+        android:id="@+id/player_artist_album_row"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="24dp"
-        android:layout_marginEnd="24dp"
-        android:ellipsize="marquee"
-        android:marqueeRepeatLimit="marquee_forever"
-        android:singleLine="true"
-        android:textSize="@dimen/_13sdp"
-        android:textColor="?attr/colorOnSurfaceVariant"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
                 app:layout_constraintBottom_toTopOf="@id/exo_progress"
 app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/player_media_title_label" />
+        app:layout_constraintTop_toBottomOf="@+id/player_media_title_label">
+
+        <!-- Artist anchored, always full; the release marquees when it overflows -->
+        <TextView
+            android:id="@+id/player_artist_name_label"
+            style="@style/TitleMedium"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="24dp"
+            android:singleLine="true"
+            android:textSize="@dimen/_13sdp"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:text="@string/label_placeholder" />
+
+        <TextView
+            android:id="@+id/player_artist_album_separator"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
+            android:text="@string/player_artist_album_separator"
+            android:textSize="@dimen/_13sdp"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/player_album_name_label"
+            style="@style/TitleMedium"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="24dp"
+            android:ellipsize="marquee"
+            android:marqueeRepeatLimit="marquee_forever"
+            android:singleLine="true"
+            android:textSize="@dimen/_13sdp"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:visibility="gone" />
+
+    </LinearLayout>
 
 
     <ToggleButton
@@ -215,7 +248,7 @@ app:layout_constraintEnd_toEndOf="parent"
         app:buffered_color="?attr/colorOnSecondaryContainer"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@+id/vertical_guideline"
-        app:layout_constraintTop_toBottomOf="@+id/player_artist_album_label"
+        app:layout_constraintTop_toBottomOf="@+id/player_artist_album_row"
         app:layout_constraintBottom_toTopOf="@+id/player_play_pause_placeholder_view"
         app:played_color="?attr/colorOnPrimaryContainer"
         app:scrubber_color="?attr/colorOnPrimaryContainer"

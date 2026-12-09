@@ -87,7 +87,9 @@ public class PlayerControllerFragment extends Fragment {
     private RatingViewModel ratingViewModel;
     private RatingBar songRatingBar;
     private TextView playerMediaTitleLabel;
-    private TextView playerArtistAlbumLabel;
+    private TextView playerArtistNameLabel;
+    private TextView playerArtistAlbumSeparatorLabel;
+    private TextView playerAlbumNameLabel;
     private Chip playbackSpeedButton;
     private ToggleButton skipSilenceToggleButton;
     private Chip playerQualityChip;
@@ -114,7 +116,6 @@ public class PlayerControllerFragment extends Fragment {
     private final com.eddyizm.tempus.repository.SongRepository songRepository =
             new com.eddyizm.tempus.repository.SongRepository();
     private String albumFetchedForSongId;
-    private MediaMetadata lastArtistAlbumMetadata;
     private String fetchedAlbumForSongId;
     private String fetchedAlbumName;
     private String lastArtistAlbumSongId;
@@ -227,7 +228,9 @@ public class PlayerControllerFragment extends Fragment {
         buttonFavorite = bind.getRoot().findViewById(R.id.button_favorite);
         playerOverflowButton = bind.getRoot().findViewById(R.id.player_overflow_button);
         playerMediaTitleLabel = bind.getRoot().findViewById(R.id.player_media_title_label);
-        playerArtistAlbumLabel = bind.getRoot().findViewById(R.id.player_artist_album_label);
+        playerArtistNameLabel = bind.getRoot().findViewById(R.id.player_artist_name_label);
+        playerArtistAlbumSeparatorLabel = bind.getRoot().findViewById(R.id.player_artist_album_separator);
+        playerAlbumNameLabel = bind.getRoot().findViewById(R.id.player_album_name_label);
         playbackSpeedButton = bind.getRoot().findViewById(R.id.player_playback_speed_button);
         skipSilenceToggleButton = bind.getRoot().findViewById(R.id.player_skip_silence_toggle_button);
         playerFormatChip = bind.getRoot().findViewById(R.id.player_format_chip);
@@ -503,11 +506,18 @@ public class PlayerControllerFragment extends Fragment {
 
     private void applyAlbumName(String name, String songId) {
         if (TextUtils.isEmpty(name) || TextUtils.isEmpty(songId)) return;
-        if (!songId.equals(fetchedAlbumForSongId)) {
-            fetchedAlbumForSongId = songId;
-            fetchedAlbumName = name;
-            updateArtistAlbumLine(lastArtistAlbumMetadata, name);
-        }
+        fetchedAlbumForSongId = songId;
+        fetchedAlbumName = name;
+        if (playerAlbumNameLabel == null || bind == null) return;
+        // another track took over while the answer was out?
+        com.eddyizm.tempus.subsonic.models.Child liveNow =
+                playerBottomSheetViewModel.getLiveMedia().getValue();
+        if (liveNow == null || !songId.equals(liveNow.getId())) return;
+        playerAlbumNameLabel.setText(name);
+        playerAlbumNameLabel.setSelected(true); // keep the marquee running
+        playerAlbumNameLabel.setVisibility(View.VISIBLE);
+        playerArtistAlbumSeparatorLabel.setVisibility(
+                !TextUtils.isEmpty(playerArtistNameLabel.getText()) ? View.VISIBLE : View.GONE);
     }
 
     private void updateQualityChips() {
@@ -578,23 +588,24 @@ public class PlayerControllerFragment extends Fragment {
     }
 
     /**
-     * The line under the title: "Artist • Album" as one TextView with styled
-     * spans. Each part is link-colored and tappable when its id exists, plain
-     * otherwise; radio shows the plain station name. One view, no marquee or
-     * weight interactions — the three-view row kept fighting itself on device.
+     * The line under the title: the artist stays anchored and always full, and
+     * the release marquees when it overflows. Each part is link-colored and
+     * tappable when its id exists, plain otherwise; radio shows the plain
+     * station name.
      */
     private void updateArtistAlbumLine(MediaMetadata mediaMetadata, String fetchedAlbumOverride) {
-        lastArtistAlbumMetadata = mediaMetadata;
-        if (playerArtistAlbumLabel == null) return;
+        if (playerArtistNameLabel == null || playerAlbumNameLabel == null) return;
         String mediaType = mediaMetadata.extras != null
                 ? mediaMetadata.extras.getString("type", Constants.MEDIA_TYPE_MUSIC)
                 : Constants.MEDIA_TYPE_MUSIC;
         if (!Constants.MEDIA_TYPE_MUSIC.equals(mediaType)) {
-            // Radio: no album/artist pages — plain station name, no spans.
-            String stationName = mediaMetadata.artist != null ? String.valueOf(mediaMetadata.artist) : "";
-            playerArtistAlbumLabel.setText(stationName);
-            playerArtistAlbumLabel.setMovementMethod(null);
-            playerArtistAlbumLabel.setVisibility(TextUtils.isEmpty(stationName) ? View.GONE : View.VISIBLE);
+            // Radio: no album/artist pages - plain station name, no links.
+            bindAssetLinkView(playerArtistNameLabel, null);
+            playerArtistNameLabel.setText(mediaMetadata.artist != null ? String.valueOf(mediaMetadata.artist) : "");
+            playerArtistNameLabel.setVisibility(TextUtils.isEmpty(mediaMetadata.artist) ? View.GONE : View.VISIBLE);
+            bindAssetLinkView(playerAlbumNameLabel, null);
+            playerAlbumNameLabel.setVisibility(View.GONE);
+            playerArtistAlbumSeparatorLabel.setVisibility(View.GONE);
             return;
         }
 
@@ -633,8 +644,16 @@ public class PlayerControllerFragment extends Fragment {
             lastArtistAlbumSongId = songId;
         }
 
-        AssetLinkUtil.AssetLink songLink = AssetLinkUtil.buildAssetLink(AssetLinkUtil.TYPE_SONG, songId);
+        // Artist: anchored, always full; tappable when the id gives it a page.
         AssetLinkUtil.AssetLink artistLink = AssetLinkUtil.buildAssetLink(AssetLinkUtil.TYPE_ARTIST, artistId);
+        bindAssetLinkView(playerArtistNameLabel, artistLink);
+        setupCopyTextOnLongTap(playerArtistNameLabel);
+        playerArtistNameLabel.setText(artistName);
+        playerArtistNameLabel.setVisibility(TextUtils.isEmpty(artistName) ? View.GONE : View.VISIBLE);
+
+        // Release: fills the rest of the line and marquees when it overflows;
+        // tappable when the albumId gives it a page.
+        AssetLinkUtil.AssetLink songLink = AssetLinkUtil.buildAssetLink(AssetLinkUtil.TYPE_SONG, songId);
         AssetLinkUtil.AssetLink albumLink = AssetLinkUtil.buildAssetLink(AssetLinkUtil.TYPE_ALBUM, albumId);
         // The artwork itself is inert now: the overlay is gone and navigation
         // lives in the title and this line.
@@ -645,44 +664,20 @@ public class PlayerControllerFragment extends Fragment {
             setupCopyTextOnLongTap(playerMediaTitleLabel);
         }
 
-
-        int linkColor = com.google.android.material.color.MaterialColors.getColor(
-                playerArtistAlbumLabel, com.google.android.material.R.attr.colorPrimary);
-        int textColor = com.google.android.material.color.MaterialColors.getColor(
-                playerArtistAlbumLabel, com.google.android.material.R.attr.colorOnSurfaceVariant);
-
-        android.text.SpannableStringBuilder line = new android.text.SpannableStringBuilder();
-        if (!TextUtils.isEmpty(artistName)) {
-            int start = line.length();
-            line.append(artistName);
-            styleSpan(line, start, artistLink != null, linkColor, textColor, artistLink, true);
-        }
-        if (!TextUtils.isEmpty(artistName) && !TextUtils.isEmpty(albumTitle)) {
-            int start = line.length();
-            line.append(" · ");
-            line.setSpan(new android.text.style.ForegroundColorSpan(textColor), start, line.length(),
-                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        }
-        if (!TextUtils.isEmpty(albumTitle)) {
-            int start = line.length();
-            line.append(albumTitle);
-            styleSpan(line, start, albumLink != null, linkColor, textColor, albumLink, false);
-        }
-
-        boolean empty = line.length() == 0;
-        playerArtistAlbumLabel.setText(empty ? "" : line);
-        playerArtistAlbumLabel.setMovementMethod(empty ? null
-                : android.text.method.LinkMovementMethod.getInstance());
-        playerArtistAlbumLabel.setHighlightColor(0);
-        playerArtistAlbumLabel.setVisibility(empty ? View.GONE : View.VISIBLE);
-        // the line marquees when it overflows instead of truncating the album
-        playerArtistAlbumLabel.setSelected(!empty);
+        bindAssetLinkView(playerAlbumNameLabel, albumLink);
+        setupCopyTextOnLongTap(playerAlbumNameLabel);
+        boolean hasAlbum = !TextUtils.isEmpty(albumTitle);
+        playerAlbumNameLabel.setText(hasAlbum ? String.valueOf(albumTitle) : "");
+        playerAlbumNameLabel.setSelected(hasAlbum); // the marquee only runs while selected
+        playerAlbumNameLabel.setVisibility(hasAlbum ? View.VISIBLE : View.GONE);
+        playerArtistAlbumSeparatorLabel.setVisibility(
+                !TextUtils.isEmpty(artistName) && hasAlbum ? View.VISIBLE : View.GONE);
 
         // Saved-queue and instant-mix items can lose the album field entirely
         // (device-verified 2026-12-08: title + artist present, album absent in the
         // Child AND in the mapped extras). Fetch the full song once per song id
-        // and rebuild the line when it lands.
-        if (TextUtils.isEmpty(albumTitle) && songId != null && !songId.isEmpty()
+        // and fill the label when it lands.
+        if (!hasAlbum && songId != null && !songId.isEmpty()
                 && !songId.equals(albumFetchedForSongId)
                 && !com.eddyizm.tempus.util.NetworkUtil.isOffline()) {
             albumFetchedForSongId = songId;
@@ -701,26 +696,6 @@ public class PlayerControllerFragment extends Fragment {
                 applyAlbumName(full.getAlbum(), songId);
             };
             albumFetchLive.observe(getViewLifecycleOwner(), albumFetchObserver);
-        }
-    }
-
-    private void styleSpan(android.text.SpannableStringBuilder line, int start, boolean linkable,
-                           int linkColor, int textColor, AssetLinkUtil.AssetLink link, boolean collapse) {
-        line.setSpan(new android.text.style.ForegroundColorSpan(linkable ? linkColor : textColor),
-                start, line.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        if (linkable) {
-            line.setSpan(new android.text.style.ClickableSpan() {
-                @Override
-                public void onClick(@NonNull android.view.View widget) {
-                    activity.openAssetLink(link, collapse);
-                }
-
-                @Override
-                public void updateDrawState(@NonNull android.text.TextPaint ds) {
-                    ds.setColor(linkColor);
-                    ds.setUnderlineText(false);
-                }
-            }, start, line.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
     }
 
