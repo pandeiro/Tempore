@@ -187,6 +187,7 @@ class HomeTabTemporeFragment : Fragment() {
                         title = album.name.orEmpty(),
                         subtitle = album.artist.orEmpty(),
                         coverArtId = album.coverArtId,
+                        artistId = album.artistId,
                     )
                 )
             }
@@ -207,6 +208,7 @@ class HomeTabTemporeFragment : Fragment() {
             id = tile.id,
             name = tile.title,
             artist = tile.subtitle,
+            artistId = tile.artistId,
             coverArtId = tile.coverArtId,
         )
         val bundle = Bundle().apply { putParcelable(Constants.ALBUM_OBJECT, album) }

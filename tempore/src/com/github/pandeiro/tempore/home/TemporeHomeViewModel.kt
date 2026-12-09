@@ -29,6 +29,7 @@ class TemporeHomeViewModel(application: Application) : AndroidViewModel(applicat
         val title: String,
         val subtitle: String,
         val coverArtId: String?,
+        val artistId: String? = null,
     )
 
     private val chronologyDao =
@@ -59,6 +60,7 @@ class TemporeHomeViewModel(application: Application) : AndroidViewModel(applicat
                     title = play.album.orEmpty(),
                     subtitle = play.albumArtist ?: play.artist.orEmpty(),
                     coverArtId = play.coverArtId,
+                    artistId = play.artistId,
                 )
             }
             val artistId = play.artistId
