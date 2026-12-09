@@ -82,7 +82,7 @@ fun TemporeHomeScreen(
             modifier = modifier.fillMaxSize(),
             // Mini-player (~72dp) + bottom nav (~80dp) overlay the list; the last
             // section (Pinned playlists) must scroll clear of both.
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 180.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 212.dp),
         ) {
             // Item is always present: sections load asynchronously, and an item
             // inserted above the viewport's anchor shifts the anchor down - the
