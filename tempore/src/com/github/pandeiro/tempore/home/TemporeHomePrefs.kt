@@ -12,6 +12,7 @@ object TemporeHomePrefs {
     private const val FILE = "tempore_home_prefs"
     private const val KEY_PICKS_PREFIX = "genre_picks_"
     private const val KEY_LAST_SHOWN = "genre_last_shown"
+    private const val PICKS_VERSION = "v2"
 
     private const val RECORD_SEPARATOR = '\n'
     private const val FIELD_SEPARATOR = '\u0001'
@@ -27,23 +28,30 @@ object TemporeHomePrefs {
         )
     }
 
-    fun picksKey(dayKey: String, serverId: String?): String = KEY_PICKS_PREFIX + dayKey + "_" + (serverId ?: "")
+    fun picksKey(dayKey: String, serverId: String?): String =
+        KEY_PICKS_PREFIX + PICKS_VERSION + "_" + dayKey + "_" + (serverId ?: "")
 
     fun loadPicks(context: Context, key: String): List<GenreTile>? {
         val stored = prefs(context).getString(key, null) ?: return null
         if (stored.isEmpty()) return null
         return stored.split(RECORD_SEPARATOR).mapNotNull { record ->
             val fields = record.split(FIELD_SEPARATOR)
-            if (fields.size != 3) return@mapNotNull null
+            if (fields.size != 3 && fields.size != 4) return@mapNotNull null
             val count = fields[1].toIntOrNull() ?: return@mapNotNull null
             val accent = fields[2].toIntOrNull() ?: return@mapNotNull null
-            GenreTile(fields[0], count, accent)
+            val capped = fields.size == 4 && fields[3] == "1"
+            GenreTile(fields[0], count, accent, capped)
         }.ifEmpty { null }
     }
 
     fun savePicks(context: Context, key: String, tiles: List<GenreTile>) {
         val stored = tiles.joinToString(RECORD_SEPARATOR.toString()) {
-            listOf(it.name, it.albumCount.toString(), it.accentIndex.toString()).joinToString(FIELD_SEPARATOR.toString())
+            listOf(
+                it.name,
+                it.albumCount.toString(),
+                it.accentIndex.toString(),
+                if (it.capped) "1" else "0",
+            ).joinToString(FIELD_SEPARATOR.toString())
         }
         prefs(context).edit().putString(key, stored).apply()
     }

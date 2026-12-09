@@ -891,6 +891,21 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
   release package (`-PtemporeRc=5` keeps versionCode monotonic); `check-seams.sh` green.
   Visual pass pending (the device was locked at install time).
 
+### 2026-12-08 — Home Genres: verified counts + no empty genres (spec §9.3 feedback)
+
+- **Bug (owner-reported):** a "Southern Soul" tile advertised 1 album but its detail page
+  listed none. `getGenres` aggregates genres from song tags (`albumCount` is not the same
+  universe as `getAlbumList2?type=byGenre`, which filters at album level), so a genre can
+  be advertised yet have no album-list result.
+- **Fix:** the home row now ranks candidates (`HomeGenreSelection.rank`) and probes them in
+  order with `getAlbumList2?type=byGenre&size=1` (`AlbumRepository.getAlbumsByGenreCheck`),
+  keeping the first six with real albums. Navidrome's `X-Total-Count` header gives the exact
+  total, so the tile shows the same count the detail page will; servers without the header
+  get no count at all (never a wrong one). Genres with zero albums are dropped and the next
+  candidate backfills. Counts are capped at the detail page's 500 ("500+ albums").
+- **Cache:** the picks key is versioned (`v2`) so the pre-fix day cache is ignored; the
+  verified tiles (with the capped flag) are cached as before.
+
 ### 2026-12-06 — Listening UX P5 "Library" built (spec §9.5–§9.6)
 
 - **Implemented on `epic/listening-ux`, no device pass yet** (acceptance at the end of the
@@ -1189,8 +1204,9 @@ playlists; shares; radio stations. Target: a short, fixed order:
 5. **Rediscover**: the existing Flashback, retitled.
 6. **Genres**: six accent-colored tiles (3 rows × 2) from the whole genre catalogue,
    chosen by a blend of recency (recently played albums), relevance (album count) and a
-   day-stable random draw that avoids genres shown in the last week. Tap opens the albums
-   in that genre; See all opens the genre catalogue.
+   day-stable random draw that avoids genres shown in the last week. A tile only appears
+   when the server really has albums in that genre, and its count is the verified
+   album-list total. Tap opens the albums in that genre; See all opens the genre catalogue.
 7. **Pinned playlists**: only when any exist.
 - Starred items move to Library → Liked (§9.6). ~~Radio and Podcasts stay as tabs~~ —
   removed 2026-12-08 (owner decision; see log).

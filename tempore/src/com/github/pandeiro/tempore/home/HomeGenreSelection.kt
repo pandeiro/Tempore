@@ -9,8 +9,11 @@ import kotlin.random.Random
 /** One genre card on Home. [accentIndex] picks a theme color pair in the UI. */
 data class GenreTile(
     val name: String,
+    /** Verified album count, or -1 when the server cannot report one. */
     val albumCount: Int,
     val accentIndex: Int,
+    /** True when the count hit the page cap ("500+"). */
+    val capped: Boolean = false,
 )
 
 /**
@@ -32,6 +35,7 @@ object HomeGenreSelection {
     const val ACCENT_COUNT = 8
 
     private const val SCORED_SLOTS = PICK_COUNT - 2
+    private const val RANK_LIMIT = 24
     private const val RECENCY_WEIGHT = 0.6
     private const val RELEVANCE_WEIGHT = 0.4
     private const val RECENCY_HALF_LIFE_RANK = 15.0
@@ -45,7 +49,30 @@ object HomeGenreSelection {
         seed: Long,
         lastShown: Map<String, Long>,
         now: Long,
-    ): List<GenreTile> {
+    ): List<GenreTile> =
+        rank(genres, recentAlbums, seed, lastShown, now)
+            .take(PICK_COUNT)
+            .map { genre ->
+                val name = genre.genre.orEmpty()
+                GenreTile(name, genre.albumCount, accentIndex(name))
+            }
+
+    fun accentIndex(name: String): Int =
+        Math.floorMod(name.lowercase().hashCode(), ACCENT_COUNT)
+
+    /**
+     * Ordered candidates for the row: the top scored genres first, then a
+     * day-seeded weighted-random permutation of the rest. The caller walks this
+     * list and keeps the first [PICK_COUNT] that the server actually has albums for.
+     */
+    fun rank(
+        genres: List<Genre>,
+        recentAlbums: List<AlbumID3>,
+        seed: Long,
+        lastShown: Map<String, Long>,
+        now: Long,
+        limit: Int = RANK_LIMIT,
+    ): List<Genre> {
         val candidates = cleanCandidates(genres)
         if (candidates.isEmpty()) return emptyList()
 
@@ -78,8 +105,8 @@ object HomeGenreSelection {
                     .thenBy { it.genre.genre?.lowercase().orEmpty() },
             )
 
-        val picked = scored.take(SCORED_SLOTS).map { it.genre }.toMutableList()
-        val pickedNames = picked.map { it.key() }.toHashSet()
+        val ordered = scored.take(SCORED_SLOTS).map { it.genre }.toMutableList()
+        val pickedNames = ordered.map { it.key() }.toHashSet()
 
         val remainder = scored.drop(SCORED_SLOTS)
             .map { it.genre }
@@ -90,11 +117,11 @@ object HomeGenreSelection {
             shownAt < now - RECENT_EXCLUSION_MS
         }
         // Only honor the anti-repetition window when it leaves enough to fill the row.
-        val pool = (if (notShownRecently.size >= PICK_COUNT - picked.size) notShownRecently else remainder)
+        val pool = (if (notShownRecently.size >= PICK_COUNT - ordered.size) notShownRecently else remainder)
             .toMutableList()
 
         val random = Random(seed)
-        while (picked.size < PICK_COUNT && pool.isNotEmpty()) {
+        while (ordered.size < limit && pool.isNotEmpty()) {
             val weights = pool.map { RANDOM_FLOOR + relevance(it) }
             var draw = random.nextDouble(weights.sum())
             var index = pool.lastIndex
@@ -105,17 +132,10 @@ object HomeGenreSelection {
                     break
                 }
             }
-            picked.add(pool.removeAt(index))
+            ordered.add(pool.removeAt(index))
         }
 
-        return picked.map { genre ->
-            val name = genre.genre.orEmpty()
-            GenreTile(
-                name = name,
-                albumCount = genre.albumCount,
-                accentIndex = Math.floorMod(name.lowercase().hashCode(), ACCENT_COUNT),
-            )
-        }
+        return ordered
     }
 
     private fun cleanCandidates(genres: List<Genre>): List<Genre> {

@@ -104,6 +104,16 @@ class HomeGenreSelectionTest {
     }
 
     @Test
+    fun rankReturnsEnoughCandidatesToBackfillTheRow() {
+        val genres = (1..20).map { genre("g$it", 5) }
+
+        val ranked = HomeGenreSelection.rank(genres, emptyList(), 3L, emptyMap(), now)
+
+        assertEquals(20, ranked.size)
+        assertTrue(ranked.size > HomeGenreSelection.PICK_COUNT)
+    }
+
+    @Test
     fun returnsWhatExistsWhenThereAreFewerThanSixGenres() {
         val genres = (1..3).map { genre("g$it", it) }
 

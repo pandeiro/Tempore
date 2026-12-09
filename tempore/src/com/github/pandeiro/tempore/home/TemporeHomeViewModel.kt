@@ -1,6 +1,7 @@
 package com.github.pandeiro.tempore.home
 
 import android.app.Application
+import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LiveData
@@ -52,6 +53,7 @@ class TemporeHomeViewModel(application: Application) : AndroidViewModel(applicat
     private var genreCatalog: List<Genre>? = null
     private var recentAlbums: List<AlbumID3> = emptyList()
     private var genreCatalogObserved = false
+    private var genreSelectionGeneration = 0
 
     /** Genres for the Home row, sorted by the server. Recomputed once per load. */
     fun observeGenreCatalog(owner: LifecycleOwner) {
@@ -77,6 +79,7 @@ class TemporeHomeViewModel(application: Application) : AndroidViewModel(applicat
         val serverId = Preferences.getServerId()
         val picksKey = TemporeHomePrefs.picksKey(dayKey, serverId)
         val context = getApplication<Application>()
+        val generation = ++genreSelectionGeneration
 
         // The recent list can arrive empty while its fetch is in flight. Only freeze
         // the day's picks once there is real recency data, otherwise keep recomputing.
@@ -90,14 +93,57 @@ class TemporeHomeViewModel(application: Application) : AndroidViewModel(applicat
 
         val lastShown = TemporeHomePrefs.loadLastShown(context)
         val seed = (dayKey + (serverId ?: "")).hashCode().toLong()
-        val tiles = HomeGenreSelection.select(genres, recentAlbums, seed, lastShown, now)
+        val ranked = HomeGenreSelection.rank(genres, recentAlbums, seed, lastShown, now)
+        validateGenres(ranked, 0, ArrayList(), generation, now, context, picksKey)
+    }
 
-        if (tiles.isNotEmpty() && recentAlbums.isNotEmpty()) {
-            TemporeHomePrefs.savePicks(context, picksKey, tiles)
-            val updated = lastShown.apply { tiles.forEach { put(it.name.lowercase(), now) } }
-            TemporeHomePrefs.saveLastShown(context, updated)
+    /**
+     * Walk the ranked candidates and keep the first six the server really has albums
+     * for. getGenres' albumCount is tag-aggregated (a song's genre can inflate it), so
+     * the byGenre probe is the only count that matches what the detail page will list.
+     */
+    private fun validateGenres(
+        ranked: List<Genre>,
+        index: Int,
+        accepted: MutableList<GenreTile>,
+        generation: Int,
+        now: Long,
+        context: Context,
+        picksKey: String,
+    ) {
+        if (generation != genreSelectionGeneration) return
+        if (accepted.size >= HomeGenreSelection.PICK_COUNT || index >= ranked.size) {
+            _genreTiles.value = accepted
+            if (accepted.isNotEmpty() && recentAlbums.isNotEmpty()) {
+                TemporeHomePrefs.savePicks(context, picksKey, accepted)
+                val updated = TemporeHomePrefs.loadLastShown(context)
+                accepted.forEach { updated[it.name.lowercase()] = now }
+                TemporeHomePrefs.saveLastShown(context, updated)
+            }
+            return
         }
-        _genreTiles.value = tiles
+
+        val name = ranked[index].genre.orEmpty()
+        albumRepository.getAlbumsByGenreCheck(name) { check ->
+            if (generation != genreSelectionGeneration) return@getAlbumsByGenreCheck
+            if (check == null) {
+                // Network/API failure: keep what we have rather than claim anything.
+                _genreTiles.value = accepted
+                return@getAlbumsByGenreCheck
+            }
+            if (check.hasAlbums) {
+                val total = check.total
+                accepted.add(
+                    GenreTile(
+                        name = name,
+                        albumCount = if (total >= 0) minOf(total, ALBUM_PAGE_LIMIT) else -1,
+                        accentIndex = HomeGenreSelection.accentIndex(name),
+                        capped = total >= ALBUM_PAGE_LIMIT,
+                    )
+                )
+            }
+            validateGenres(ranked, index + 1, accepted, generation, now, context, picksKey)
+        }
     }
 
     /** Newest-first local history of this server, deduped per album and per artist. */
@@ -182,6 +228,7 @@ class TemporeHomeViewModel(application: Application) : AndroidViewModel(applicat
 
     companion object {
         private const val HISTORY_LOOKBACK = 60
+        private const val ALBUM_PAGE_LIMIT = 500
         const val JUMP_BACK_IN_LOCAL_LIMIT = 8
         const val MIX_SEED_LIMIT = 4
     }

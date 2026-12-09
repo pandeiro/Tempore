@@ -426,15 +426,21 @@ private fun GenreTileCard(tile: GenreTile, modifier: Modifier, onGenreClick: (Ge
             )
         }
         Spacer(Modifier.height(4.dp))
-        Text(
-            pluralStringResource(
-                R.plurals.tempore_home_genre_album_count,
-                tile.albumCount,
-                tile.albumCount,
-            ),
-            style = MaterialTheme.typography.labelSmall,
-            color = content.copy(alpha = 0.7f),
-        )
+        if (tile.albumCount >= 0) {
+            Text(
+                if (tile.capped) {
+                    stringResource(R.string.tempore_home_genre_album_count_capped, tile.albumCount)
+                } else {
+                    pluralStringResource(
+                        R.plurals.tempore_home_genre_album_count,
+                        tile.albumCount,
+                        tile.albumCount,
+                    )
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = content.copy(alpha = 0.7f),
+            )
+        }
     }
 }
 
