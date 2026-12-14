@@ -32,6 +32,7 @@ import androidx.viewpager2.widget.ViewPager2;
 
 import com.eddyizm.tempus.R;
 import com.eddyizm.tempus.databinding.FragmentHomeTabMusicBinding;
+import com.eddyizm.tempus.helper.ThemeHelper;
 import com.eddyizm.tempus.helper.recyclerview.CustomLinearSnapHelper;
 import com.eddyizm.tempus.helper.recyclerview.DotsIndicatorDecoration;
 import com.eddyizm.tempus.interfaces.ClickCallback;
@@ -754,8 +755,8 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
                         getResources().getDimensionPixelSize(R.dimen.radius),
                         getResources().getDimensionPixelSize(R.dimen.radius) * 4,
                         getResources().getDimensionPixelSize(R.dimen.dots_height),
-                        requireContext().getResources().getColor(R.color.titleTextColor, null),
-                        requireContext().getResources().getColor(R.color.titleTextColor, null))
+                        ThemeHelper.themeColor(requireContext(), com.google.android.material.R.attr.colorOnSurface),
+                        ThemeHelper.themeColor(requireContext(), com.google.android.material.R.attr.colorOnSurface))
         );
     }
 
@@ -790,8 +791,8 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
                         getResources().getDimensionPixelSize(R.dimen.radius),
                         getResources().getDimensionPixelSize(R.dimen.radius) * 4,
                         getResources().getDimensionPixelSize(R.dimen.dots_height),
-                        requireContext().getResources().getColor(R.color.titleTextColor, null),
-                        requireContext().getResources().getColor(R.color.titleTextColor, null))
+                        ThemeHelper.themeColor(requireContext(), com.google.android.material.R.attr.colorOnSurface),
+                        ThemeHelper.themeColor(requireContext(), com.google.android.material.R.attr.colorOnSurface))
         );
     }
 
@@ -823,8 +824,8 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
                         getResources().getDimensionPixelSize(R.dimen.radius),
                         getResources().getDimensionPixelSize(R.dimen.radius) * 4,
                         getResources().getDimensionPixelSize(R.dimen.dots_height),
-                        requireContext().getResources().getColor(R.color.titleTextColor, null),
-                        requireContext().getResources().getColor(R.color.titleTextColor, null))
+                        ThemeHelper.themeColor(requireContext(), com.google.android.material.R.attr.colorOnSurface),
+                        ThemeHelper.themeColor(requireContext(), com.google.android.material.R.attr.colorOnSurface))
         );
     }
 
@@ -858,8 +859,8 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
                         getResources().getDimensionPixelSize(R.dimen.radius),
                         getResources().getDimensionPixelSize(R.dimen.radius) * 4,
                         getResources().getDimensionPixelSize(R.dimen.dots_height),
-                        requireContext().getResources().getColor(R.color.titleTextColor, null),
-                        requireContext().getResources().getColor(R.color.titleTextColor, null))
+                        ThemeHelper.themeColor(requireContext(), com.google.android.material.R.attr.colorOnSurface),
+                        ThemeHelper.themeColor(requireContext(), com.google.android.material.R.attr.colorOnSurface))
         );
     }
 
@@ -891,8 +892,8 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
                         getResources().getDimensionPixelSize(R.dimen.radius),
                         getResources().getDimensionPixelSize(R.dimen.radius) * 4,
                         getResources().getDimensionPixelSize(R.dimen.dots_height),
-                        requireContext().getResources().getColor(R.color.titleTextColor, null),
-                        requireContext().getResources().getColor(R.color.titleTextColor, null))
+                        ThemeHelper.themeColor(requireContext(), com.google.android.material.R.attr.colorOnSurface),
+                        ThemeHelper.themeColor(requireContext(), com.google.android.material.R.attr.colorOnSurface))
         );
     }
 
@@ -1016,8 +1017,8 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
                         getResources().getDimensionPixelSize(R.dimen.radius),
                         getResources().getDimensionPixelSize(R.dimen.radius) * 4,
                         getResources().getDimensionPixelSize(R.dimen.dots_height),
-                        requireContext().getResources().getColor(R.color.titleTextColor, null),
-                        requireContext().getResources().getColor(R.color.titleTextColor, null))
+                        ThemeHelper.themeColor(requireContext(), com.google.android.material.R.attr.colorOnSurface),
+                        ThemeHelper.themeColor(requireContext(), com.google.android.material.R.attr.colorOnSurface))
         );
     }
 
@@ -1051,8 +1052,8 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
                         getResources().getDimensionPixelSize(R.dimen.radius),
                         getResources().getDimensionPixelSize(R.dimen.radius) * 4,
                         getResources().getDimensionPixelSize(R.dimen.dots_height),
-                        requireContext().getResources().getColor(R.color.titleTextColor, null),
-                        requireContext().getResources().getColor(R.color.titleTextColor, null))
+                        ThemeHelper.themeColor(requireContext(), com.google.android.material.R.attr.colorOnSurface),
+                        ThemeHelper.themeColor(requireContext(), com.google.android.material.R.attr.colorOnSurface))
         );
     }
 

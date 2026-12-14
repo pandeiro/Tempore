@@ -34,6 +34,7 @@ import com.bumptech.glide.load.resource.bitmap.GranularRoundedCorners;
 import com.eddyizm.tempus.R;
 import com.eddyizm.tempus.databinding.FragmentPlaylistPageBinding;
 import com.eddyizm.tempus.glide.CustomGlideRequest;
+import com.eddyizm.tempus.helper.ThemeHelper;
 import com.eddyizm.tempus.interfaces.ClickCallback;
 import com.eddyizm.tempus.service.MediaManager;
 import com.eddyizm.tempus.subsonic.models.Child;
@@ -329,7 +330,7 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
             activity.navController.navigateUp();
         });
 
-        Objects.requireNonNull(bind.animToolbar.getOverflowIcon()).setTint(requireContext().getResources().getColor(R.color.titleTextColor, null));
+        Objects.requireNonNull(bind.animToolbar.getOverflowIcon()).setTint(ThemeHelper.themeColor(requireContext(), com.google.android.material.R.attr.colorOnSurface));
     }
 
     private void hideKeyboard(View view) {

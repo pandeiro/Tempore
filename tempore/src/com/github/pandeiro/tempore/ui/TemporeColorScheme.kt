@@ -9,9 +9,9 @@ import com.google.android.material.color.MaterialColors
 /**
  * The fork Compose screens must use the same palette as every other screen: this
  * resolves the activity's live theme attributes (AppTheme handles light/dark/AMOLED
- * and the dynamic-accent pref already), so no palette is duplicated here. Queue
- * screens use their own scheme (ui.queue.rememberAppColorScheme); the Home and
- * Library screens use this one.
+ * and the dynamic-accent pref already), so no palette is duplicated here. The
+ * queue uses the shared scheme in ui.components.rememberAppColorScheme; the Home
+ * and Library screens use this one.
  */
 @Composable
 fun rememberTemporeColorScheme(): ColorScheme {

@@ -13,6 +13,7 @@ import androidx.viewpager2.widget.ViewPager2;
 
 import com.eddyizm.tempus.R;
 import com.eddyizm.tempus.databinding.FragmentHomeBinding;
+import com.eddyizm.tempus.helper.ThemeHelper;
 import com.eddyizm.tempus.navigation.NavigationController;
 import com.eddyizm.tempus.ui.activity.MainActivity;
 import com.eddyizm.tempus.ui.fragment.pager.HomePager;
@@ -74,7 +75,7 @@ public class HomeFragment extends Fragment {
         activity.setSupportActionBar(materialToolbar);
         navigationController.setHamburgerMenuForLandscape(activity, materialToolbar);
 
-        Objects.requireNonNull(materialToolbar.getOverflowIcon()).setTint(requireContext().getResources().getColor(R.color.titleTextColor, null));
+        Objects.requireNonNull(materialToolbar.getOverflowIcon()).setTint(ThemeHelper.themeColor(requireContext(), com.google.android.material.R.attr.colorOnSurface));
 
         tabLayout = new TabLayout(requireContext());
         tabLayout.setTabGravity(TabLayout.GRAVITY_FILL);

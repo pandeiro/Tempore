@@ -39,7 +39,7 @@ import com.eddyizm.tempus.subsonic.models.AlbumID3
 import com.eddyizm.tempus.subsonic.models.ArtistID3
 import com.eddyizm.tempus.subsonic.models.Playlist
 import com.eddyizm.tempus.ui.components.rememberDataSavingMode
-import com.eddyizm.tempus.ui.queue.rememberAppColorScheme
+import com.eddyizm.tempus.ui.components.rememberAppColorScheme
 import com.eddyizm.tempus.util.Preferences
 
 /** Chip identities for the Library list (spec §9.6). */

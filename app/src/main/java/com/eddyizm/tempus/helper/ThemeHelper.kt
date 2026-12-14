@@ -2,6 +2,7 @@ package com.eddyizm.tempus.helper
 
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.res.Configuration.UI_MODE_NIGHT_MASK
 import android.content.res.Configuration.UI_MODE_NIGHT_YES
 import android.graphics.Color
@@ -9,6 +10,7 @@ import android.os.Build
 import android.util.Log
 import android.util.TypedValue
 
+import androidx.annotation.AttrRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
 import androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
@@ -26,6 +28,7 @@ import com.eddyizm.tempus.util.Preferences.getTheme
 
 import com.google.android.material.color.DynamicColors.applyToActivityIfAvailable
 import com.google.android.material.color.DynamicColorsOptions
+import com.google.android.material.color.MaterialColors
 import com.google.android.material.elevation.SurfaceColors
 
 object ThemeHelper {
@@ -167,6 +170,14 @@ object ThemeHelper {
 
         applyToActivityIfAvailable(activity, options)
     }
+
+    /**
+     * Resolve a theme attribute (e.g. colorOnSurface) from the live theme, so
+     * callers follow light/dark/AMOLED/dynamic accent like every XML screen.
+     */
+    @JvmStatic
+    fun themeColor(context: Context, @AttrRes attr: Int): Int =
+        MaterialColors.getColor(context, attr, Color.TRANSPARENT)
 
     @JvmStatic
     fun themeSignature(): String {
