@@ -1,10 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Typography roles (PLAN.md §10, phase 1). Material 3 role intent: headline for
+  page titles, title for section/row titles, body for long-form content, label
+  for compact UI text.
+
+  Rules:
+  - Colors always come from theme attributes, never fixed colors (phase 0).
+  - Body is 400; titles 500-700; labels 400-500.
+  - High-traffic roles keep their established sizes so screens don't shift
+    while call sites migrate. Inline textSize overrides are removed per screen
+    (player in phase 3, home in phase 1b).
+-->
 <resources>
     <style name="InterFontFamily">
         <item name="android:fontFamily">@font/inter</item>
     </style>
 
-
+    <!-- Page titles -->
     <style name="HeadlineLarge" parent="InterFontFamily">
         <item name="android:textSize">26sp</item>
         <item name="android:textFontWeight">700</item>
@@ -18,18 +30,19 @@
     </style>
 
     <style name="HeadlineSmall" parent="InterFontFamily">
-        <item name="android:textSize">22sp</item>
-        <item name="android:textFontWeight">700</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:textFontWeight">600</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
-
+    <!-- Section and row titles -->
     <style name="TitleLarge" parent="InterFontFamily">
         <item name="android:textSize">22sp</item>
         <item name="android:textFontWeight">700</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
+    <!-- Secondary line under a title (artist, subtitle, metadata). -->
     <style name="TitleMedium" parent="InterFontFamily">
         <item name="android:textSize">14sp</item>
         <item name="android:textFontWeight">400</item>
@@ -42,16 +55,35 @@
         <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
     </style>
 
+    <!-- Long-form content (lyrics, descriptions) -->
+    <style name="BodyLarge" parent="InterFontFamily">
+        <item name="android:textSize">16sp</item>
+        <item name="android:textFontWeight">400</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
 
+    <style name="BodyMedium" parent="InterFontFamily">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textFontWeight">400</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+
+    <style name="BodySmall" parent="InterFontFamily">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textFontWeight">400</item>
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+    </style>
+
+    <!-- Compact UI text -->
     <style name="LabelExtraLarge" parent="InterFontFamily">
-        <item name="android:textSize">22sp</item>
+        <item name="android:textSize">20sp</item>
         <item name="android:textFontWeight">700</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
     <style name="LabelLarge" parent="InterFontFamily">
-        <item name="android:textSize">18sp</item>
-        <item name="android:textFontWeight">700</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textFontWeight">500</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
@@ -69,26 +101,7 @@
 
     <style name="LabelExtraSmall" parent="InterFontFamily">
         <item name="android:textSize">10sp</item>
-        <item name="android:textFontWeight">300</item>
-        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
-    </style>
-
-
-    <style name="BodyLarge" parent="InterFontFamily">
-        <item name="android:textSize">24sp</item>
-        <item name="android:textFontWeight">700</item>
-        <item name="android:textColor">?attr/colorOnSurface</item>
-    </style>
-
-    <style name="BodyMedium" parent="InterFontFamily">
-        <item name="android:textSize">14sp</item>
-        <item name="android:textFontWeight">500</item>
-        <item name="android:textColor">?attr/colorOnSurface</item>
-    </style>
-
-    <style name="BodySmall" parent="InterFontFamily">
-        <item name="android:textSize">12sp</item>
         <item name="android:textFontWeight">400</item>
-        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
     </style>
 </resources>
