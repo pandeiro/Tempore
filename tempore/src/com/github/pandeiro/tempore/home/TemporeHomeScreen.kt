@@ -51,6 +51,7 @@ import com.eddyizm.tempus.subsonic.models.AlbumID3
 import com.eddyizm.tempus.subsonic.models.Playlist
 import com.eddyizm.tempus.ui.components.rememberDataSavingMode
 import com.eddyizm.tempus.ui.components.rememberAppColorScheme
+import com.github.pandeiro.tempore.ui.components.SectionHeader
 import com.eddyizm.tempus.util.Preferences
 
 /** Every user action the Home tab can take; the fragment owns the implementations. */
@@ -176,37 +177,7 @@ fun TemporeHomeScreen(
     }
 }
 
-@Composable
-private fun SectionHeader(title: String, subtitle: String? = null, actionLabel: String? = null, onAction: (() -> Unit)? = null) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 28.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column {
-            Text(title, style = MaterialTheme.typography.titleLarge)
-            if (subtitle != null) {
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-        }
-        if (actionLabel != null && onAction != null) {
-            Spacer(modifier = Modifier.weight(1f))
-            Text(
-                actionLabel,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable { onAction() }
-                    .padding(8.dp),
-            )
-        }
-    }
-}
+
 
 /** Compact 2-column grid, up to 8 tiles (spec §9.3 item 1). */
 @Composable
