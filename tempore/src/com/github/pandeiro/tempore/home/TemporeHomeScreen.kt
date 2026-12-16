@@ -50,7 +50,7 @@ import com.eddyizm.tempus.subsonic.models.Child
 import com.eddyizm.tempus.subsonic.models.AlbumID3
 import com.eddyizm.tempus.subsonic.models.Playlist
 import com.eddyizm.tempus.ui.components.rememberDataSavingMode
-import com.eddyizm.tempus.ui.queue.rememberAppColorScheme
+import com.eddyizm.tempus.ui.components.rememberAppColorScheme
 import com.eddyizm.tempus.util.Preferences
 
 /** Every user action the Home tab can take; the fragment owns the implementations. */

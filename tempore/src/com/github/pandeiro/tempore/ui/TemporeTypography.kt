@@ -3,25 +3,33 @@ package com.github.pandeiro.tempore.ui
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.eddyizm.tempus.R
+import com.google.android.material.color.MaterialColors
 
 /**
  * The app's XML typography (typography.xml) as Compose styles: Inter family, the
- * fixed sizes/weights, and the title/subtitle text colors (light and dark values
- * both come from the resource). The fork Compose screens must look like every
- * other screen, so they wrap their content in MaterialTheme with these styles.
+ * fixed sizes/weights, and the title/subtitle text colors resolved from the live
+ * theme attributes. The fork Compose screens must look like every other screen,
+ * so they wrap their content in MaterialTheme with these styles.
  */
 @Composable
 fun rememberAppTypography(): Typography {
     val inter = FontFamily(Font(R.font.inter))
-    val titleColor = colorResource(R.color.titleTextColor)
-    val subtitleColor = colorResource(R.color.subtitleTextColor)
+    // The host view carries the activity's themed context, so these follow
+    // light/dark/AMOLED/dynamic accent exactly like the XML screens.
+    val decor = LocalView.current
+    val titleColor = Color(
+        MaterialColors.getColor(decor, com.google.android.material.R.attr.colorOnSurface, 0xFF000000.toInt())
+    )
+    val subtitleColor = Color(
+        MaterialColors.getColor(decor, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xFF000000.toInt())
+    )
 
     fun titleStyle(size: Int, weight: FontWeight, color: Color) = TextStyle(
         fontFamily = inter,

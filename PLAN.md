@@ -929,6 +929,40 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
   `0` while the request was still in flight. It now starts with no value; the page shows
   "Loading…" until the response and "No albums" (with an error log) if it really is empty.
 
+### 2026-12-13 — UX polish epic + Phase 0 color foundation (spec §10, branch `polish/ux-colors`)
+
+- **Epic**: the full UX audit is captured in §10 with six owner-approved decisions
+  (U1–U6). Phase 0 is the prerequisite: nothing downstream can theme safely while text
+  and icon colors are fixed values.
+- **Text**: `typography.xml` now uses `?attr/colorOnSurface` /
+  `?attr/colorOnSurfaceVariant` instead of `@color/titleTextColor` /
+  `@color/subtitleTextColor`; the player time labels (all four layout variants) use
+  `?attr/colorOnSurfaceVariant`; the login menu icon tint uses
+  `?attr/colorOnSurface`. `subtitleTextColor` is deleted.
+- **Icons**: 45 vector drawables in `res/drawable` fill with `?attr/colorOnSurface`.
+  Seven are deliberately left static because the system loads them outside our theme:
+  `ic_download`, `ic_queue`, `ic_error`, `ic_check_circle` (notification small icons)
+  and `ic_favorite`, `ic_favorites_outlined`, `ic_bookmark_sync` (media-session command
+  icons). Their in-app consumers already tint them.
+- **Code colors**: `ThemeHelper.themeColor(context, attr)` resolves a theme attribute so
+  Java call sites (toolbar overflow tints, home dots indicator) stop reading a fixed
+  color; `SearchFragment` loads `ic_history`/`ic_search` through `AppCompatResources`
+  because a null-theme `getDrawable` cannot resolve theme attributes.
+- **Compose**: `rememberAppColorScheme()` moved from `PlayerQueueSheet.kt` to
+  `ui/components/AppColorScheme.kt` and now resolves every role from the live theme
+  attributes. The hard-coded AMOLED `#121212`/`#1E1E1E` overrides are gone: AMOLED is
+  flat black by design until Phase 5 introduces an elevation ladder. The tempore
+  screens and `TemporeTypography` use the same attributes, so Compose and XML share one
+  source of color.
+- **Result**: light/dark/AMOLED/dynamic accent flow from AppTheme into XML text, icons,
+  Java and Compose without per-screen color values.
+- **Verified**: `assembleTempusDebug`, `assembleDegoogledDebug`,
+  `testTempusDebugUnitTest`, `testDegoogledDebugUnitTest`, `lintTempusDebug`,
+  `lintDegoogledDebug` green (lint baseline unchanged).
+- **Follow-ups**: explicit in-app tints for the seven static icons; fold
+  `rememberTemporeColorScheme()` into the shared scheme; visual pass on a device
+  (light/dark/AMOLED/dynamic) before the PR.
+
 ### 2026-12-06 — Listening UX P5 "Library" built (spec §9.5–§9.6)
 
 - **Implemented on `epic/listening-ux`, no device pass yet** (acceptance at the end of the
@@ -1347,3 +1381,72 @@ the Pixel against Navidrome, both flavors:
 4. Home keeps new-music surfacing, mixes and jump-back-in, and loses most of the rest.
 5. Code placement and seam budget per §9.7: fork-owned `tempore/` tree, screens swapped in at
    one-line hooks, budget raised per phase.
+
+## 10. UX polish epic (2026-12-13 · in progress · branch `polish/ux-colors`)
+
+Goal: make the UI feel intentional and modern without changing what the app does.
+North star: *calm, album-art-led, readable in light / dark / AMOLED.*
+
+Non-goals: navigation structure or information architecture changes; new features or
+server/slskd protocol changes; rewriting Java fragments as Compose (only the queue stays
+Compose).
+
+### 10.1 Decisions (owner-approved 2026-12-13)
+
+Numbered U1–U6 to avoid colliding with the binding D-series in §4.
+
+| # | Decision | Rationale |
+| --- | --- | --- |
+| U1 | Album-art accent is on by default, with an Appearance settings toggle | Part of the identity out of the box, but AMOLED/minimal users can opt out |
+| U2 | The compact player's star rating moves to the overflow menu (⋮ → Rate) | The compact player is crowded and the scaled RatingBar shrank touch targets; the full track menu already lives there |
+| U3 | Navigation motion uses Material shared-axis: lateral for peer screens, vertical for hierarchical drill-downs | Directional meaning that matches the app's navigation model |
+| U4 | Player backdrop is a gradient scrim plus an optional blur, gated by a spike | Gradient alone is safe; blur must prove its frame budget on a low-end device and falls back to gradient below API 31 |
+| U5 | Documentation home is a `PLAN.md` section plus dated development-log entries | Matches the established repo standard (§6, §10.3) |
+| U6 | Decisions and results are recorded per PR | Phases are too coarse to capture deviations; per PR keeps them traceable to changes |
+
+### 10.2 Phases and status
+
+| Phase | Scope | Status |
+| --- | --- | --- |
+| 0 | Color foundation: theme-aware text/icon colors, one Compose color source | in progress (PR 1, `polish/ux-colors`) |
+| 1 | Typography and spacing scale; home section-header component | planned |
+| 2 | Motion system: nav transitions, artwork crossfade, queue item animations | planned |
+| 3 | Player screen: touch targets, chip hierarchy, lyrics, seek bar, rating (U2) | planned |
+| 4 | Album-art color theming (U1, U4) | planned |
+| 5 | AMOLED elevation ladder + responsive covers/insets | planned |
+| 6 | Soulseek module theming and list motion | planned |
+| 7 | Accessibility sweep: content descriptions, touch targets, TalkBack | planned |
+
+### 10.3 Documentation contract (part of every PR)
+
+1. A dated §6 log entry: decisions (with ids), what changed by area/file, the result
+   (including deviations), verification evidence, and follow-ups.
+2. The §10.2 status row for the phase updated in the same change.
+3. The affected spec section updated whenever behavior changes (e.g. the seek bar
+   becomes interactive, rating moves to the overflow menu).
+4. `slsk/SEAMS.md` anchor notes when a seam file is touched and `slsk/SPIKE.md` when a
+   live API fact is learned.
+5. Before/after screenshots in the PR description for UI changes (CONTRIBUTING.md).
+
+### 10.4 PR stack
+
+Short stacks only (depth 2–3). Stack A carries the real dependencies:
+1 → 2 → 3. Everything else branches off `main` (PR 6 stacks on PR 5).
+
+1. `chore(ui): theme-aware text and icon colors` (Phase 0)
+2. `refactor(ui): typography and spacing tokens` (Phase 1)
+3. `feat(ui): home section header component` (Phase 1)
+4. `feat(ui): navigation and artwork transitions` (Phase 2)
+5. `feat(player): control hierarchy and touch targets` (Phase 3)
+6. `feat(player): album-art derived accent` (Phase 4)
+7. `feat(ui): amoled elevation + responsive covers` (Phase 5)
+8. `feat(slsk): theme-aware colors and list motion` (Phase 6)
+9. `fix(a11y): content descriptions and touch targets` (Phase 7)
+
+### 10.5 Verification gates
+
+Every PR runs the §3 gate (both flavors' debug builds, unit tests, lint, seam check when
+a seam file is touched) plus a manual matrix: phone portrait, tablet landscape,
+light/dark/AMOLED, dynamic color on and off, gesture navigation. Any new color pair gets
+an AA (4.5:1) contrast check. Later phases add their own evidence (frame timings for
+motion and blur, TalkBack pass for accessibility).

@@ -12,6 +12,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.content.res.AppCompatResources;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
@@ -517,7 +518,7 @@ public class SearchFragment extends Fragment implements ClickCallback {
             TextView titleView = view.findViewById(R.id.search_suggestion_title);
             ImageView tailingImageView = view.findViewById(R.id.search_suggestion_delete_icon);
 
-            leadingImageView.setImageDrawable(getResources().getDrawable(R.drawable.ic_history, null));
+            leadingImageView.setImageDrawable(AppCompatResources.getDrawable(requireContext(), R.drawable.ic_history));
             titleView.setText(suggestion);
 
             view.setOnClickListener(v -> search(suggestion));
@@ -593,7 +594,7 @@ public class SearchFragment extends Fragment implements ClickCallback {
                 TextView titleView = view.findViewById(R.id.search_suggestion_title);
                 ImageView tailingImageView = view.findViewById(R.id.search_suggestion_delete_icon);
 
-                leadingImageView.setImageDrawable(getResources().getDrawable(R.drawable.ic_search, null));
+                leadingImageView.setImageDrawable(AppCompatResources.getDrawable(requireContext(), R.drawable.ic_search));
                 titleView.setText(suggestion);
                 tailingImageView.setVisibility(View.GONE);
 

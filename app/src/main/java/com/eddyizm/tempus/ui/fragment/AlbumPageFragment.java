@@ -31,6 +31,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.eddyizm.tempus.R;
 import com.eddyizm.tempus.databinding.FragmentAlbumPageBinding;
 import com.eddyizm.tempus.glide.CustomGlideRequest;
+import com.eddyizm.tempus.helper.ThemeHelper;
 import com.eddyizm.tempus.interfaces.ClickCallback;
 import com.eddyizm.tempus.model.Download;
 import com.eddyizm.tempus.subsonic.models.AlbumID3;
@@ -305,7 +306,7 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
 
         bind.animToolbar.setNavigationOnClickListener(v -> activity.navController.navigateUp());
 
-        Objects.requireNonNull(bind.animToolbar.getOverflowIcon()).setTint(requireContext().getResources().getColor(R.color.titleTextColor, null));
+        Objects.requireNonNull(bind.animToolbar.getOverflowIcon()).setTint(ThemeHelper.themeColor(requireContext(), com.google.android.material.R.attr.colorOnSurface));
 
         bind.albumOtherInfoButton.setOnClickListener(v -> {
             if (bind.albumDetailView.getVisibility() == View.GONE) {

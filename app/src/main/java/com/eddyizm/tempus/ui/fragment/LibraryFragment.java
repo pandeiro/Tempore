@@ -25,6 +25,7 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.eddyizm.tempus.R;
 import com.eddyizm.tempus.databinding.FragmentLibraryBinding;
+import com.eddyizm.tempus.helper.ThemeHelper;
 import com.eddyizm.tempus.helper.recyclerview.CustomLinearSnapHelper;
 import com.eddyizm.tempus.interfaces.ClickCallback;
 import com.eddyizm.tempus.navigation.NavigationController;
@@ -171,7 +172,7 @@ public class LibraryFragment extends Fragment implements ClickCallback {
         activity.setSupportActionBar(materialToolbar);
         navigationController.setHamburgerMenuForLandscape(activity, materialToolbar);
 
-        Objects.requireNonNull(materialToolbar.getOverflowIcon()).setTint(requireContext().getResources().getColor(R.color.titleTextColor, null));
+        Objects.requireNonNull(materialToolbar.getOverflowIcon()).setTint(ThemeHelper.themeColor(requireContext(), com.google.android.material.R.attr.colorOnSurface));
     }
 
     private void initMusicFolderView() {
