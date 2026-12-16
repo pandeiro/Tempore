@@ -929,6 +929,28 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
   `0` while the request was still in flight. It now starts with no value; the page shows
   "Loading…" until the response and "No albums" (with an error log) if it really is empty.
 
+### 2026-12-13 — UX polish PR 2: typography and spacing tokens (spec §10, branch `polish/ux-typography`)
+
+- **Typography**: `typography.xml` is rewritten around documented M3 roles
+  (headline = page titles, title = section/row titles, body = long-form, label =
+  compact UI). High-traffic roles keep their established appearance so screens don't
+  shift: `TitleLarge` 22/700, `TitleMedium` 14/400 (secondary line),
+  `LabelMedium` 14/500, `LabelSmall` 12/400. The incoherent roles are fixed:
+  `BodyLarge` 24/700 → 16/400 (lyrics), `BodyMedium` 14/500 → 14/400, `LabelLarge`
+  18/700 → 16/500, `LabelExtraLarge` 22/700 → 20/700, `HeadlineSmall` 22/700 →
+  20/600, `LabelExtraSmall` 10/300 → 10/400. `TemporeTypography` mirrors the values.
+- **Spacing**: `dimens.xml` gains a 4dp scale (`space_4/8/12/16/24`), consumed in the
+  player layouts via an exact-value substitution (no visual change). The radius scale
+  lands with the phases that rework shapes (3/5).
+- **Cleanup**: the duplicated `setTextIfChanged(...)` call in
+  `PlayerControllerFragment` is removed.
+- **Deferred**: migrating every call site to true M3 sizes needs per-screen visual QA,
+  so it stays per-screen: player in Phase 3, home in PR 3. The player's inline
+  `textSize` overrides move with Phase 3.
+- **Verified**: `assembleTempusDebug`, `assembleDegoogledDebug`,
+  `testTempusDebugUnitTest`, `testDegoogledDebugUnitTest`, `lintTempusDebug`,
+  `lintDegoogledDebug` green.
+
 ### 2026-12-13 — UX polish epic + Phase 0 color foundation (spec §10, branch `polish/ux-colors`)
 
 - **Epic**: the full UX audit is captured in §10 with six owner-approved decisions
@@ -1409,7 +1431,7 @@ Numbered U1–U6 to avoid colliding with the binding D-series in §4.
 | Phase | Scope | Status |
 | --- | --- | --- |
 | 0 | Color foundation: theme-aware text/icon colors, one Compose color source | in progress (PR 1, `polish/ux-colors`) |
-| 1 | Typography and spacing scale; home section-header component | planned |
+| 1 | Typography and spacing scale; home section-header component | in progress (PR 2, `polish/ux-typography`) |
 | 2 | Motion system: nav transitions, artwork crossfade, queue item animations | planned |
 | 3 | Player screen: touch targets, chip hierarchy, lyrics, seek bar, rating (U2) | planned |
 | 4 | Album-art color theming (U1, U4) | planned |

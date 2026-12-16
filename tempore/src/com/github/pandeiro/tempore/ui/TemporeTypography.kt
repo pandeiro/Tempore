@@ -14,9 +14,10 @@ import com.google.android.material.color.MaterialColors
 
 /**
  * The app's XML typography (typography.xml) as Compose styles: Inter family, the
- * fixed sizes/weights, and the title/subtitle text colors resolved from the live
+ * role sizes/weights, and the title/subtitle text colors resolved from the live
  * theme attributes. The fork Compose screens must look like every other screen,
- * so they wrap their content in MaterialTheme with these styles.
+ * so they wrap their content in MaterialTheme with these styles. Keep the values
+ * in sync with typography.xml.
  */
 @Composable
 fun rememberAppTypography(): Typography {
@@ -41,19 +42,20 @@ fun rememberAppTypography(): Typography {
     return Typography(
         displayLarge = titleStyle(26, FontWeight.Bold, titleColor),
         displayMedium = titleStyle(24, FontWeight.Bold, titleColor),
-        displaySmall = titleStyle(22, FontWeight.Bold, titleColor),
+        displaySmall = titleStyle(20, FontWeight.SemiBold, titleColor),
         headlineLarge = titleStyle(26, FontWeight.Bold, titleColor),
         headlineMedium = titleStyle(24, FontWeight.Bold, titleColor),
-        headlineSmall = titleStyle(22, FontWeight.Bold, titleColor),
+        headlineSmall = titleStyle(20, FontWeight.SemiBold, titleColor),
         // TitleLarge/TitleMedium/TitleSmall (typography.xml)
         titleLarge = titleStyle(22, FontWeight.Bold, titleColor),
         titleMedium = titleStyle(14, FontWeight.Normal, subtitleColor),
         titleSmall = titleStyle(12, FontWeight.Normal, subtitleColor),
-        // LabelExtraLarge/LabelLarge/LabelMedium/LabelSmall/LabelExtraSmall
-        bodyLarge = titleStyle(22, FontWeight.Bold, titleColor),
-        bodyMedium = titleStyle(14, FontWeight.Medium, titleColor),
+        // BodyLarge/BodyMedium/BodySmall
+        bodyLarge = titleStyle(16, FontWeight.Normal, titleColor),
+        bodyMedium = titleStyle(14, FontWeight.Normal, titleColor),
         bodySmall = titleStyle(12, FontWeight.Normal, subtitleColor),
-        labelLarge = titleStyle(18, FontWeight.Bold, titleColor),
+        // LabelLarge/LabelMedium/LabelSmall
+        labelLarge = titleStyle(16, FontWeight.Medium, titleColor),
         labelMedium = titleStyle(14, FontWeight.Medium, titleColor),
         labelSmall = titleStyle(12, FontWeight.Normal, subtitleColor),
     )
