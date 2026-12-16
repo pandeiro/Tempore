@@ -929,6 +929,29 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
   `0` while the request was still in flight. It now starts with no value; the page shows
   "Loading…" until the response and "No albums" (with an error log) if it really is empty.
 
+### 2026-12-13 — UX polish PR 3: home section-header component (spec §10, branch `feat/ux-home-header`)
+
+- **Decision (deviation from the PR 3 sketch)**: the plan named a reusable
+  `view_section_header.xml` plus gutter normalization in `fragment_home_tab_music.xml`.
+  That screen is dormant in every flavor: `HomeFragment` swaps the music tab for the
+  fork-owned `HomeTabTemporeFragment` (SEAMS P3-1), so the XML home is compiled but never
+  shown and an XML header component would be dead code. The component is therefore built
+  on the live path, as a shared Compose `SectionHeader`.
+- **New**: `tempore/src/.../ui/components/SectionHeader.kt` owns the header gutter and
+  rhythm: 16dp leading, 24dp top, 4dp bottom, and an 8dp trailing row inset so the action's
+  text ends on the same 16dp gutter as the content (its 8dp padding keeps the touch area).
+  It supports a title, an optional subtitle and an optional action.
+- **Home**: `TemporeHomeScreen` drops its private header and uses the shared one. The
+  title column takes the row weight (the spacer is gone), the subtitle is
+  `onSurfaceVariant` instead of inheriting the title color, and the header sits 4dp
+  tighter at the top (28 → 24) with a 4dp bottom gap.
+- **Result**: no behavior change; all carousels already share the 16dp gutter, so the
+  header was the remaining mismatch. The `tempore/src` tree is fork-owned, so
+  `slsk/SEAMS.md` needs no anchor note.
+- **Verified**: `assembleTempusDebug`, `assembleDegoogledDebug`,
+  `testTempusDebugUnitTest`, `testDegoogledDebugUnitTest`, `lintTempusDebug`,
+  `lintDegoogledDebug` green; emulator before/after screenshots on the PR.
+
 ### 2026-12-13 — UX polish PR 2: typography and spacing tokens (spec §10, branch `polish/ux-typography`)
 
 - **Typography**: `typography.xml` is rewritten around documented M3 roles
@@ -1431,7 +1454,7 @@ Numbered U1–U6 to avoid colliding with the binding D-series in §4.
 | Phase | Scope | Status |
 | --- | --- | --- |
 | 0 | Color foundation: theme-aware text/icon colors, one Compose color source | in progress (PR 1, `polish/ux-colors`) |
-| 1 | Typography and spacing scale; home section-header component | in progress (PR 2, `polish/ux-typography`) |
+| 1 | Typography and spacing scale; home section-header component | in progress (PR 2 `polish/ux-typography`; PR 3 `feat/ux-home-header`) |
 | 2 | Motion system: nav transitions, artwork crossfade, queue item animations | planned |
 | 3 | Player screen: touch targets, chip hierarchy, lyrics, seek bar, rating (U2) | planned |
 | 4 | Album-art color theming (U1, U4) | planned |
