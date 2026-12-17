@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shared-axis Y (vertical): outgoing screen leaves upward. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:interpolator="@interpolator/m3_sys_motion_easing_emphasized_accelerate">
+
+    <objectAnimator
+        android:duration="90"
+        android:propertyName="alpha"
+        android:valueFrom="1.0"
+        android:valueTo="0.0" />
+
+    <objectAnimator
+        android:duration="300"
+        android:propertyName="translationY"
+        android:valueFrom="0dp"
+        android:valueTo="-30dp" />
+</set>

@@ -929,6 +929,35 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
   `0` while the request was still in flight. It now starts with no value; the page shows
   "Loading…" until the response and "No albums" (with an error log) if it really is empty.
 
+### 2026-12-16 — UX polish PR 4: motion system (spec §10, branch `feat/ux-motion`)
+
+- **Decision U3 applied**: shared axis. Lateral (X) for peer destinations, vertical (Y)
+  for drill-downs, and the reverse on pop.
+- **Animators**: eight view animators in `res/animator` (`ux_axis_{x,y}_{in,out,back_in,back_out}`)
+  built from the Material emphasized easing interpolators: 30dp offset, 300ms translation,
+  210ms fade-in, 90ms fade-out.
+- **Menu-driven navigation** (bottom bar, drawer) goes through `NavigationUI`, which reads
+  its own `nav_default_*` animator resources. Those four are overridden in `res/animator`
+  with the lateral set, so tabs and drawer peers slide sideways instead of the library's
+  default fade. Drill-downs set explicit animations on their actions and win over the
+  defaults.
+- **`nav_graph.xml`**: all 55 actions get explicit enter/exit/pop animations; the 5 whose
+  destination is a bottom-bar destination use X, the other 50 use Y.
+- **Artwork crossfade**: `NowPlayingArtworkPager` wraps its cover (and radio artwork) in a
+  300ms Compose `Crossfade` keyed by the art id/URI, so art replaced in place fades;
+  page swipes keep the pager's own slide.
+- **Queue**: no animation added. `sh.calvin.reorderable`'s `ReorderableItem` already applies
+  `LazyItemScope.animateItem` to every row, so adding another would double-animate.
+- **Result**: no behavior change; only transitions. Motion can't be shown in a still, so the
+  PR carries a short screen recording converted to GIF.
+- **Observed (unrelated)**: in the emulator, bottom-bar taps are not reachable while some
+  fragments (Search) are showing - their scroll content extends past the window and covers
+  the bar. Not touched by this PR; noted as a follow-up.
+- **Verified**: `assembleTempusDebug`, `assembleDegoogledDebug`,
+  `testTempusDebugUnitTest`, `testDegoogledDebugUnitTest`, `lintTempusDebug`,
+  `lintDegoogledDebug` green; emulator smoke test (launch, toolbar navigation, back, no
+  crashes in logcat).
+
 ### 2026-12-13 — UX polish PR 3: home section-header component (spec §10, branch `feat/ux-home-header`)
 
 - **Decision (deviation from the PR 3 sketch)**: the plan named a reusable
@@ -1455,7 +1484,7 @@ Numbered U1–U6 to avoid colliding with the binding D-series in §4.
 | --- | --- | --- |
 | 0 | Color foundation: theme-aware text/icon colors, one Compose color source | in progress (PR 1, `polish/ux-colors`) |
 | 1 | Typography and spacing scale; home section-header component | in progress (PR 2 `polish/ux-typography`; PR 3 `feat/ux-home-header`) |
-| 2 | Motion system: nav transitions, artwork crossfade, queue item animations | planned |
+| 2 | Motion system: nav transitions, artwork crossfade, queue item animations | in progress (PR 4, `feat/ux-motion`) |
 | 3 | Player screen: touch targets, chip hierarchy, lyrics, seek bar, rating (U2) | planned |
 | 4 | Album-art color theming (U1, U4) | planned |
 | 5 | AMOLED elevation ladder + responsive covers/insets | planned |
