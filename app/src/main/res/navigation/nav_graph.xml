@@ -13,12 +13,20 @@
             android:id="@+id/action_landingFragment_to_loginFragment"
             app:destination="@id/loginFragment"
             app:popUpTo="@id/landingFragment"
-            app:popUpToInclusive="true" />
+            app:popUpToInclusive="true"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
         <action
             android:id="@+id/action_landingFragment_to_homeFragment"
             app:destination="@id/homeFragment"
             app:popUpTo="@id/landingFragment"
-            app:popUpToInclusive="true" />
+            app:popUpToInclusive="true"
+            app:enterAnim="@animator/ux_axis_x_in"
+            app:exitAnim="@animator/ux_axis_x_out"
+            app:popEnterAnim="@animator/ux_axis_x_back_in"
+            app:popExitAnim="@animator/ux_axis_x_back_out" />
     </fragment>
     <fragment
         android:id="@+id/loginFragment"
@@ -29,7 +37,11 @@
             android:id="@+id/action_loginFragment_to_homeFragment"
             app:destination="@id/homeFragment"
             app:popUpTo="@id/loginFragment"
-            app:popUpToInclusive="true" />
+            app:popUpToInclusive="true"
+            app:enterAnim="@animator/ux_axis_x_in"
+            app:exitAnim="@animator/ux_axis_x_out"
+            app:popEnterAnim="@animator/ux_axis_x_back_in"
+            app:popExitAnim="@animator/ux_axis_x_back_out" />
     </fragment>
     <fragment
         android:id="@+id/homeFragment"
@@ -40,37 +52,81 @@
             android:id="@+id/action_homeFragment_to_loginFragment"
             app:destination="@id/loginFragment"
             app:popUpTo="@id/homeFragment"
-            app:popUpToInclusive="true" />
+            app:popUpToInclusive="true"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
         <action
             android:id="@+id/action_homeFragment_to_songListPageFragment"
-            app:destination="@id/songListPageFragment" />
+            app:destination="@id/songListPageFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
         <action
             android:id="@+id/action_homeFragment_to_albumListPageFragment"
-            app:destination="@id/albumListPageFragment" />
+            app:destination="@id/albumListPageFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
         <action
             android:id="@+id/action_homeFragment_to_settingsFragment"
-            app:destination="@id/settingsFragment" />
+            app:destination="@id/settingsFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
         <action
             android:id="@+id/action_homeFragment_to_albumPageFragment"
-            app:destination="@id/albumPageFragment" />
+            app:destination="@id/albumPageFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
         <action
             android:id="@+id/action_homeFragment_to_artistPageFragment"
-            app:destination="@id/artistPageFragment" />
+            app:destination="@id/artistPageFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
         <action
             android:id="@+id/action_homeFragment_to_artistListPageFragment"
-            app:destination="@id/artistListPageFragment" />
+            app:destination="@id/artistListPageFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
         <action
             android:id="@+id/action_homeFragment_to_searchFragment"
-            app:destination="@id/searchFragment" />
+            app:destination="@id/searchFragment"
+            app:enterAnim="@animator/ux_axis_x_in"
+            app:exitAnim="@animator/ux_axis_x_out"
+            app:popEnterAnim="@animator/ux_axis_x_back_in"
+            app:popExitAnim="@animator/ux_axis_x_back_out" />
         <action
             android:id="@+id/action_homeFragment_to_playlistPageFragment"
-            app:destination="@id/playlistPageFragment" />
+            app:destination="@id/playlistPageFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
         <action
             android:id="@+id/action_homeFragment_to_playlistCatalogueFragment"
-            app:destination="@id/playlistCatalogueFragment" />
+            app:destination="@id/playlistCatalogueFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
         <action
             android:id="@+id/action_homeFragment_to_podcastChannelCatalogueFragment"
-            app:destination="@id/podcastChannelCatalogueFragment" />
+            app:destination="@id/podcastChannelCatalogueFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
     </fragment>
     <fragment
         android:id="@+id/libraryFragment"
@@ -79,40 +135,88 @@
         tools:layout="@layout/fragment_library">
         <action
             android:id="@+id/action_libraryFragment_to_artistCatalogueFragment"
-            app:destination="@id/artistCatalogueFragment" />
+            app:destination="@id/artistCatalogueFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
         <action
             android:id="@+id/action_libraryFragment_to_albumCatalogueFragment"
-            app:destination="@id/albumCatalogueFragment" />
+            app:destination="@id/albumCatalogueFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
         <action
             android:id="@+id/action_libraryFragment_to_genreCatalogueFragment"
-            app:destination="@id/genreCatalogueFragment" />
+            app:destination="@id/genreCatalogueFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
         <action
             android:id="@+id/action_libraryFragment_to_playlistCatalogueFragment"
-            app:destination="@id/playlistCatalogueFragment" />
+            app:destination="@id/playlistCatalogueFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
         <action
             android:id="@+id/action_libraryFragment_to_artistPageFragment"
-            app:destination="@id/artistPageFragment" />
+            app:destination="@id/artistPageFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
         <action
             android:id="@+id/action_libraryFragment_to_albumPageFragment"
-            app:destination="@id/albumPageFragment" />
+            app:destination="@id/albumPageFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
         <action
             android:id="@+id/action_libraryFragment_to_songListPageFragment"
-            app:destination="@id/songListPageFragment" />
+            app:destination="@id/songListPageFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
         <action
             android:id="@+id/action_libraryFragment_to_playlistPageFragment"
-            app:destination="@id/playlistPageFragment" />
+            app:destination="@id/playlistPageFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
         <action
             android:id="@+id/action_libraryFragment_to_settingsFragment"
-            app:destination="@id/settingsFragment" />
+            app:destination="@id/settingsFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
         <action
             android:id="@+id/action_libraryFragment_to_searchFragment"
-            app:destination="@id/searchFragment" />
+            app:destination="@id/searchFragment"
+            app:enterAnim="@animator/ux_axis_x_in"
+            app:exitAnim="@animator/ux_axis_x_out"
+            app:popEnterAnim="@animator/ux_axis_x_back_in"
+            app:popExitAnim="@animator/ux_axis_x_back_out" />
         <action
             android:id="@+id/action_libraryFragment_to_albumListPageFragment"
-            app:destination="@id/albumListPageFragment" />
+            app:destination="@id/albumListPageFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
         <action
             android:id="@+id/action_libraryFragment_to_indexFragment"
-            app:destination="@id/indexFragment" />
+            app:destination="@id/indexFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
     </fragment>
     <fragment
         android:id="@+id/downloadFragment"
@@ -121,28 +225,60 @@
         tools:layout="@layout/fragment_download">
         <action
             android:id="@+id/action_downloadFragment_to_songListPageFragment"
-            app:destination="@id/songListPageFragment" />
+            app:destination="@id/songListPageFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
         <action
             android:id="@+id/action_downloadFragment_to_albumPageFragment"
-            app:destination="@id/albumPageFragment" />
+            app:destination="@id/albumPageFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
         <action
             android:id="@+id/action_downloadFragment_to_albumListPageFragment"
-            app:destination="@id/albumListPageFragment" />
+            app:destination="@id/albumListPageFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
         <action
             android:id="@+id/action_downloadFragment_to_artistListPageFragment"
-            app:destination="@id/artistListPageFragment" />
+            app:destination="@id/artistListPageFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
         <action
             android:id="@+id/action_downloadFragment_to_settingsFragment"
-            app:destination="@id/settingsFragment" />
+            app:destination="@id/settingsFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
         <action
             android:id="@+id/action_downloadFragment_to_searchFragment"
-            app:destination="@id/searchFragment" />
+            app:destination="@id/searchFragment"
+            app:enterAnim="@animator/ux_axis_x_in"
+            app:exitAnim="@animator/ux_axis_x_out"
+            app:popEnterAnim="@animator/ux_axis_x_back_in"
+            app:popExitAnim="@animator/ux_axis_x_back_out" />
         <action
             android:id="@+id/action_downloadFragment_to_playlistPageFragment"
-            app:destination="@id/playlistPageFragment" />
+            app:destination="@id/playlistPageFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
         <action
             android:id="@+id/action_downloadFragment_to_playlistCatalogueFragment"
-            app:destination="@id/playlistCatalogueFragment" />
+            app:destination="@id/playlistCatalogueFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
     </fragment>
     <fragment
         android:id="@+id/settingsFragment"
@@ -153,10 +289,18 @@
             android:id="@+id/action_settingsFragment_to_loginFragment"
             app:destination="@id/loginFragment"
             app:popUpTo="@id/homeFragment"
-            app:popUpToInclusive="true" />
+            app:popUpToInclusive="true"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
         <action
             android:id="@+id/action_settingsFragment_to_equalizerFragment"
-            app:destination="@id/equalizerFragment" />
+            app:destination="@id/equalizerFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
     </fragment>
     <fragment
         android:id="@+id/searchFragment"
@@ -165,13 +309,25 @@
         tools:layout="@layout/fragment_search">
         <action
             android:id="@+id/action_searchFragment_to_artistPageFragment"
-            app:destination="@id/artistPageFragment" />
+            app:destination="@id/artistPageFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
         <action
             android:id="@+id/action_searchFragment_to_albumPageFragment"
-            app:destination="@id/albumPageFragment" />
+            app:destination="@id/albumPageFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
         <action
             android:id="@+id/action_searchFragment_to_songListPageFragment"
-            app:destination="@id/songListPageFragment" />
+            app:destination="@id/songListPageFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
     </fragment>
     <fragment
         android:id="@+id/filterFragment"
@@ -180,7 +336,11 @@
         tools:layout="@layout/fragment_filter">
         <action
             android:id="@+id/action_filterFragment_to_songListPageFragment"
-            app:destination="@id/songListPageFragment" />
+            app:destination="@id/songListPageFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
     </fragment>
     <fragment
         android:id="@+id/artistCatalogueFragment"
@@ -189,7 +349,11 @@
         tools:layout="@layout/fragment_artist_catalogue">
         <action
             android:id="@+id/action_artistCatalogueFragment_to_artistPageFragment"
-            app:destination="@id/artistPageFragment" />
+            app:destination="@id/artistPageFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
     </fragment>
     <fragment
         android:id="@+id/albumCatalogueFragment"
@@ -198,7 +362,11 @@
         tools:layout="@layout/fragment_album_catalogue">
         <action
             android:id="@+id/action_albumCatalogueFragment_to_albumPageFragment"
-            app:destination="@id/albumPageFragment" />
+            app:destination="@id/albumPageFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
     </fragment>
     <fragment
         android:id="@+id/genreCatalogueFragment"
@@ -207,10 +375,18 @@
         tools:layout="@layout/fragment_genre_catalogue">
         <action
             android:id="@+id/action_genreCatalogueFragment_to_songListPageFragment"
-            app:destination="@id/songListPageFragment" />
+            app:destination="@id/songListPageFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
         <action
             android:id="@+id/action_genreCatalogueFragment_to_filterFragment"
-            app:destination="@id/filterFragment" />
+            app:destination="@id/filterFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
     </fragment>
     <fragment
         android:id="@+id/playlistCatalogueFragment"
@@ -219,7 +395,11 @@
         tools:layout="@layout/fragment_playlist_catalogue">
         <action
             android:id="@+id/action_playlistCatalogueFragment_to_playlistPageFragment"
-            app:destination="@id/playlistPageFragment" />
+            app:destination="@id/playlistPageFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
         <argument
             android:name="playlist_all"
             app:argType="string"
@@ -233,10 +413,18 @@
         tools:layout="@layout/fragment_artist_page">
         <action
             android:id="@+id/action_artistPageFragment_to_albumPageFragment"
-            app:destination="@id/albumPageFragment" />
+            app:destination="@id/albumPageFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
         <action
             android:id="@+id/action_artistPageFragment_to_songListPageFragment"
-            app:destination="@id/songListPageFragment" />
+            app:destination="@id/songListPageFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
     </fragment>
     <fragment
         android:id="@+id/albumPageFragment"
@@ -245,7 +433,11 @@
         tools:layout="@layout/fragment_album_page">
         <action
             android:id="@+id/action_albumPageFragment_to_artistPageFragment"
-            app:destination="@id/artistPageFragment" />
+            app:destination="@id/artistPageFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
     </fragment>
     <fragment
         android:id="@+id/songListPageFragment"
@@ -259,7 +451,11 @@
         tools:layout="@layout/fragment_album_list_page">
         <action
             android:id="@+id/action_albumListPageFragment_to_albumPageFragment"
-            app:destination="@id/albumPageFragment" />
+            app:destination="@id/albumPageFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
     </fragment>
     <fragment
         android:id="@+id/artistListPageFragment"
@@ -268,10 +464,18 @@
         tools:layout="@layout/fragment_artist_list_page">
         <action
             android:id="@+id/action_artistListPageFragment_to_artistPageFragment"
-            app:destination="@id/artistPageFragment" />
+            app:destination="@id/artistPageFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
         <action
             android:id="@+id/action_artistListPageFragment_to_albumListPageFragment"
-            app:destination="@id/albumListPageFragment" />
+            app:destination="@id/albumListPageFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
     </fragment>
     <fragment
         android:id="@+id/playlistPageFragment"
@@ -290,7 +494,11 @@
         tools:layout="@layout/fragment_podcast_channel_catalogue">
         <action
             android:id="@+id/action_podcastChannelCatalogueFragment_to_podcastChannelPageFragment"
-            app:destination="@id/podcastChannelPageFragment" />
+            app:destination="@id/podcastChannelPageFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
     </fragment>
     <fragment
         android:id="@+id/podcastChannelPageFragment"
@@ -304,7 +512,11 @@
         tools:layout="@layout/fragment_directory">
         <action
             android:id="@+id/action_directoryFragment_to_directoryFragment"
-            app:destination="@id/directoryFragment" />
+            app:destination="@id/directoryFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
     </fragment>
     <fragment
         android:id="@+id/indexFragment"
@@ -313,7 +525,11 @@
         tools:layout="@layout/fragment_index">
         <action
             android:id="@+id/action_indexFragment_to_directoryFragment"
-            app:destination="@id/directoryFragment" />
+            app:destination="@id/directoryFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
     </fragment>
     <fragment
         android:id="@+id/playerControllerFragment"
@@ -322,7 +538,11 @@
         tools:layout="@layout/inner_fragment_player_controller">
         <action
             android:id="@+id/action_playerControllerFragment_to_equalizerFragment"
-            app:destination="@id/equalizerFragment"/>
+            app:destination="@id/equalizerFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
     </fragment>
     <fragment
         android:id="@+id/equalizerFragment"

@@ -1,6 +1,7 @@
 package com.eddyizm.tempus.ui.components
 
 import android.net.Uri
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -159,49 +160,57 @@ private fun SongArtwork(
     coverArtId: String?,
     title: String?
 ) {
-    if (coverArtId.isNullOrEmpty()) {
-        Image(
-            painter = painterResource(id = R.drawable.ic_placeholder_song),
+    // Crossfade in place when the art changes (track replaced in the queue or
+    // the same page rebound); page swipes are already animated by the pager.
+    Crossfade(
+        targetState = coverArtId,
+        animationSpec = tween(durationMillis = 300),
+        label = "song_artwork"
+    ) { artworkId ->
+        if (artworkId.isNullOrEmpty()) {
+            Image(
+                painter = painterResource(id = R.drawable.ic_placeholder_song),
+                contentDescription = title,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+            return@Crossfade
+        }
+
+        val dataSaving = rememberDataSavingMode()
+
+        GlideImage(
+            model = CustomGlideRequest.createUrl(artworkId, Preferences.getImageSize()),
             contentDescription = title,
             modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop
-        )
-        return
-    }
-
-    val dataSaving = rememberDataSavingMode()
-
-    GlideImage(
-        model = CustomGlideRequest.createUrl(coverArtId, Preferences.getImageSize()),
-        contentDescription = title,
-        modifier = Modifier.fillMaxSize(),
-        contentScale = ContentScale.Crop,
-        requestBuilderTransform = { request ->
-            var transformed = request
-                .signature(ObjectKey(coverArtId))
-                .diskCacheStrategy(CustomGlideRequest.DEFAULT_DISK_CACHE_STRATEGY)
-            if (dataSaving) {
-                transformed = transformed.onlyRetrieveFromCache(true)
+            contentScale = ContentScale.Crop,
+            requestBuilderTransform = { request ->
+                var transformed = request
+                    .signature(ObjectKey(artworkId))
+                    .diskCacheStrategy(CustomGlideRequest.DEFAULT_DISK_CACHE_STRATEGY)
+                if (dataSaving) {
+                    transformed = transformed.onlyRetrieveFromCache(true)
+                }
+                transformed
+            },
+            loading = placeholder {
+                Image(
+                    painter = painterResource(id = R.drawable.ic_placeholder_song),
+                    contentDescription = title,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            },
+            failure = placeholder {
+                Image(
+                    painter = painterResource(id = R.drawable.ic_placeholder_song),
+                    contentDescription = title,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
             }
-            transformed
-        },
-        loading = placeholder {
-            Image(
-                painter = painterResource(id = R.drawable.ic_placeholder_song),
-                contentDescription = title,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
-            )
-        },
-        failure = placeholder {
-            Image(
-                painter = painterResource(id = R.drawable.ic_placeholder_song),
-                contentDescription = title,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
-            )
-        }
-    )
+        )
+    }
 }
 
 @OptIn(ExperimentalGlideComposeApi::class)
@@ -210,43 +219,49 @@ private fun RadioArtwork(
     artworkUri: Uri?,
     coverArtId: String?
 ) {
-    if (artworkUri == null) {
-        Image(
-            painter = painterResource(id = R.drawable.ic_placeholder_radio),
+    Crossfade(
+        targetState = artworkUri,
+        animationSpec = tween(durationMillis = 300),
+        label = "radio_artwork"
+    ) { uri ->
+        if (uri == null) {
+            Image(
+                painter = painterResource(id = R.drawable.ic_placeholder_radio),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+            return@Crossfade
+        }
+
+        GlideImage(
+            model = uri,
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop
+            contentScale = ContentScale.Crop,
+            requestBuilderTransform = { request ->
+                var transformed = request
+                    .signature(ObjectKey(coverArtId ?: uri.toString()))
+                    .diskCacheStrategy(CustomGlideRequest.DEFAULT_DISK_CACHE_STRATEGY)
+                transformed = RadioCoverArtDownloader.applyLocalFileSignature(transformed, uri)
+                transformed
+            },
+            loading = placeholder {
+                Image(
+                    painter = painterResource(id = R.drawable.ic_placeholder_radio),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            },
+            failure = placeholder {
+                Image(
+                    painter = painterResource(id = R.drawable.ic_placeholder_radio),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            }
         )
-        return
     }
-
-    GlideImage(
-        model = artworkUri,
-        contentDescription = null,
-        modifier = Modifier.fillMaxSize(),
-        contentScale = ContentScale.Crop,
-        requestBuilderTransform = { request ->
-            var transformed = request
-                .signature(ObjectKey(coverArtId ?: artworkUri.toString()))
-                .diskCacheStrategy(CustomGlideRequest.DEFAULT_DISK_CACHE_STRATEGY)
-            transformed = RadioCoverArtDownloader.applyLocalFileSignature(transformed, artworkUri)
-            transformed
-        },
-        loading = placeholder {
-            Image(
-                painter = painterResource(id = R.drawable.ic_placeholder_radio),
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
-            )
-        },
-        failure = placeholder {
-            Image(
-                painter = painterResource(id = R.drawable.ic_placeholder_radio),
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
-            )
-        }
-    )
 }
