@@ -117,4 +117,20 @@
         <item name="android:textColor">?attr/colorPrimary</item>
         <item name="materialThemeOverlay">@style/ThemeOverlay.App.Snackbar.Button</item>
     </style>
+
+    <!-- Player chips. Informational pills keep their own container tone (format,
+         rate, quality - spec §9.1, owner note 2026-12-08); actionable ones are
+         text-first and outlined so the two groups read apart at a glance. -->
+    <style name="Widget.Tempore.PlayerChip" parent="Widget.Material3.Chip.Assist.Elevated">
+        <item name="android:textSize">@dimen/_12sdp</item>
+    </style>
+
+    <style name="Widget.Tempore.PlayerChip.Action" parent="Widget.Material3.Chip.Assist">
+        <item name="android:textSize">@dimen/_12sdp</item>
+        <item name="android:textColor">?attr/colorPrimary</item>
+        <item name="chipBackgroundColor">@android:color/transparent</item>
+        <item name="chipIconTint">?attr/colorPrimary</item>
+        <item name="chipStrokeWidth">1dp</item>
+        <item name="chipStrokeColor">?attr/colorOutlineVariant</item>
+    </style>
 </resources>

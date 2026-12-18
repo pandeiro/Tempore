@@ -15,7 +15,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
-import android.widget.RatingBar;
 import android.widget.TextView;
 import android.widget.ToggleButton;
 import android.widget.Toast;
@@ -59,7 +58,6 @@ import com.eddyizm.tempus.upnp.UpnpPlayer;
 import com.eddyizm.tempus.util.MusicUtil;
 import com.eddyizm.tempus.util.Preferences;
 import com.eddyizm.tempus.viewmodel.PlayerBottomSheetViewModel;
-import com.eddyizm.tempus.viewmodel.RatingViewModel;
 import com.eddyizm.tempus.util.FavoriteRegistry;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
@@ -84,8 +82,6 @@ public class PlayerControllerFragment extends Fragment {
     private ViewPager2 playerMediaCoverViewPager;
     private ToggleButton buttonFavorite;
     private ImageButton playerOverflowButton;
-    private RatingViewModel ratingViewModel;
-    private RatingBar songRatingBar;
     private TextView playerMediaTitleLabel;
     private TextView playerArtistNameLabel;
     private TextView playerArtistAlbumSeparatorLabel;
@@ -100,7 +96,6 @@ public class PlayerControllerFragment extends Fragment {
     private ImageButton playerOpenLyricsButton;
     private ImageButton playerOpenRadioButton;
     private ImageButton playerTrackInfo;
-    private LinearLayout ratingContainer;
     private Chip sleepTimerChip;
     private ChipGroup assetLinkChipGroup;
     private Chip playerSongLinkChip;
@@ -137,7 +132,6 @@ public class PlayerControllerFragment extends Fragment {
         View view = bind.getRoot();
 
         playerBottomSheetViewModel = new ViewModelProvider(requireActivity()).get(PlayerBottomSheetViewModel.class);
-        ratingViewModel = new ViewModelProvider(requireActivity()).get(RatingViewModel.class);
 
         init();
         remotePlayer = new com.eddyizm.tempus.lan.LanPlayerAdapter();
@@ -241,8 +235,6 @@ public class PlayerControllerFragment extends Fragment {
         playerOpenLyricsButton = bind.getRoot().findViewById(R.id.player_open_lyrics_button);
         playerOpenRadioButton = bind.getRoot().findViewById(R.id.player_open_radio_button);
         playerTrackInfo = bind.getRoot().findViewById(R.id.player_info_track);
-        songRatingBar = bind.getRoot().findViewById(R.id.song_rating_bar);
-        ratingContainer = bind.getRoot().findViewById(R.id.rating_container);
         assetLinkChipGroup = bind.getRoot().findViewById(R.id.asset_link_chip_group);
         playerSongLinkChip = bind.getRoot().findViewById(R.id.asset_link_song_chip);
         playerAlbumLinkChip = bind.getRoot().findViewById(R.id.asset_link_album_chip);
@@ -250,7 +242,6 @@ public class PlayerControllerFragment extends Fragment {
         sleepTimerChip = bind.getRoot().findViewById(R.id.player_sleep_timer_chip);
         viewRemoteToggle = bind.getRoot().findViewById(R.id.player_remote_toggle);
         viewRemoteToggle.setOnClickListener(v -> com.eddyizm.tempus.lan.LanDevicePicker.toggle(requireActivity()));
-        checkAndSetRatingContainerVisibility();
     }
 
     private void initTrackMenuButton() {
@@ -957,7 +948,6 @@ public class PlayerControllerFragment extends Fragment {
                 if (com.eddyizm.tempus.lan.LanRemoteSession.isActive()
                         && !Objects.equals(media.getId(), com.eddyizm.tempus.lan.LanRemoteSession.current().getMediaId())) return;
                 buttonFavorite.setEnabled(true);
-                ratingViewModel.setSong(media);
                 buttonFavorite.setChecked(FavoriteRegistry.resolve(FavoriteRegistry.Kind.SONG, media.getId(), media.getStarred() != null));
                 buttonFavorite.setOnClickListener(v -> playerBottomSheetViewModel.setFavorite(requireContext(), media));
                 buttonFavorite.setOnLongClickListener(v -> {
@@ -969,25 +959,6 @@ public class PlayerControllerFragment extends Fragment {
                     dialog.show(requireActivity().getSupportFragmentManager(), null);
 
                     return true;
-                });
-
-                Integer currentRating = media.getUserRating();
-
-                if (currentRating != null) {
-                    songRatingBar.setRating(currentRating);
-                } else {
-                    songRatingBar.setRating(0);
-                }
-
-                songRatingBar.setOnRatingBarChangeListener(new RatingBar.OnRatingBarChangeListener() {
-                    @Override
-                    public void onRatingChanged(RatingBar ratingBar, float rating, boolean fromUser) {
-                        if (fromUser) {
-                            ratingViewModel.rate((int) rating);
-                            media.setUserRating((int) rating);
-                            playerBottomSheetViewModel.setTappedRating(media.getId(), (int) rating);
-                        }
-                    }
                 });
 
                 if (getActivity() != null) {
@@ -1035,17 +1006,6 @@ public class PlayerControllerFragment extends Fragment {
 
     public boolean isLyricsPage() {
         return playerMediaCoverViewPager != null && playerMediaCoverViewPager.getCurrentItem() == 1;
-    }
-
-    private void checkAndSetRatingContainerVisibility() {
-        if (ratingContainer == null)
-            return;
-
-        if (Preferences.showItemStarRating()) {
-            ratingContainer.setVisibility(View.VISIBLE);
-        } else {
-            ratingContainer.setVisibility(View.GONE);
-        }
     }
 
     private void setPlaybackParameters(MediaBrowser mediaBrowser) {
