@@ -52,7 +52,7 @@
              container tone so they read apart (spec §9.1, owner note 2026-12-08) -->
         <com.google.android.material.chip.Chip
             android:id="@+id/player_format_chip"
-            style="@style/Widget.Material3.Chip.Assist.Elevated"
+            style="@style/Widget.Tempore.PlayerChip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:clickable="true"
@@ -64,7 +64,7 @@
 
         <com.google.android.material.chip.Chip
             android:id="@+id/player_rate_chip"
-            style="@style/Widget.Material3.Chip.Assist.Elevated"
+            style="@style/Widget.Tempore.PlayerChip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textColor="?attr/colorOnTertiaryContainer"
@@ -74,7 +74,7 @@
 
         <com.google.android.material.chip.Chip
             android:id="@+id/player_quality_chip"
-            style="@style/Widget.Material3.Chip.Assist.Elevated"
+            style="@style/Widget.Tempore.PlayerChip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textColor="?attr/colorOnSurfaceVariant"
@@ -84,7 +84,7 @@
 
         <com.google.android.material.chip.Chip
             android:id="@+id/player_remote_toggle"
-            style="@style/Widget.Material3.Chip.Assist.Elevated"
+            style="@style/Widget.Tempore.PlayerChip.Action"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:clickable="true"
@@ -97,7 +97,7 @@
 
         <com.google.android.material.chip.Chip
             android:id="@+id/player_playback_speed_button"
-            style="@style/Widget.Material3.Chip.Assist.Elevated"
+            style="@style/Widget.Tempore.PlayerChip.Action"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:clickable="true"
@@ -108,7 +108,7 @@
 
         <com.google.android.material.chip.Chip
             android:id="@+id/player_sleep_timer_chip"
-            style="@style/Widget.Material3.Chip.Assist.Elevated"
+            style="@style/Widget.Tempore.PlayerChip.Action"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:clickable="true"
@@ -135,7 +135,7 @@
         android:textSize="@dimen/_18sdp"
         app:layout_constraintEnd_toStartOf="@+id/button_favorite"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/rating_container" />
+        app:layout_constraintTop_toBottomOf="@+id/player_chip_row" />
 
     <LinearLayout
         android:id="@+id/player_artist_album_row"
@@ -187,43 +187,11 @@
     </LinearLayout>
 
 
-    <LinearLayout
-        android:id="@+id/rating_container"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="0dp"
-        android:orientation="horizontal"
-        android:gravity="center"
-        android:scaleX="0.8"
-        android:scaleY="0.8"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/player_chip_row">
-
-        <RatingBar
-            android:id="@+id/song_rating_bar"
-            style="?android:attr/ratingBarStyleIndicator"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:numStars="5"
-            android:stepSize="1"
-            android:rating="0"
-            android:isIndicator="false" />
-
-        <TextView
-            android:id="@+id/rating_text"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/space_8"
-            android:textSize="12sp"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:text=""/>
-    </LinearLayout>
 
     <androidx.appcompat.widget.AppCompatToggleButton
         android:id="@+id/button_favorite"
-        android:layout_width="@dimen/_20sdp"
-        android:layout_height="@dimen/_20sdp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:layout_marginEnd="@dimen/_8sdp"
         android:background="@drawable/button_favorite_selector"
         android:checked="false"
@@ -233,20 +201,22 @@
         app:layout_constraintBottom_toBottomOf="@+id/player_media_title_label"
         app:layout_constraintEnd_toStartOf="@id/player_overflow_button"
         app:layout_constraintTop_toTopOf="@+id/player_media_title_label"
-        app:tint="?attr/colorPrimary"/>
+        app:tint="?attr/colorPrimary"
+        android:padding="14dp" />
 
     <ImageButton
         android:id="@+id/player_overflow_button"
-        android:layout_width="@dimen/_20sdp"
-        android:layout_height="@dimen/_20sdp"
-        android:layout_marginStart="@dimen/_18sdp"
-        android:layout_marginEnd="@dimen/_12sdp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginStart="0dp"
+        android:layout_marginEnd="0dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:src="@drawable/ic_more_vert"
         app:layout_constraintBottom_toBottomOf="@+id/player_media_title_label"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="@+id/player_media_title_label"
-        app:tint="?attr/colorPrimary"/>
+        app:tint="?attr/colorPrimary"
+        android:padding="14dp" />
 
     <TextView
         android:id="@+id/exo_position"
@@ -269,6 +239,9 @@
         android:layout_marginTop="@dimen/space_16"
         android:layout_marginEnd="@dimen/space_16"
         app:bar_height="2dp"
+        app:touch_target_height="48dp"
+        app:scrubber_enabled_size="14dp"
+        app:scrubber_dragged_size="18dp"
         app:buffered_color="?attr/colorOnSecondaryContainer"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -341,8 +314,8 @@
 
     <ImageButton
         android:id="@+id/exo_shuffle"
-        android:layout_width="32dp"
-        android:layout_height="32dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:layout_marginStart="@dimen/space_24"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:scaleType="fitCenter"
@@ -351,12 +324,13 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="@+id/placeholder_view_middle_left"
         app:srcCompat="@drawable/ic_shuffle"
-        app:tint="?attr/colorPrimary" />
+        app:tint="?attr/colorPrimary"
+        android:padding="8dp" />
 
     <ImageButton
         android:id="@+id/exo_rew"
-        android:layout_width="42dp"
-        android:layout_height="42dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:scaleType="fitCenter"
         android:src="@drawable/ic_replay"
@@ -364,12 +338,13 @@
         app:layout_constraintEnd_toStartOf="@+id/player_play_pause_placeholder_view"
         app:layout_constraintStart_toEndOf="@id/placeholder_view_left"
         app:layout_constraintTop_toTopOf="@+id/player_play_pause_placeholder_view"
-        app:tint="?attr/colorPrimary" />
+        app:tint="?attr/colorPrimary"
+        android:padding="3dp" />
 
     <ImageButton
         android:id="@+id/exo_prev"
-        android:layout_width="42dp"
-        android:layout_height="42dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:scaleType="fitCenter"
         app:layout_constraintBottom_toBottomOf="@+id/player_play_pause_placeholder_view"
@@ -377,7 +352,8 @@
         app:layout_constraintStart_toEndOf="@id/placeholder_view_left"
         app:layout_constraintTop_toTopOf="@+id/player_play_pause_placeholder_view"
         app:srcCompat="@drawable/ic_skip_previous"
-        app:tint="?attr/colorPrimary" />
+        app:tint="?attr/colorPrimary"
+        android:padding="3dp" />
 
     <ImageButton
         android:id="@id/exo_play_pause"
@@ -394,8 +370,8 @@
 
     <ImageButton
         android:id="@+id/exo_next"
-        android:layout_width="42dp"
-        android:layout_height="42dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:scaleType="fitCenter"
         app:layout_constraintBottom_toBottomOf="@+id/player_play_pause_placeholder_view"
@@ -403,12 +379,13 @@
         app:layout_constraintStart_toEndOf="@+id/player_play_pause_placeholder_view"
         app:layout_constraintTop_toTopOf="@+id/player_play_pause_placeholder_view"
         app:srcCompat="@drawable/ic_skip_next"
-        app:tint="?attr/colorPrimary" />
+        app:tint="?attr/colorPrimary"
+        android:padding="3dp" />
 
     <ImageButton
         android:id="@+id/exo_ffwd"
-        android:layout_width="42dp"
-        android:layout_height="42dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:scaleType="fitCenter"
         app:layout_constraintBottom_toBottomOf="@+id/player_play_pause_placeholder_view"
@@ -416,12 +393,13 @@
         app:layout_constraintStart_toEndOf="@+id/player_play_pause_placeholder_view"
         app:layout_constraintTop_toTopOf="@+id/player_play_pause_placeholder_view"
         app:srcCompat="@drawable/ic_forward"
-        app:tint="?attr/colorPrimary" />
+        app:tint="?attr/colorPrimary"
+        android:padding="3dp" />
 
     <ImageButton
         android:id="@+id/exo_repeat_toggle"
-        android:layout_width="32dp"
-        android:layout_height="32dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:layout_marginEnd="@dimen/space_24"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:scaleType="fitCenter"
@@ -430,12 +408,13 @@
         app:layout_constraintStart_toEndOf="@+id/placeholder_view_middle_right"
         app:layout_constraintTop_toTopOf="@+id/placeholder_view_middle_right"
         app:srcCompat="@drawable/ic_repeat"
-        app:tint="?attr/colorPrimary" />
+        app:tint="?attr/colorPrimary"
+        android:padding="8dp" />
 
     <ToggleButton
         android:id="@+id/player_skip_silence_toggle_button"
-        android:layout_width="24dp"
-        android:layout_height="24dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:layout_marginEnd="@dimen/space_24"
         android:background="@drawable/button_skip_silence_selector"
         android:text=""
@@ -445,7 +424,8 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@+id/placeholder_view_middle_right"
         app:layout_constraintTop_toTopOf="@+id/placeholder_view_middle_right"
-        app:tint="?attr/colorPrimary" />
+        app:tint="?attr/colorPrimary"
+        android:padding="12dp" />
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/player_quick_action_view"

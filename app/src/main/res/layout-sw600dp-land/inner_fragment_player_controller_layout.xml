@@ -30,7 +30,7 @@
              container tone so they read apart (spec §9.1, owner note 2026-12-08) -->
         <com.google.android.material.chip.Chip
             android:id="@+id/player_format_chip"
-            style="@style/Widget.Material3.Chip.Assist.Elevated"
+            style="@style/Widget.Tempore.PlayerChip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:clickable="true"
@@ -42,7 +42,7 @@
 
         <com.google.android.material.chip.Chip
             android:id="@+id/player_rate_chip"
-            style="@style/Widget.Material3.Chip.Assist.Elevated"
+            style="@style/Widget.Tempore.PlayerChip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textColor="?attr/colorOnTertiaryContainer"
@@ -52,7 +52,7 @@
 
         <com.google.android.material.chip.Chip
             android:id="@+id/player_quality_chip"
-            style="@style/Widget.Material3.Chip.Assist.Elevated"
+            style="@style/Widget.Tempore.PlayerChip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textColor="?attr/colorOnSurfaceVariant"
@@ -62,7 +62,7 @@
 
         <com.google.android.material.chip.Chip
             android:id="@+id/player_remote_toggle"
-            style="@style/Widget.Material3.Chip.Assist.Elevated"
+            style="@style/Widget.Tempore.PlayerChip.Action"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:clickable="true"
@@ -75,7 +75,7 @@
 
         <com.google.android.material.chip.Chip
             android:id="@+id/player_playback_speed_button"
-            style="@style/Widget.Material3.Chip.Assist.Elevated"
+            style="@style/Widget.Tempore.PlayerChip.Action"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:clickable="true"
@@ -86,7 +86,7 @@
 
         <com.google.android.material.chip.Chip
             android:id="@+id/player_sleep_timer_chip"
-            style="@style/Widget.Material3.Chip.Assist.Elevated"
+            style="@style/Widget.Tempore.PlayerChip.Action"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:clickable="true"
@@ -110,38 +110,6 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <LinearLayout
-        android:id="@+id/rating_container"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="0dp"
-        android:orientation="horizontal"
-        android:gravity="center"
-        android:scaleX="0.8"
-        android:scaleY="0.8"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toEndOf="@+id/vertical_guideline"
-        app:layout_constraintTop_toBottomOf="@+id/player_chip_row">
-
-        <RatingBar
-            android:id="@+id/song_rating_bar"
-            style="?android:attr/ratingBarStyleIndicator"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:numStars="5"
-            android:stepSize="1"
-            android:rating="0"
-            android:isIndicator="false" />
-
-        <TextView
-            android:id="@+id/rating_text"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/space_8"
-            android:textSize="12sp"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:text=""/>
-    </LinearLayout>
 
     <TextView
         android:id="@+id/player_media_title_label"
@@ -244,6 +212,7 @@ app:layout_constraintEnd_toEndOf="parent"
         android:layout_marginStart="@dimen/space_16"
         android:layout_marginTop="20dp"
         android:layout_marginEnd="@dimen/space_16"
+        app:touch_target_height="48dp"
         app:bar_height="2dp"
         app:buffered_color="?attr/colorOnSecondaryContainer"
         app:layout_constraintEnd_toEndOf="parent"

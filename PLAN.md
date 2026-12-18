@@ -929,6 +929,26 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
   `0` while the request was still in flight. It now starts with no value; the page shows
   "Loading…" until the response and "No albums" (with an error log) if it really is empty.
 
+### 2026-12-18 — UX polish PR 5: player control hierarchy (spec §10, branch `feat/ux-player`)
+
+- **U2 applied**: the star rating is gone from the player in all four layout variants
+  (portrait, landscape, and both tablet ones). Rating is now only ⋮ → Rate, which opens
+  the existing `RatingDialog` from the track sheet; long-pressing the heart keeps the
+  same dialog shortcut. The `RatingBar` listener, `RatingViewModel`, and the
+  `showItemStarRating` visibility helper are removed from `PlayerControllerFragment`.
+- **Touch targets**: playback controls 32-42dp → 48dp, skip-silence 24dp → 48dp,
+  favorite/overflow 20dp → 48dp. Padding keeps the icon sizes visually unchanged.
+- **Seek bar**: `touch_target_height` 48dp with 14/18dp enabled/dragged scrubbers (the
+  visible bar stays 2dp) in every variant.
+- **Chip hierarchy**: two styles. Info pills (format, rate, quality) keep their distinct
+  container tones from spec §9.1; action chips (remote, playback speed, sleep timer) are
+  now text-first outlined chips with primary text and icon, so the two groups read apart.
+- **Lyrics**: the scroll view shows a fading vertical scrollbar, and the text gets 24dp
+  top / 96dp bottom padding so the floating download and sync buttons no longer cover
+  the last lines.
+- **Verified**: `assembleTempusDebug`, `assembleDegoogledDebug`,
+  `testTempusDebugUnitTest`, `testDegoogledDebugUnitTest`, `lintTempusDebug`,
+  `lintDegoogledDebug` green.
 ### 2026-12-16 — UX polish PR 4: motion system (spec §10, branch `feat/ux-motion`)
 
 - **Decision U3 applied**: shared axis. Lateral (X) for peer destinations, vertical (Y)
@@ -1482,10 +1502,10 @@ Numbered U1–U6 to avoid colliding with the binding D-series in §4.
 
 | Phase | Scope | Status |
 | --- | --- | --- |
-| 0 | Color foundation: theme-aware text/icon colors, one Compose color source | in progress (PR 1, `polish/ux-colors`) |
-| 1 | Typography and spacing scale; home section-header component | in progress (PR 2 `polish/ux-typography`; PR 3 `feat/ux-home-header`) |
-| 2 | Motion system: nav transitions, artwork crossfade, queue item animations | in progress (PR 4, `feat/ux-motion`) |
-| 3 | Player screen: touch targets, chip hierarchy, lyrics, seek bar, rating (U2) | planned |
+| 0 | Color foundation: theme-aware text/icon colors, one Compose color source | merged (PR 1) |
+| 1 | Typography and spacing scale; home section-header component | merged (PR 2, PR 3) |
+| 2 | Motion system: nav transitions, artwork crossfade, queue item animations | merged (PR 4) |
+| 3 | Player screen: touch targets, chip hierarchy, lyrics, seek bar, rating (U2) | in progress (PR 5, `feat/ux-player`) |
 | 4 | Album-art color theming (U1, U4) | planned |
 | 5 | AMOLED elevation ladder + responsive covers/insets | planned |
 | 6 | Soulseek module theming and list motion | planned |
