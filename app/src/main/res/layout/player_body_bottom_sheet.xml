@@ -5,6 +5,21 @@
     android:layout_height="match_parent"
     android:background="?attr/colorSurface">
 
+    <!-- Album-art backdrop: the current cover, dimmed, under a tinted scrim.
+         Both are populated by PlayerBottomSheetFragment when the accent is on. -->
+    <ImageView
+        android:id="@+id/player_backdrop_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:alpha="0"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop" />
+
+    <View
+        android:id="@+id/player_backdrop_scrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
     <FrameLayout
         android:id="@+id/player_controller_container"
         android:layout_width="match_parent"
