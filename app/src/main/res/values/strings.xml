@@ -615,6 +615,8 @@
     <string name="settings_upnp_summary">Find and play to UPnP and DLNA renderers on your network. Searches only while the cast picker is open.</string>
     <string name="settings_lan_remote_summary">Control Tempus on another device, or let one control this device. Listens only while the receiver is on, and searches only when you look for devices.</string>
     <string name="settings_theme">Theme</string>
+    <string name="settings_album_art_accent">Album-art accent</string>
+    <string name="settings_album_art_accent_summary">Tint the player backdrop with the cover art</string>
     <string name="settings_dark_theme_style">Dark theme style</string>
     <string name="settings_tile_size">Tiles size</string>
     <string name="settings_title_data">Data</string>

@@ -92,6 +92,7 @@ object Preferences {
     private const val SKIP_MIN_STAR_RATING = "skip_min_star_rating"
     private const val MIN_STAR_RATING = "min_star_rating"
     private const val ALWAYS_ON_DISPLAY = "always_on_display"
+    private const val ALBUM_ART_ACCENT = "album_art_accent"
     private const val AUDIO_QUALITY_PER_ITEM = "audio_quality_per_item"
     private const val HOME_SECTOR_LIST = "home_sector_list"
     private const val SONG_RATING_PER_ITEM = "song_rating_per_item"
@@ -769,6 +770,11 @@ object Preferences {
     @JvmStatic
     fun isCornerRoundingEnabled(): Boolean {
         return App.getInstance().preferences.getBoolean(ROUNDED_CORNER, false)
+    }
+
+    @JvmStatic
+    fun isAlbumArtAccentEnabled(): Boolean {
+        return App.getInstance().preferences.getBoolean(ALBUM_ART_ACCENT, true)
     }
 
     @JvmStatic
