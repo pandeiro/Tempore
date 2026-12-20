@@ -1,11 +1,21 @@
 #!/usr/bin/env bash
-# Tempore seam guard (claude spec §11.2):
-#   1. diff budget: outside slsk/, docs/, and our workflow files — <=12 files, <=150 added lines
+# Tempore seam guard (claude spec §11.2, strategy updated 2026-12-20 — PLAN.md D14):
+#   1. diff budget: outside slsk/, tempore/, docs/, and our workflow files — see cap below.
+#      The budget is a tripwire over REGISTERED divergence, not an austerity target:
+#      every upstream file may be touched only as a seam row in slsk/SEAMS.md with an
+#      anchor_check here, raised in the same PR that adds the divergence.
 #   2. anchor check: every anchor in slsk/SEAMS.md still exists
+# Fails CLOSED: without an upstream/main merge-base it exits 1 instead of diffing
+# against HEAD (which silently passed in CI before 2026-12-20 — the release train
+# never fetched the upstream remote, so the guard diffed HEAD against itself).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
-BASE=$(git merge-base HEAD upstream/main 2>/dev/null || echo HEAD)
+BASE=$(git merge-base HEAD upstream/main 2>/dev/null || true)
+if [ -z "$BASE" ]; then
+  echo "FAIL: no merge-base with upstream/main — fetch upstream first (git fetch upstream) or the seam diff is meaningless" >&2
+  exit 1
+fi
 
 # 1) diff budget. README/AGENTS/PLAN/CHANGELOG are the fork documentation layer
 # (declared fork-owned, see slsk/SEAMS.md rules).
@@ -25,8 +35,14 @@ echo "seam diff outside slsk/ + tempore/ + fork docs: $FILES files, $ADDED added
 # listening-ux P1/P2 in-place player + album-page edits (spec §9.1–§9.2, measured at the
 # 2026-12-08 epic state: 54 files / 2648 added lines) raised it to 60 / 3000;
 # Home Genres row (seam P3-2, spec §9.3) raised it to 64 / 3000.
-if [ "$FILES" -gt 64 ] || [ "$ADDED" -gt 3000 ]; then
-  echo "FAIL: seam budget exceeded (max 64 files / 3000 added lines)" >&2
+# UX polish epic phases 0-5 (seams U0-U5, spec §10) restyled shared upstream surfaces
+# (45 theme-tinted drawables, motion animators + nav_graph actions, typography/spacing,
+# player hierarchy, album-art accent, AMOLED ladder): measured 142 files / 4315 added
+# lines at 2026-12-20 (497871b7). Raising to 150 / 4600 embraces that divergence (D14):
+# the cap stays a tripwire ~5% over measured reality — next raise must come with
+# measured delta + SEAMS.md rows + a PLAN.md log entry, in the same PR.
+if [ "$FILES" -gt 150 ] || [ "$ADDED" -gt 4600 ]; then
+  echo "FAIL: seam budget exceeded (max 150 files / 4600 added lines): register the new divergence in slsk/SEAMS.md, then raise the cap here with the measured delta (PLAN.md D14)" >&2
   git diff --numstat "$BASE" HEAD -- . ':!slsk' ':!tempore' ':!ARCHITECTURE.md' ':!PLAN.md' ':!README.md' ':!AGENTS.md' ':!CHANGELOG.md' ':!.github/workflows/slsk_*.yml'
   exit 1
 fi
@@ -89,5 +105,16 @@ anchor_check app/src/main/java/com/eddyizm/tempus/util/MusicUtil.java 'public st
 anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/ArtistPageFragment.java 'private boolean bindBiography(String biography, String lastFmUrl)' # seam S12
 anchor_check app/src/main/res/layout/fragment_artist_page.xml '@+id/bio_text_view' # seam S12
 anchor_check app/src/main/res/values/strings.xml 'artist_page_title_biography_less_button' # seam S12
+anchor_check app/src/main/java/com/eddyizm/tempus/helper/ThemeHelper.kt "fun themeColor(context: Context, @AttrRes attr: Int): Int =" # seam U0: theme-attr color resolution for Java call sites
+anchor_check app/src/main/java/com/eddyizm/tempus/ui/components/AppColorScheme.kt "fun rememberAppColorScheme(): ColorScheme {" # seam U0: one Compose color source from live theme attrs
+anchor_check app/src/main/res/values/typography.xml '<item name="android:textColor">?attr/colorOnSurface</item>' # seam U0: typography colors from theme attrs, not fixed values
+anchor_check app/src/main/res/drawable/ic_play.xml 'android:fillColor="?attr/colorOnSurface"' # seam U0: 45 drawables tint via theme attr (7 system-loaded icons stay static, SEAMS.md U0)
+anchor_check app/src/main/res/values/dimens.xml '<dimen name="space_4">4dp</dimen>' # seam U1: 4dp spacing scale
+anchor_check app/src/main/res/navigation/nav_graph.xml 'app:enterAnim="@animator/ux_axis_y_in"' # seam U2: shared-axis motion on all 55 actions
+anchor_check app/src/main/res/animator/ux_axis_x_in.xml '<objectAnimator' # seam U2: lateral axis animator set (8 ux_axis_* files + 4 nav_default_* overrides)
+anchor_check app/src/main/res/layout/inner_fragment_player_controller_layout.xml 'app:touch_target_height="48dp"' # seam U3: 48dp seek-bar touch target (all four player variants)
+anchor_check app/src/main/java/com/eddyizm/tempus/util/Preferences.kt 'fun isAlbumArtAccentEnabled(): Boolean {' # seam U4: album-art accent toggle (default on)
+anchor_check app/src/main/java/com/eddyizm/tempus/util/ArtworkAccent.java 'public static int fromPixels(int[] pixels) {' # seam U4: palette extraction, no palette dependency
+anchor_check app/src/main/res/values/colors.xml '<color name="md_theme_amoled_surface_container">#131313</color>' # seam U5: AMOLED elevation ladder step
 
 echo "OK: seam budget + anchors pass"

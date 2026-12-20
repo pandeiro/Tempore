@@ -137,10 +137,20 @@ interface; Library search and Soulseek search are never blended.
 ### 2.5 Upstream-merge discipline
 - New code: `:slsk:core` (no upstream imports), `:slsk:ui` (`slsk_` resource prefix), glue
   sources compiled into `:app` via the S2 hook; hook scripts `slsk/gradle/*.gradle`;
-  own catalog `slsk/gradle/slsk.versions.toml`; guard script `slsk/tools/check-seams.sh`
-  budget ≤25 files / ≤300 added lines vs upstream merge-base (excl. `slsk/`, fork-doc layer,
-  `slsk_*.yml`; raised 16 → 18 for seam S8/S9, 18 → 20 for S10, 20 → 21 for S11,
-  21 → 25 for S12 artist-biography rendering).
+  own catalog `slsk/gradle/slsk.versions.toml`; guard script `slsk/tools/check-seams.sh`.
+  **Seam strategy (re-set 2026-12-20, decision D14)**: the fork deliberately diverges
+  beyond a minimal delta — the listening-UX (§9) and UX-polish (§10) epics restyled
+  shared upstream surfaces in place. The guard's job is no longer austerity; it is
+  *registry completeness + a tripwire*: every upstream file touched must be a row in
+  `slsk/SEAMS.md` with an anchor check, landed in the same PR, and the budget
+  (≤150 files / ≤4600 added lines vs the `upstream/main` merge-base, excl. `slsk/`,
+  `tempore/`, fork-doc layer, `slsk_*.yml`; measured 142 / 4315 at 2026-12-20) sits
+  ~5% over measured reality so exceeding it means *unregistered* divergence.
+  Whole-screen swaps in `tempore/` remain preferred for new screens (§9.7).
+  The guard fails closed without an upstream merge-base; CI fetches upstream first
+  (release train + `slsk_pr_guard.yml`), after a Dec 2026 stretch where the train
+  diffed HEAD against itself and the guard stayed vacuously green while local runs
+  were red.
 - Upstream edits allowed only at registered seams: S1 `settings.gradle`, S2 `app/build.gradle`,
   S3 `SearchFragment.java`, S4 `fragment_search.xml`, S5 `global_preferences.xml` +
   `SettingsContainerFragment.java`, S6 `nav_graph.xml`, S7 `App.java`, S8 `Github.java`,
@@ -276,6 +286,7 @@ is exercised at feature milestones against the real servers.
 | D11 | Upstream merges stay human (§2.5): the sync sentinel only detects, dry-runs, gates, and prepares sync branches/PRs | an unattended merge can silently break a seam; the sentinel turns sync day into "read the verdict issue → prepare → review → merge" |
 | D12 | Fork keystore mirrored into GitHub Actions secrets (encrypted, set 2026-11-26) | required for CI-signed releases; personal fork key whose exposure surface is "GitHub Actions"; alternative (hand-signing every build) defeats the automation |
 | D13 | Bottom bar is Home / Search / Library. Downloads moves into Library as a filter (spec §9.5–§9.6, owner-approved 2026-12-01) | Matches the Spotify/Qobuz model. Search is a main destination, not a toolbar icon, and downloads are a view of your library rather than a place of their own. Downloads keeps its tab until the Library filter ships (§9.8) |
+| D14 | Embrace the divergence: the seam guard is a registry + tripwire, not austerity (spec §2.5, owner-approved 2026-12-20). Budget ≤150 files / ≤4600 added lines (~5% over the measured 142 / 4315); every upstream touch needs a `slsk/SEAMS.md` row + anchor in the same PR; cap raises only with measured delta + dated log entry. The guard fails closed without the `upstream/main` merge-base, and CI fetches upstream before running it (release train + new `slsk_pr_guard.yml`) | The §9/§10 epics intentionally restyled shared upstream surfaces (theme/motion/player) — pretending the delta was still ≤64 files made the guard red locally while CI diffed HEAD against itself and stayed green for a dozen prereleases. Honest registration beats a fake budget: sync conflicts are managed at the seams (SEAMS.md re-application notes), not avoided by keeping the delta artificially tiny |
 
 ## 5. Merged spec reference (from the 2026-11-07 drafts; now the only copy)
 
@@ -1127,6 +1138,55 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
 - **Verified**: `assembleTempusDebug`, `assembleDegoogledDebug`, `lintTempusDebug`,
   `testTempusDebugUnitTest`, `check-seams.sh` all green.
 
+### 2026-12-20 — Seam strategy re-set: embrace the divergence, guard fails closed (D14)
+
+- **Problem found**: `slsk/tools/check-seams.sh` was red locally on `main` —
+  142 files / 4,315 added lines vs. the 64 / 3,000 cap last raised 2026-12-08 for the
+  Home genre tiles. The UX-polish epic (PRs #15–#23) then restyled shared upstream
+  surfaces (45 theme-tinted drawables, 12 motion animators + explicit animations on all
+  55 `nav_graph` actions, typography/spacing tokens, player touch targets/chips/lyrics,
+  album-art accent, AMOLED elevation ladder) without seam rows or a cap raise — most
+  PR log entries still claimed the guard green; the last ones stopped mentioning it.
+- **Why CI never caught it**: the guard diffs against the `upstream/main` merge-base,
+  falling back to `HEAD` when the ref is absent. The release train ran the guard but
+  never added/fetched the `upstream` remote, so it diffed the tree against itself and
+  passed vacuously for every prerelease (`.3`–`.13`). The sync sentinel *does* fetch
+  upstream but short-circuits on "already synced" (true since the v4.32.0 sync), so it
+  never ran the guard either; the upstream PR workflow runs only `./gradlew check`.
+  The app was never broken — the *enforcement* was.
+- **Decision (D14, owner-approved 2026-12-20, §2.5)**: embrace the divergence. The
+  guard becomes registry-completeness + tripwire: every upstream touch needs a
+  `slsk/SEAMS.md` row + `anchor_check` in the same PR; the cap (150 files / 4,600
+  added lines) sits ~5% over the measured 142 / 4,315 so exceeding it means
+  *unregistered* divergence. Whole-screen swaps in `tempore/` stay preferred for new
+  screens; in-place restyles of shared surfaces are registered seams, not smuggled edits.
+- **Implemented** (branch `fix/seam-guard`):
+  - `slsk/SEAMS.md`: new grouped seams **U0–U5** (color foundation, typography/spacing,
+    motion, player hierarchy, album-art accent, AMOLED ladder) with anchors and
+    re-application notes; Rules budget paragraph rewritten to the D14 strategy.
+  - `slsk/tools/check-seams.sh`: cap 64/3000 → 150/4600 with the measured-delta history
+    comment; the `HEAD` fallback deleted — missing merge-base now fails closed with a
+    "fetch upstream" message; 11 new `anchor_check`s for U0–U5.
+  - `slsk_release.yml`: fetch upstream (`git fetch upstream --tags`, sentinel pattern)
+    before the Seam guard step.
+  - New fork-owned `.github/workflows/slsk_pr_guard.yml`: runs the guard on every PR to
+    `main` (fetch upstream → `check-seams.sh`; no JDK needed), closing the hole the
+    polish PRs slipped through. Excluded from the seam budget like other `slsk_*.yml`.
+  - This file: §2.5 strategy, D14, §10/§10.2 status corrections (Phases 3 and 5 were
+    still marked "in progress" though merged in PRs #19/#22/#23; Phase 6 now noted as
+    in progress on `feat/ux-slsk-theme`).
+- **Verification**: `slsk/tools/check-seams.sh` green at the new cap (142 / 4,315) plus
+  all anchors incl. U0–U5; fail-closed proven by temporarily deleting
+  `refs/remotes/upstream/main` (guard exits 1 with the fetch-upstream message, ref
+  restored); workflow YAML parsed; `testTempusDebugUnitTest` +
+  `testDegoogledDebugUnitTest` green (no app code changes — docs/guard/CI only);
+  tip installed on the Pixel 10a over Wi-Fi ADB as `4.32.0-tempore.14` for the
+  §8.5/§9.8/§10.5 device-acceptance pass (the emulator-only verification caveats in
+  the PR 4–7 entries are what this pass closes).
+- **Sync consequence**: the next upstream sync re-applies U0–U5 at their anchors; the
+  sentinel's dry-run now also exercises the guard for real (it fetches upstream), and
+  a red guard there means "register the new divergence", not "shrink the epic".
+
 ## 7. Backlog (post-MVP candidates)
 
 - Revisit `POST /transfers/downloads/batches` when the server upgrades past slskd 0.26.x
@@ -1523,7 +1583,7 @@ the Pixel against Navidrome, both flavors:
 5. Code placement and seam budget per §9.7: fork-owned `tempore/` tree, screens swapped in at
    one-line hooks, budget raised per phase.
 
-## 10. UX polish epic (2026-12-13 · in progress · branch `polish/ux-colors`)
+## 10. UX polish epic (2026-12-13 · phases 0–5 merged; 6 in progress, 7 planned)
 
 Goal: make the UI feel intentional and modern without changing what the app does.
 North star: *calm, album-art-led, readable in light / dark / AMOLED.*
@@ -1552,10 +1612,10 @@ Numbered U1–U6 to avoid colliding with the binding D-series in §4.
 | 0 | Color foundation: theme-aware text/icon colors, one Compose color source | merged (PR 1) |
 | 1 | Typography and spacing scale; home section-header component | merged (PR 2, PR 3) |
 | 2 | Motion system: nav transitions, artwork crossfade, queue item animations | merged (PR 4) |
-| 3 | Player screen: touch targets, chip hierarchy, lyrics, seek bar, rating (U2) | in progress (PR 5, `feat/ux-player`) |
+| 3 | Player screen: touch targets, chip hierarchy, lyrics, seek bar, rating (U2) | merged (PR 5 + icon-size fix PR 22) |
 | 4 | Album-art color theming (U1, U4) | merged (PR 6) |
-| 5 | AMOLED elevation ladder + responsive covers/insets | in progress (PR 7, `feat/ux-amoled`) |
-| 6 | Soulseek module theming and list motion | planned |
+| 5 | AMOLED elevation ladder + responsive covers/insets | merged (PR 7) |
+| 6 | Soulseek module theming and list motion | in progress (branch `feat/ux-slsk-theme`, 1 commit not yet PR'd; all-slsk/ changes, no new upstream seams) |
 | 7 | Accessibility sweep: content descriptions, touch targets, TalkBack | planned |
 
 ### 10.3 Documentation contract (part of every PR)

@@ -21,6 +21,9 @@ concurrency:
   group: fork-release
   cancel-in-progress: false
 
+env:
+  UPSTREAM_REPO: https://github.com/eddyizm/tempus.git
+
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -39,6 +42,15 @@ jobs:
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
+
+      - name: Fetch upstream (seam guard merge-base)
+        # Without the upstream remote, check-seams.sh has no merge-base and
+        # (since 2026-12-20) fails closed. Before that it fell back to HEAD
+        # and diffed the tree against itself — always green (PLAN.md D14).
+        run: |
+          git remote remove upstream 2>/dev/null || true
+          git remote add upstream "$UPSTREAM_REPO"
+          git fetch upstream --tags
 
       - name: Seam guard
         run: slsk/tools/check-seams.sh
