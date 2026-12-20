@@ -53,6 +53,12 @@
             android:title="@string/settings_theme"/>
 
         <SwitchPreference
+            android:defaultValue="true"
+            android:key="album_art_accent"
+            android:summary="@string/settings_album_art_accent_summary"
+            android:title="@string/settings_album_art_accent" />
+
+        <SwitchPreference
             android:title="@string/settings_always_on_display"
             android:defaultValue="false"
             android:key="always_on_display" />

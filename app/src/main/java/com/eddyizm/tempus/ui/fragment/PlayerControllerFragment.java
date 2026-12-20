@@ -4,6 +4,9 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.ComponentName;
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.content.Intent;
 import android.content.ServiceConnection;
 import android.os.Bundle;
@@ -14,12 +17,14 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.ToggleButton;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.LiveData;
@@ -35,18 +40,25 @@ import androidx.media3.common.util.RepeatModeUtil;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 import androidx.media3.session.SessionToken;
+import androidx.media3.ui.DefaultTimeBar;
 import androidx.viewpager2.widget.ViewPager2;
 
 import com.eddyizm.tempus.R;
 import com.eddyizm.tempus.databinding.InnerFragmentPlayerControllerBinding;
 import com.eddyizm.tempus.service.MediaManager;
 import com.eddyizm.tempus.service.MediaService;
+import com.bumptech.glide.request.target.CustomTarget;
+import com.bumptech.glide.request.transition.Transition;
+import com.eddyizm.tempus.glide.CustomGlideRequest;
+import com.eddyizm.tempus.helper.ThemeHelper;
 import com.eddyizm.tempus.subsonic.models.Child;
+import com.eddyizm.tempus.util.ArtworkAccent;
 import com.eddyizm.tempus.ui.activity.MainActivity;
 import com.eddyizm.tempus.ui.dialog.PlaybackSpeedDialog;
 import com.eddyizm.tempus.ui.dialog.SleepTimerDialog;
 import com.eddyizm.tempus.util.SleepTimerManager;
 
+import androidx.core.graphics.ColorUtils;
 import androidx.core.widget.ImageViewCompat;
 import android.content.res.ColorStateList;
 import com.eddyizm.tempus.ui.dialog.RatingDialog;
@@ -82,6 +94,8 @@ public class PlayerControllerFragment extends Fragment {
     private ViewPager2 playerMediaCoverViewPager;
     private ToggleButton buttonFavorite;
     private ImageButton playerOverflowButton;
+    private String accentCoverId;
+    private Boolean accentApplied;
     private TextView playerMediaTitleLabel;
     private TextView playerArtistNameLabel;
     private TextView playerArtistAlbumSeparatorLabel;
@@ -961,6 +975,8 @@ public class PlayerControllerFragment extends Fragment {
                     return true;
                 });
 
+                updateArtworkAccent(media.getCoverArtId());
+
                 if (getActivity() != null) {
                     playerBottomSheetViewModel.refreshMediaInfo(requireActivity(), media);
                 }
@@ -1085,6 +1101,13 @@ public class PlayerControllerFragment extends Fragment {
     public void onResume() {
         super.onResume();
         bindMediaService();
+
+        boolean enabled = Preferences.isAlbumArtAccentEnabled();
+        if (accentApplied == null || accentApplied != enabled) {
+            accentCoverId = null;
+            Child media = playerBottomSheetViewModel.getLiveMedia().getValue();
+            updateArtworkAccent(media != null ? media.getCoverArtId() : null);
+        }
     }
 
     private void updateRemoteToggleVisibility() {
@@ -1099,5 +1122,82 @@ public class PlayerControllerFragment extends Fragment {
             requireActivity().unbindService(serviceConnection);
             isServiceBound = false;
         }
+    }
+
+    /**
+     * Album-art accent (U1): tints the player backdrop and the seek bar with a colour
+     * pulled from the current cover. The blur half of U4 is deferred until the
+     * frame-budget spike proves it on a low-end device.
+     */
+    @androidx.annotation.OptIn(markerClass = UnstableApi.class)
+    private void updateArtworkAccent(@Nullable String coverArtId) {
+        if (bind == null || getActivity() == null) return;
+
+        boolean enabled = Preferences.isAlbumArtAccentEnabled();
+        accentApplied = enabled;
+
+        ImageView image = requireActivity().findViewById(R.id.player_backdrop_image);
+        View scrim = requireActivity().findViewById(R.id.player_backdrop_scrim);
+        DefaultTimeBar bar = bind.getRoot().findViewById(R.id.exo_progress);
+
+        int surface = ThemeHelper.themeColor(requireContext(),
+                com.google.android.material.R.attr.colorSurface);
+        if (!enabled || coverArtId == null || coverArtId.isEmpty()) {
+            accentCoverId = null;
+            if (image != null) {
+                image.animate().cancel();
+                image.setAlpha(0f);
+                image.setImageDrawable(null);
+            }
+            if (scrim != null) scrim.setBackgroundColor(surface);
+            if (bar != null) {
+                int played = ThemeHelper.themeColor(requireContext(),
+                        com.google.android.material.R.attr.colorOnPrimaryContainer);
+                bar.setPlayedColor(played);
+                bar.setScrubberColor(played);
+            }
+            return;
+        }
+        if (coverArtId.equals(accentCoverId)) return;
+        accentCoverId = coverArtId;
+
+        CustomGlideRequest.loadAlbumArtBitmap(requireContext().getApplicationContext(), coverArtId, 96,
+                new CustomTarget<Bitmap>() {
+                    @Override
+                    public void onResourceReady(@NonNull Bitmap bitmap, @Nullable Transition<? super Bitmap> transition) {
+                        if (bind == null || getActivity() == null) return;
+
+                        int[] pixels = new int[bitmap.getWidth() * bitmap.getHeight()];
+                        bitmap.getPixels(pixels, 0, bitmap.getWidth(), 0, 0, bitmap.getWidth(), bitmap.getHeight());
+                        int accent = ArtworkAccent.fromPixels(pixels);
+
+                        ImageView target = requireActivity().findViewById(R.id.player_backdrop_image);
+                        if (target != null) {
+                            target.setImageBitmap(bitmap);
+                            target.animate().alpha(0.45f).setDuration(300).start();
+                        }
+                        View targetScrim = requireActivity().findViewById(R.id.player_backdrop_scrim);
+                        if (targetScrim != null) {
+                            int top = ColorUtils.setAlphaComponent(
+                                    ColorUtils.blendARGB(accent, surface, 0.70f), 0xB3);
+                            int middle = ColorUtils.setAlphaComponent(
+                                    ColorUtils.blendARGB(accent, surface, 0.85f), 0xD9);
+                            targetScrim.setBackground(new GradientDrawable(
+                                    GradientDrawable.Orientation.TOP_BOTTOM,
+                                    new int[]{top, middle, surface}));
+                        }
+                        DefaultTimeBar targetBar = bind != null
+                                ? bind.getRoot().findViewById(R.id.exo_progress)
+                                : null;
+                        if (targetBar != null) {
+                            targetBar.setPlayedColor(accent);
+                            targetBar.setScrubberColor(accent);
+                        }
+                    }
+
+                    @Override
+                    public void onLoadCleared(@Nullable Drawable placeholder) {
+                    }
+                });
     }
 }

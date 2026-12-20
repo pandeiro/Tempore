@@ -929,6 +929,28 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
   `0` while the request was still in flight. It now starts with no value; the page shows
   "Loading…" until the response and "No albums" (with an error log) if it really is empty.
 
+### 2026-12-18 — UX polish PR 6: album-art accent (spec §10, branch `feat/ux-art-accent`)
+
+- **U1**: new "Album-art accent" switch in the UI settings (default on) and
+  `Preferences.isAlbumArtAccentEnabled()`.
+- **Accent extraction**: `ArtworkAccent.fromPixels(int[])` buckets pixels at 4 bits per
+  channel, drops transparent/near-black/near-white ones and scores buckets by count and
+  saturation - no palette dependency, pure integer math, covered by `ArtworkAccentTest`.
+- **U4 (gradient half)**: the player body gains a dimmed cover image under a gradient
+  scrim that runs from a 30%-accent-tinted surface to plain surface.
+  `PlayerControllerFragment` owns the update from its live-media observer: it reloads on
+  track change, hides when the accent is off or the art is missing (radio), and re-reads
+  the preference on resume. The seek bar's played track and scrubber take the same accent.
+- **Blur deferred**: the spike (frame budget on a low-end device) can't be run here, so
+  only the gradient fallback ships; the `RenderEffect` blur on API 31+ follows once the
+  spike has numbers.
+- **Verification caveat**: the palette is unit-tested and the accent application is
+  code-verified on the emulator (the seek bar is found and the colour set), but the tint
+  is too subtle to confirm from stills - a device eyeball pass is requested.
+- **Verified**: `assembleTempusDebug`, `assembleDegoogledDebug`,
+  `testTempusDebugUnitTest`, `testDegoogledDebugUnitTest`, `lintTempusDebug`,
+  `lintDegoogledDebug` green.
+
 ### 2026-12-18 — UX polish PR 5: player control hierarchy (spec §10, branch `feat/ux-player`)
 
 - **U2 applied**: the star rating is gone from the player in all four layout variants
@@ -1506,7 +1528,7 @@ Numbered U1–U6 to avoid colliding with the binding D-series in §4.
 | 1 | Typography and spacing scale; home section-header component | merged (PR 2, PR 3) |
 | 2 | Motion system: nav transitions, artwork crossfade, queue item animations | merged (PR 4) |
 | 3 | Player screen: touch targets, chip hierarchy, lyrics, seek bar, rating (U2) | in progress (PR 5, `feat/ux-player`) |
-| 4 | Album-art color theming (U1, U4) | planned |
+| 4 | Album-art color theming (U1, U4) | merged (PR 6) |
 | 5 | AMOLED elevation ladder + responsive covers/insets | planned |
 | 6 | Soulseek module theming and list motion | planned |
 | 7 | Accessibility sweep: content descriptions, touch targets, TalkBack | planned |
@@ -1524,8 +1546,8 @@ Numbered U1–U6 to avoid colliding with the binding D-series in §4.
 
 ### 10.4 PR stack
 
-Short stacks only (depth 2–3). Stack A carries the real dependencies:
-1 → 2 → 3. Everything else branches off `main` (PR 6 stacks on PR 5).
+Short stacks only (depth 2–3). Stack A carried the real dependencies:
+1 → 2 → 3 (all merged). Everything else branches off `main`.
 
 1. `chore(ui): theme-aware text and icon colors` (Phase 0)
 2. `refactor(ui): typography and spacing tokens` (Phase 1)
