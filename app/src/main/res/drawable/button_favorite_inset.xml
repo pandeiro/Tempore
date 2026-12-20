@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Wraps the favorite selector for the player's 48dp touch target. Background
+    drawables stretch to the full view bounds (padding is ignored), so the 14dp
+    inset keeps the heart at its original ~20dp inside the bigger touch target.
+-->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/button_favorite_selector"
+    android:insetLeft="14dp"
+    android:insetTop="14dp"
+    android:insetRight="14dp"
+    android:insetBottom="14dp" />
