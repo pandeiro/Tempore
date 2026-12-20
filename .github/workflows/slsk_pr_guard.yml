@@ -1,0 +1,42 @@
+name: Fork Seam Guard (PR)
+
+# Runs the seam guard on every PR to main, before merge (PLAN.md D14).
+# The upstream PR workflow (github-pr.yml) only runs ./gradlew check, which
+# is how the UX-polish epic drifted past the seam budget unnoticed in
+# Dec 2026: the release train's guard diffed HEAD against itself because the
+# checkout had no upstream remote. This workflow is fork-owned (slsk_*.yml,
+# excluded from the seam budget) and needs no JDK — the guard is git + grep.
+# It fails closed without an upstream/main merge-base.
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-pr-guard-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UPSTREAM_REPO: https://github.com/eddyizm/tempus.git
+
+jobs:
+  seam-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Fetch upstream (seam guard merge-base)
+        run: |
+          git remote remove upstream 2>/dev/null || true
+          git remote add upstream "$UPSTREAM_REPO"
+          git fetch upstream --tags
+
+      - name: Seam guard
+        run: slsk/tools/check-seams.sh
