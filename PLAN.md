@@ -1528,7 +1528,7 @@ Numbered U1–U6 to avoid colliding with the binding D-series in §4.
 | 1 | Typography and spacing scale; home section-header component | merged (PR 2, PR 3) |
 | 2 | Motion system: nav transitions, artwork crossfade, queue item animations | merged (PR 4) |
 | 3 | Player screen: touch targets, chip hierarchy, lyrics, seek bar, rating (U2) | in progress (PR 5, `feat/ux-player`) |
-| 4 | Album-art color theming (U1, U4) | in progress (PR 6, `feat/ux-art-accent`) |
+| 4 | Album-art color theming (U1, U4) | merged (PR 6) |
 | 5 | AMOLED elevation ladder + responsive covers/insets | planned |
 | 6 | Soulseek module theming and list motion | planned |
 | 7 | Accessibility sweep: content descriptions, touch targets, TalkBack | planned |
