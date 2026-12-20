@@ -40,16 +40,17 @@
     </style>
 
     <style name="AppTheme.Amoled.SurfacesOnly" parent="">
-        <!-- Regular surface overriding -->
+        <!-- Elevation ladder (spec §10 phase 5): the canvas is pure black; the
+             container roles step up so raised surfaces read without overlays. -->
         <item name="colorSurface">@color/md_theme_amoled_surface_override</item>
-        <item name="colorSurfaceVariant">@color/md_theme_amoled_surface_override</item>
-        <item name="colorSurfaceContainerLowest">@color/md_theme_amoled_surface_override</item>
-        <item name="colorSurfaceContainerLow">@color/md_theme_amoled_surface_override</item>
-        <item name="colorSurfaceContainer">@color/md_theme_amoled_surface_override</item>
-        <item name="colorSurfaceContainerHigh">@color/md_theme_amoled_surface_override</item>
-        <item name="colorSurfaceContainerHighest">@color/md_theme_amoled_surface_override</item>
-        <item name="colorOutline">@color/md_theme_amoled_surface_override</item>
-        <item name="colorOutlineVariant">@color/md_theme_amoled_surface_override</item>
+        <item name="colorSurfaceVariant">@color/md_theme_amoled_surface_high</item>
+        <item name="colorSurfaceContainerLowest">@color/md_theme_amoled_surface_lowest</item>
+        <item name="colorSurfaceContainerLow">@color/md_theme_amoled_surface_low</item>
+        <item name="colorSurfaceContainer">@color/md_theme_amoled_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/md_theme_amoled_surface_high</item>
+        <item name="colorSurfaceContainerHighest">@color/md_theme_amoled_surface_highest</item>
+        <item name="colorOutline">@color/md_theme_amoled_surface_highest</item>
+        <item name="colorOutlineVariant">@color/md_theme_amoled_outline_variant</item>
 
         <!-- Extended surface overriding -->
         <item name="materialSwitchStyle">@style/Widget.App.MaterialSwitch.Amoled</item>
@@ -75,108 +76,108 @@
     </style>
 
     <style name="ThemeOverlay.App.BottomSheetDialog.Amoled" parent="ThemeOverlay.Material3.BottomSheetDialog">
-        <!-- This breaks Material3 default elevation -->
-        <item name="backgroundTint">@color/md_theme_amoled_surface_override</item>
-        <item name="elevationOverlayColor">@color/md_theme_amoled_surface_override</item>
+        <!-- Ladder step: the raised sheet sits on surfaceContainer -->
+        <item name="backgroundTint">@color/md_theme_amoled_surface_container</item>
+        <item name="elevationOverlayColor">@color/md_theme_amoled_surface_container</item>
         <item name="elevation">0dp</item>
         <item name="android:elevation">0dp</item>
-        <item name="android:background">@color/md_theme_amoled_surface_override</item>
+        <item name="android:background">@color/md_theme_amoled_surface_container</item>
         <item name="elevationOverlayEnabled">false</item>
 
         <!-- Regular surface overriding -->
-        <item name="colorSurface">@color/md_theme_amoled_surface_override</item>
-        <item name="colorSurfaceVariant">@color/md_theme_amoled_surface_override</item>
-        <item name="colorSurfaceContainerLowest">@color/md_theme_amoled_surface_override</item>
-        <item name="colorSurfaceContainerLow">@color/md_theme_amoled_surface_override</item>
-        <item name="colorSurfaceContainer">@color/md_theme_amoled_surface_override</item>
-        <item name="colorSurfaceContainerHigh">@color/md_theme_amoled_surface_override</item>
-        <item name="colorSurfaceContainerHighest">@color/md_theme_amoled_surface_override</item>
-        <item name="colorOutline">@color/md_theme_amoled_surface_override</item>
-        <item name="colorOutlineVariant">@color/md_theme_amoled_surface_override</item>
+        <item name="colorSurface">@color/md_theme_amoled_surface_container</item>
+        <item name="colorSurfaceVariant">@color/md_theme_amoled_surface_high</item>
+        <item name="colorSurfaceContainerLowest">@color/md_theme_amoled_surface_lowest</item>
+        <item name="colorSurfaceContainerLow">@color/md_theme_amoled_surface_low</item>
+        <item name="colorSurfaceContainer">@color/md_theme_amoled_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/md_theme_amoled_surface_high</item>
+        <item name="colorSurfaceContainerHighest">@color/md_theme_amoled_surface_highest</item>
+        <item name="colorOutline">@color/md_theme_amoled_surface_highest</item>
+        <item name="colorOutlineVariant">@color/md_theme_amoled_outline_variant</item>
     </style>
 
     <style name="Widget.App.BottomSheet.Amoled" parent="Widget.Material3.BottomSheet">
-        <!-- This breaks Material3 default elevation tint -->
-        <item name="backgroundTint">@color/md_theme_amoled_surface_override</item>
-        <item name="elevationOverlayColor">@color/md_theme_amoled_surface_override</item>
+        <!-- Ladder step: the raised sheet sits on surfaceContainer -->
+        <item name="backgroundTint">@color/md_theme_amoled_surface_container</item>
+        <item name="elevationOverlayColor">@color/md_theme_amoled_surface_container</item>
         <item name="elevation">0dp</item>
         <item name="android:elevation">0dp</item>
-        <item name="android:background">@color/md_theme_amoled_surface_override</item>
+        <item name="android:background">@color/md_theme_amoled_surface_container</item>
         <item name="elevationOverlayEnabled">false</item>
 
         <!-- Regular surface overriding -->
-        <item name="colorSurface">@color/md_theme_amoled_surface_override</item>
-        <item name="colorSurfaceVariant">@color/md_theme_amoled_surface_override</item>
-        <item name="colorSurfaceContainerLowest">@color/md_theme_amoled_surface_override</item>
-        <item name="colorSurfaceContainerLow">@color/md_theme_amoled_surface_override</item>
-        <item name="colorSurfaceContainer">@color/md_theme_amoled_surface_override</item>
-        <item name="colorSurfaceContainerHigh">@color/md_theme_amoled_surface_override</item>
-        <item name="colorSurfaceContainerHighest">@color/md_theme_amoled_surface_override</item>
-        <item name="colorOutline">@color/md_theme_amoled_surface_override</item>
-        <item name="colorOutlineVariant">@color/md_theme_amoled_surface_override</item>
+        <item name="colorSurface">@color/md_theme_amoled_surface_container</item>
+        <item name="colorSurfaceVariant">@color/md_theme_amoled_surface_high</item>
+        <item name="colorSurfaceContainerLowest">@color/md_theme_amoled_surface_lowest</item>
+        <item name="colorSurfaceContainerLow">@color/md_theme_amoled_surface_low</item>
+        <item name="colorSurfaceContainer">@color/md_theme_amoled_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/md_theme_amoled_surface_high</item>
+        <item name="colorSurfaceContainerHighest">@color/md_theme_amoled_surface_highest</item>
+        <item name="colorOutline">@color/md_theme_amoled_surface_highest</item>
+        <item name="colorOutlineVariant">@color/md_theme_amoled_outline_variant</item>
     </style>
 
     <style name="Widget.App.BottomNavigationView.Amoled" parent="Widget.Material3.BottomNavigationView">
-        <!-- This breaks Material3 default elevation tint -->
-        <item name="backgroundTint">@color/md_theme_amoled_surface_override</item>
-        <item name="elevationOverlayColor">@color/md_theme_amoled_surface_override</item>
+        <!-- Ladder step: the bar sits on surfaceContainer -->
+        <item name="backgroundTint">@color/md_theme_amoled_surface_container</item>
+        <item name="elevationOverlayColor">@color/md_theme_amoled_surface_container</item>
         <item name="elevation">0dp</item>
         <item name="android:elevation">0dp</item>
-        <item name="android:background">@color/md_theme_amoled_surface_override</item>
+        <item name="android:background">@color/md_theme_amoled_surface_container</item>
         <item name="elevationOverlayEnabled">false</item>
 
         <!-- Regular surface overriding -->
-        <item name="colorSurface">@color/md_theme_amoled_surface_override</item>
-        <item name="colorSurfaceVariant">@color/md_theme_amoled_surface_override</item>
-        <item name="colorSurfaceContainerLowest">@color/md_theme_amoled_surface_override</item>
-        <item name="colorSurfaceContainerLow">@color/md_theme_amoled_surface_override</item>
-        <item name="colorSurfaceContainer">@color/md_theme_amoled_surface_override</item>
-        <item name="colorSurfaceContainerHigh">@color/md_theme_amoled_surface_override</item>
-        <item name="colorSurfaceContainerHighest">@color/md_theme_amoled_surface_override</item>
-        <item name="colorOutline">@color/md_theme_amoled_surface_override</item>
-        <item name="colorOutlineVariant">@color/md_theme_amoled_surface_override</item>
+        <item name="colorSurface">@color/md_theme_amoled_surface_container</item>
+        <item name="colorSurfaceVariant">@color/md_theme_amoled_surface_high</item>
+        <item name="colorSurfaceContainerLowest">@color/md_theme_amoled_surface_lowest</item>
+        <item name="colorSurfaceContainerLow">@color/md_theme_amoled_surface_low</item>
+        <item name="colorSurfaceContainer">@color/md_theme_amoled_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/md_theme_amoled_surface_container</item>
+        <item name="colorSurfaceContainerHighest">@color/md_theme_amoled_surface_container</item>
+        <item name="colorOutline">@color/md_theme_amoled_surface_highest</item>
+        <item name="colorOutlineVariant">@color/md_theme_amoled_outline_variant</item>
     </style>
 
     <style name="ThemeOverlay.App.MaterialAlertDialog.Amoled" parent="ThemeOverlay.Material3.MaterialAlertDialog">
-        <!-- This breaks Material3 default elevation tint -->
-        <item name="backgroundTint">@color/md_theme_amoled_surface_override</item>
-        <item name="elevationOverlayColor">@color/md_theme_amoled_surface_override</item>
+        <!-- Ladder step: floating dialogs sit on surfaceContainerHigh -->
+        <item name="backgroundTint">@color/md_theme_amoled_surface_high</item>
+        <item name="elevationOverlayColor">@color/md_theme_amoled_surface_high</item>
         <item name="elevation">0dp</item>
         <item name="android:elevation">0dp</item>
-        <item name="android:background">@color/md_theme_amoled_surface_override</item>
+        <item name="android:background">@color/md_theme_amoled_surface_high</item>
         <item name="elevationOverlayEnabled">false</item>
 
         <!-- Regular surface overriding -->
-        <item name="colorSurface">@color/md_theme_amoled_surface_override</item>
-        <item name="colorSurfaceVariant">@color/md_theme_amoled_surface_override</item>
-        <item name="colorSurfaceContainerLowest">@color/md_theme_amoled_surface_override</item>
-        <item name="colorSurfaceContainerLow">@color/md_theme_amoled_surface_override</item>
-        <item name="colorSurfaceContainer">@color/md_theme_amoled_surface_override</item>
-        <item name="colorSurfaceContainerHigh">@color/md_theme_amoled_surface_override</item>
-        <item name="colorSurfaceContainerHighest">@color/md_theme_amoled_surface_override</item>
-        <item name="colorOutline">@color/md_theme_amoled_surface_override</item>
-        <item name="colorOutlineVariant">@color/md_theme_amoled_surface_override</item>
+        <item name="colorSurface">@color/md_theme_amoled_surface_high</item>
+        <item name="colorSurfaceVariant">@color/md_theme_amoled_surface_high</item>
+        <item name="colorSurfaceContainerLowest">@color/md_theme_amoled_surface_high</item>
+        <item name="colorSurfaceContainerLow">@color/md_theme_amoled_surface_high</item>
+        <item name="colorSurfaceContainer">@color/md_theme_amoled_surface_high</item>
+        <item name="colorSurfaceContainerHigh">@color/md_theme_amoled_surface_high</item>
+        <item name="colorSurfaceContainerHighest">@color/md_theme_amoled_surface_high</item>
+        <item name="colorOutline">@color/md_theme_amoled_surface_high</item>
+        <item name="colorOutlineVariant">@color/md_theme_amoled_surface_high</item>
     </style>
 
     <style name="ThemeOverlay.App.Dialog.Amoled" parent="ThemeOverlay.Material3.Dialog">
-        <!-- This breaks Material3 default elevation tint -->
-        <item name="backgroundTint">@color/md_theme_amoled_surface_override</item>
-        <item name="elevationOverlayColor">@color/md_theme_amoled_surface_override</item>
+        <!-- Ladder step: floating dialogs sit on surfaceContainerHigh -->
+        <item name="backgroundTint">@color/md_theme_amoled_surface_high</item>
+        <item name="elevationOverlayColor">@color/md_theme_amoled_surface_high</item>
         <item name="elevation">0dp</item>
         <item name="android:elevation">0dp</item>
-        <item name="android:background">@color/md_theme_amoled_surface_override</item>
+        <item name="android:background">@color/md_theme_amoled_surface_high</item>
         <item name="elevationOverlayEnabled">false</item>
 
         <!-- Regular surface overriding -->
-        <item name="colorSurface">@color/md_theme_amoled_surface_override</item>
-        <item name="colorSurfaceVariant">@color/md_theme_amoled_surface_override</item>
-        <item name="colorSurfaceContainerLowest">@color/md_theme_amoled_surface_override</item>
-        <item name="colorSurfaceContainerLow">@color/md_theme_amoled_surface_override</item>
-        <item name="colorSurfaceContainer">@color/md_theme_amoled_surface_override</item>
-        <item name="colorSurfaceContainerHigh">@color/md_theme_amoled_surface_override</item>
-        <item name="colorSurfaceContainerHighest">@color/md_theme_amoled_surface_override</item>
-        <item name="colorOutline">@color/md_theme_amoled_surface_override</item>
-        <item name="colorOutlineVariant">@color/md_theme_amoled_surface_override</item>
+        <item name="colorSurface">@color/md_theme_amoled_surface_high</item>
+        <item name="colorSurfaceVariant">@color/md_theme_amoled_surface_high</item>
+        <item name="colorSurfaceContainerLowest">@color/md_theme_amoled_surface_high</item>
+        <item name="colorSurfaceContainerLow">@color/md_theme_amoled_surface_high</item>
+        <item name="colorSurfaceContainer">@color/md_theme_amoled_surface_high</item>
+        <item name="colorSurfaceContainerHigh">@color/md_theme_amoled_surface_high</item>
+        <item name="colorSurfaceContainerHighest">@color/md_theme_amoled_surface_high</item>
+        <item name="colorOutline">@color/md_theme_amoled_surface_high</item>
+        <item name="colorOutlineVariant">@color/md_theme_amoled_surface_high</item>
     </style>
 
     <style name="ThemeOverlay.App.MaterialSwitch.Amoled" parent="">
