@@ -1187,6 +1187,34 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
   sentinel's dry-run now also exercises the guard for real (it fetches upstream), and
   a red guard there means "register the new divergence", not "shrink the epic".
 
+### 2026-12-20 — Album-art accent fix: vivid buckets beat concentrated dark buckets (branch `fix/artwork-accent`)
+
+- **Device-verified bug** (the eyeball pass PR 6 asked for): playing *Gris-Gris*
+  (Dr. John) showed no accent — pixel samples of the player screenshot: cover art
+  itself `#CC4C2A` (saturated orange), but backdrop-top neutral `#2A2930` (R−B = −6,
+  where a 30% orange blend should be ≈ +30) and the seek bar's played portion
+  `#241614` (near-black, scrubber likewise). Control case on the same build/session:
+  Terry Callier's (placeholder) art produced played bar `#0058D3`, exactly the
+  simulated top bucket — so application mechanics (Glide bitmap → scrim gradient →
+  `setPlayedColor`) worked; *selection* failed for this cover.
+- **Root cause**: `ArtworkAccent.fromPixels` scored buckets
+  `count × (0.35 + saturation)`. On photographic covers the vivid colour fragments
+  across many 4-bit buckets while dark smoke/background concentrates in a few; the
+  concentrated dark bucket (`#241815`, 800 px in simulation × 0.77) beat each orange
+  fragment. The PR 6 unit tests used solid colours and never exercised fragmentation.
+- **Fix** (`ArtworkAccent.java`): tiered picking — tier 1 bright+vivid
+  (`max ≥ 64`, `saturation ≥ 0.25`, score `count × (0.15 + sat²)`), tier 2
+  dark-but-vivid, tier 3 the original score for anything left; grey fallback
+  unchanged. A near-black bucket can no longer outrank a vivid one on a dark theme.
+- **Tests** (`ArtworkAccentTest`): regression case reproducing the Gris-Gris shape
+  (400 px concentrated dark vs orange fragmented over 5 buckets → orange wins;
+  old scoring picks the dark bucket) + tier-2 case (dark vivid beats larger grey).
+  Existing four tests unchanged and green.
+- **Verification**: `ArtworkAccentTest` green on both flavors; release build
+  `-PtemporeRc=15` installed on the Pixel 10a over Wi-Fi ADB and re-checked on the
+  same track — played bar and backdrop now sample orange (see PR description).
+  Merged after PR #25 (D14) via a trivial PLAN.md log rebase keeping both entries.
+
 ## 7. Backlog (post-MVP candidates)
 
 - Revisit `POST /transfers/downloads/batches` when the server upgrades past slskd 0.26.x

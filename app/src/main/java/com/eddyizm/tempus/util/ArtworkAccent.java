@@ -4,9 +4,15 @@ package com.eddyizm.tempus.util;
  * Picks an accent colour out of cover art without pulling in a palette library.
  *
  * <p>Pixels are bucketed at 4 bits per channel; transparent, near-black and
- * near-white pixels are ignored, and the winning bucket is biased towards
- * saturation so the result reads as a colour instead of a grey. Pure integer
- * math on purpose, so it is unit-testable on the JVM.</p>
+ * near-white pixels are ignored. Buckets are picked in tiers: vivid buckets
+ * (bright and saturated) first, then dark-but-vivid ones, then the largest
+ * remaining bucket. The tiering matters on photographic covers, where a
+ * vivid colour fragments across many buckets while dark smoke/background
+ * concentrates in a few — a plain count×saturation score let a near-black
+ * bucket win on the Gris-Gris cover (device-verified 2026-12-20: played bar
+ * came out #241614 instead of the cover's orange), leaving the player
+ * backdrop neutral and the seek bar near-invisible on the dark theme.
+ * Pure integer math on purpose, so it is unit-testable on the JVM.</p>
  */
 public final class ArtworkAccent {
 
@@ -49,7 +55,13 @@ public final class ArtworkAccent {
             sumB[bucket] += b;
         }
 
+        // Tier 1: vivid buckets — bright enough to read as a tint on the dark
+        // player surface, saturated enough not to be a grey. Tier 2: vivid but
+        // dark. Tier 3: anything left, by the original count×saturation score.
+        // A higher tier always beats a lower one, however large the lower
+        // tier's concentrated bucket is.
         int best = -1;
+        int bestTier = Integer.MAX_VALUE;
         double bestScore = -1;
         for (int i = 0; i < BUCKETS; i++) {
             if (count[i] == 0) continue;
@@ -61,8 +73,20 @@ public final class ArtworkAccent {
             int min = Math.min(r, Math.min(g, b));
             double saturation = max == 0 ? 0 : (double) (max - min) / max;
 
-            double score = count[i] * (0.35 + saturation);
-            if (score > bestScore) {
+            int tier;
+            double score;
+            if (max >= 64 && saturation >= 0.25) {
+                tier = 1;
+                score = count[i] * (0.15 + saturation * saturation);
+            } else if (saturation >= 0.25) {
+                tier = 2;
+                score = count[i] * (0.15 + saturation * saturation);
+            } else {
+                tier = 3;
+                score = count[i] * (0.35 + saturation);
+            }
+            if (tier < bestTier || (tier == bestTier && score > bestScore)) {
+                bestTier = tier;
                 bestScore = score;
                 best = i;
             }
