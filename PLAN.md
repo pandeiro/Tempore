@@ -929,6 +929,31 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
   `0` while the request was still in flight. It now starts with no value; the page shows
   "Loading…" until the response and "No albums" (with an error log) if it really is empty.
 
+### 2026-12-20 — UX polish PR 7: AMOLED elevation ladder + responsive grids (spec §10, branch `feat/ux-amoled`)
+
+- **AMOLED ladder**: the AMOLED overlay styles flattened every surface role to
+  `#000000`, so cards, the bottom bar, sheets and dialogs were invisible against the
+  canvas. They now step up from pure black without elevation overlays: container
+  `#131313`, high `#1C1C1C`, highest `#262626`, outlineVariant `#2C2C2C`. Bottom bar,
+  bottom sheet and dialogs each take their M3 step; the canvas, window and bars stay
+  pure black.
+- **Compose mapping**: `TemporeColorScheme` still used the deprecated `ColorScheme`
+  constructor, which defaulted the container roles to `surface` (all black). It now
+  builds on `darkColorScheme().copy(...)` and maps the five container roles plus
+  surfaceDim/Bright from the live theme, so the Compose home/library ride the ladder
+  (the queue's shared scheme already did). This also removes the deprecation warning.
+- **Responsive grids**: the home "Jump back in" + genre grids and the library cover
+  grid hardcoded 2 columns. A new `rememberGridColumns()` (2 compact / 3 ≥600dp /
+  4 ≥840dp, pure helper `gridColumnsFor` for tests) drives all three.
+- **Insets**: untouched. The home overhang padding hack still does its job; any inset
+  rework stays out of this PR.
+- **Verified**: `assembleTempusDebug`, `assembleDegoogledDebug`,
+  `testTempusDebugUnitTest`, `testDegoogledDebugUnitTest`, `lintTempusDebug`,
+  `lintDegoogledDebug` green. On the emulator (AMOLED pref set): home and player show
+  the ladder (nav bar/cards read above the black canvas; the player sheet is
+  art-accented per PR 6); `wm size 1600x2424` → 3 columns, `2400x2424` → 4, then reset;
+  standard dark unaffected.
+
 ### 2026-12-18 — UX polish PR 6: album-art accent (spec §10, branch `feat/ux-art-accent`)
 
 - **U1**: new "Album-art accent" switch in the UI settings (default on) and
@@ -1529,7 +1554,7 @@ Numbered U1–U6 to avoid colliding with the binding D-series in §4.
 | 2 | Motion system: nav transitions, artwork crossfade, queue item animations | merged (PR 4) |
 | 3 | Player screen: touch targets, chip hierarchy, lyrics, seek bar, rating (U2) | in progress (PR 5, `feat/ux-player`) |
 | 4 | Album-art color theming (U1, U4) | merged (PR 6) |
-| 5 | AMOLED elevation ladder + responsive covers/insets | planned |
+| 5 | AMOLED elevation ladder + responsive covers/insets | in progress (PR 7, `feat/ux-amoled`) |
 | 6 | Soulseek module theming and list motion | planned |
 | 7 | Accessibility sweep: content descriptions, touch targets, TalkBack | planned |
 

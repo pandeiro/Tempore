@@ -52,6 +52,7 @@ import com.eddyizm.tempus.subsonic.models.Playlist
 import com.eddyizm.tempus.ui.components.rememberDataSavingMode
 import com.eddyizm.tempus.ui.components.rememberAppColorScheme
 import com.github.pandeiro.tempore.ui.components.SectionHeader
+import com.github.pandeiro.tempore.ui.rememberGridColumns
 import com.eddyizm.tempus.util.Preferences
 
 /** Every user action the Home tab can take; the fragment owns the implementations. */
@@ -181,9 +182,13 @@ fun TemporeHomeScreen(
 
 /** Compact 2-column grid, up to 8 tiles (spec §9.3 item 1). */
 @Composable
-private fun JumpBackInGrid(tiles: List<TemporeHomeViewModel.Tile>, onAlbumClick: (TemporeHomeViewModel.Tile) -> Unit) {
+private fun JumpBackInGrid(
+    tiles: List<TemporeHomeViewModel.Tile>,
+    onAlbumClick: (TemporeHomeViewModel.Tile) -> Unit,
+) {
+    val columns = rememberGridColumns()
     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-        tiles.chunked(2).forEach { rowTiles ->
+        tiles.chunked(columns).forEach { rowTiles ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 rowTiles.forEach { tile ->
                     Box(modifier = Modifier.weight(1f)) {
@@ -354,8 +359,9 @@ private fun ContinueListeningRow(points: List<Preferences.ResumePoint>, onResume
 
 @Composable
 private fun GenresGrid(tiles: List<GenreTile>, onGenreClick: (GenreTile) -> Unit) {
+    val columns = rememberGridColumns()
     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-        tiles.chunked(2).forEach { rowTiles ->
+        tiles.chunked(columns).forEach { rowTiles ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 rowTiles.forEach { tile ->
                     GenreTileCard(tile, Modifier.weight(1f), onGenreClick)

@@ -41,6 +41,7 @@ import com.eddyizm.tempus.subsonic.models.Playlist
 import com.eddyizm.tempus.ui.components.rememberDataSavingMode
 import com.eddyizm.tempus.ui.components.rememberAppColorScheme
 import com.eddyizm.tempus.util.Preferences
+import com.github.pandeiro.tempore.ui.rememberGridColumns
 
 /** Chip identities for the Library list (spec §9.6). */
 enum class TemporeLibraryChip { PLAYLISTS, ALBUMS, ARTISTS, LIKED, DOWNLOADED }
@@ -244,6 +245,7 @@ private fun SortableGridList(
     onToggleLayout: () -> Unit,
     rowContent: @Composable (Int) -> Unit,
 ) {
+    val columns = rememberGridColumns()
     Column {
         Row(
             modifier = Modifier
@@ -274,7 +276,7 @@ private fun SortableGridList(
         if (count == 0) return@Column
         if (isGrid) {
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                (0 until count).chunked(2).forEach { rowIndices ->
+                (0 until count).chunked(columns).forEach { rowIndices ->
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         rowIndices.forEach { index ->
                             Box(modifier = Modifier.weight(1f)) {

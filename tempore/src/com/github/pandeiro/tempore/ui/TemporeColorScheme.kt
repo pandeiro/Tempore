@@ -1,6 +1,7 @@
 package com.github.pandeiro.tempore.ui
 
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
@@ -24,7 +25,10 @@ fun rememberTemporeColorScheme(): ColorScheme {
     fun c(attr: Int): Color = Color(MaterialColors.getColor(decor, attr, 0xFF000000.toInt()))
 
     val primary = c(com.google.android.material.R.attr.colorPrimary)
-    return ColorScheme(
+    // Built on a dark shell and fully overridden from the live theme, so every
+    // visible role follows light/dark/AMOLED exactly like the XML screens. The
+    // container roles carry the AMOLED elevation ladder.
+    return darkColorScheme().copy(
         primary = primary,
         onPrimary = c(com.google.android.material.R.attr.colorOnPrimary),
         primaryContainer = c(com.google.android.material.R.attr.colorPrimaryContainer),
@@ -54,5 +58,12 @@ fun rememberTemporeColorScheme(): ColorScheme {
         outline = c(com.google.android.material.R.attr.colorOutline),
         outlineVariant = c(com.google.android.material.R.attr.colorOutlineVariant, 0x00000000.toInt()),
         scrim = Color.Transparent,
+        surfaceDim = c(android.R.attr.colorBackground),
+        surfaceBright = c(com.google.android.material.R.attr.colorSurfaceContainerHigh),
+        surfaceContainerLowest = c(com.google.android.material.R.attr.colorSurfaceContainerLowest),
+        surfaceContainerLow = c(com.google.android.material.R.attr.colorSurfaceContainerLow),
+        surfaceContainer = c(com.google.android.material.R.attr.colorSurfaceContainer),
+        surfaceContainerHigh = c(com.google.android.material.R.attr.colorSurfaceContainerHigh),
+        surfaceContainerHighest = c(com.google.android.material.R.attr.colorSurfaceContainerHighest),
     )
 }
