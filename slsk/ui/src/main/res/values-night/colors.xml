@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Night variants for the Soulseek palette: the light-mode tints and status
+         tones wash out on black backgrounds, so dark (AMOLED included) gets its
+         own values. Same roles as values/colors.xml. -->
+    <color name="slsk_result_tint">#1E007E8B</color>
+    <color name="slsk_badge_pill">#20FFFFFF</color>
+    <color name="slsk_status_good">#81C784</color>
+    <color name="slsk_status_bad">#E57373</color>
+    <color name="slsk_status_warn">#FFB74D</color>
+</resources>

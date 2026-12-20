@@ -6,8 +6,11 @@ import android.app.Application
 import android.content.Intent
 import android.os.Bundle
 import android.util.Patterns
+import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.github.pandeiro.tempore.slsk.core.secure.SlskdConfig
 import kotlinx.coroutines.Dispatchers
@@ -26,6 +29,7 @@ class SlskSettingsActivity : androidx.appcompat.app.AppCompatActivity() {
         super.onCreate(savedInstanceState)
         bind = SlskActivitySettingsBinding.inflate(layoutInflater)
         setContentView(bind.root)
+        applySystemBarInsets()
 
         bind.slskSettingsBaseUrl.setText(SlskSessionAccess.currentConfig()?.baseUrl ?: "")
         bind.slskSettingsPinnedCert.setText(SlskSessionAccess.currentConfig()?.pinnedCertSha256 ?: "")
@@ -66,6 +70,27 @@ class SlskSettingsActivity : androidx.appcompat.app.AppCompatActivity() {
         bind.slskSettingsTest.setOnClickListener { testConnection() }
         bind.slskSettingsSave.setOnClickListener { save() }
         bind.slskSettingsOpenActivity.setOnClickListener { openActivity() }
+    }
+
+    /**
+     * This standalone activity has no toolbar/AppBar to consume the status-bar inset,
+     * so pad the content myself (same pattern as LoginActivity/LanPlaybackActivity).
+     * Applying it to android.R.id.content also covers the activity fragment added
+     * over this screen by [openActivity].
+     */
+    private fun applySystemBarInsets() {
+        val content = findViewById<View>(android.R.id.content) ?: return
+        ViewCompat.setOnApplyWindowInsetsListener(content) { view, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
+            view.setPadding(
+                maxOf(systemBars.left, cutout.left),
+                maxOf(systemBars.top, cutout.top),
+                maxOf(systemBars.right, cutout.right),
+                maxOf(systemBars.bottom, cutout.bottom),
+            )
+            insets
+        }
     }
 
     private fun normalizeBaseUrl(raw: String): String {
