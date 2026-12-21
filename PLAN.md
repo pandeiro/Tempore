@@ -1299,8 +1299,17 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
   blends + decor gradient on accent-ready and restore everything in
   `onDestroyView`. Artist accent loads by backdrop URL (artist art has no
   `coverArtId`). Playlist page is a new seam (U9).
-- **Budget**: measured delta recorded at PR time; cap raised per D14 with the
-  measured numbers (new helper + playlist seams are the new files).
+- **Budget**: measured 144 files / 4,755 added lines (new helper + playlist seam;
+  only +1 file, +325 lines over the Phase 7 state). Cap raised per D14: lines
+  4,600 → 5,000 (~5% over measured), files stay 150. Seams U6–U9 registered.
+- **Verification** (emulator `tempore_api37`, debug build, light + dark):
+  status-strip pixel samples — Home baseline `#FEFBFF` vs album `#BEDCC4` (light) /
+  `#1E3D27` (dark), artist (B&W) `#BDBBBE`, artist (color) `#EEDEDC`, playlist
+  mosaic `#DCCAC2`; miniplayer header takes the track tint on Home; back-navigation
+  restores the plain surface strip (Library shot). Player regression-checked
+  (backdrop/seek bar unchanged). Both-flavor builds + unit tests + lint
+  (incl. `:slsk:ui:lintDebug`) + seam guard green. AMOLED matrix and a physical-
+  device pass remain follow-ups (emulator default theme here is dynamic light/dark).
 
 ## 7. Backlog (post-MVP candidates)
 
