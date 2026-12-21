@@ -1311,6 +1311,23 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
   (incl. `:slsk:ui:lintDebug`) + seam guard green. AMOLED matrix and a physical-
   device pass remain follow-ups (emulator default theme here is dynamic light/dark).
 
+### 2026-12-20 — §11 follow-ups: artist hero proportion + fullscreen cover viewer (branch `feat/accent-bars`)
+
+- **Artist hero fade**: the §11 scrim over the artist backdrop reused the player's
+  translucent-to-opaque gradient, washing the photo out (emulator: Abbey Lincoln /
+  A Tribe Called Quest heroes barely visible vs the Library tiles). New
+  `artistHeroScrimGradient` in the applier: accent tint concentrated at the top
+  (status strip continuity), transparent through the middle (photo untouched), and
+  only a light surface fade in the bottom title zone — upstream's own top gradient
+  still darkens behind the toolbar as before. Player scrim unchanged.
+- **Fullscreen cover viewer**: tapping the album cover (album page) or the artwork
+  (player, previously inert per P1) opens a fork-owned fullscreen viewer
+  (`tempore/…/ui/CoverViewerActivity`, PhotoView via the S2 hook's dependency block)
+  loading the cover at viewport resolution (`getCoverArt` at the display's max
+  dimension, fit-center, pinch/pan zoom, tap/back dismisses, system bars hidden).
+  Album cover gets a "Show cover" content description (it is now a control).
+  Manifest entry is an R1 amendment; viewer code/layout are fork-owned.
+
 ## 7. Backlog (post-MVP candidates)
 
 - Revisit `POST /transfers/downloads/batches` when the server upgrades past slskd 0.26.x
@@ -1838,3 +1855,13 @@ status-icon contrast flips.
 **Budget.** New files: the applier and the playlist fragment/layout seams. Cap raised
 with the measured delta at PR time (D14 process); recorded in `slsk/SEAMS.md` (U6+)
 and `slsk/tools/check-seams.sh` anchors.
+
+**Follow-up (2026-12-20).** The artist-page scrim initially reused the player's
+fade-to-opaque gradient, washing out artist photos (emulator-verified). The artist
+hero now uses a dedicated proportion (tint concentrated at the top, transparent
+middle, light surface fade only in the title zone; upstream's own top gradient is
+unchanged). Tapping the album cover on the album page or the artwork in the player
+opens a fullscreen cover viewer at viewport resolution (fork-owned activity in
+`tempore/`, PhotoView from the S2 hook; manifest entry under R1). The player artwork
+is therefore no longer inert (supersedes the P1 "artwork itself is inert" note for
+the tap target only — swipe paging and all controls are unchanged).
