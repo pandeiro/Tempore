@@ -959,14 +959,22 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
   merge; the copies exist so `slsk/ui` compiles standalone) now drive the graph action
   and both deep-link `NavOptions` in `SlskSeams`. `SlskResultsFragment.openActivity`
   navigates via the action id so the graph animations apply.
-- **Verification caveat**: the emulator-side slskd setup could not be completed -
-  the settings screen stores the API key through Android Keystore and scripted taps
-  into those fields were unreliable. The color changes are resource-qualifier swaps
-  (the proven mechanism) and the motion wiring is code-reviewed, but the slsk screens'
-  dark-mode visuals need an on-device pass after slskd is configured.
+- **Verification caveat (closed 2026-12-20)**: the original pass was emulator-side
+  only — the slskd setup could not be completed there (Keystore-backed API key,
+  unreliable scripted taps), so dark-mode visuals needed an on-device pass. Done
+  after the rebase onto merged PRs #25/#26: release `-PtemporeRc=16` on the Pixel 10a
+  over Wi-Fi ADB — results screen reopened live from slskd (night badge pills,
+  `#81C784` free-slot/status tones and teal card wash all readable on black),
+  activity screen reached via the new graph action (live completed folders, handoff
+  chips), and `SlskSettingsActivity` heading now clears the status bar. (Navidrome
+  itself was unreachable that evening — unrelated to this change; slskd was fine.)
+  Motion itself can't be judged from stills; the wiring is code-reviewed and the
+  action/deep-link navigations exercised above ran without error.
 - **Verified**: `assembleTempusDebug`, `assembleDegoogledDebug`,
-  `testTempusDebugUnitTest`, `testDegoogledDebugUnitTest`, `lintTempusDebug`,
-  `lintDegoogledDebug` green.
+  `testTempusDebugUnitTest`, `testDegoogledDebugUnitTest`, `:slsk:core:testDebugUnitTest`,
+  `lintTempusDebug`, `lintDegoogledDebug` green after rebase; `check-seams.sh` green
+  at the D14 cap (142 files / 4,368 lines — this phase touches only `slsk/`, outside
+  the budget).
 
 ### 2026-12-20 — UX polish PR 7: AMOLED elevation ladder + responsive grids (spec §10, branch `feat/ux-amoled`)
 
