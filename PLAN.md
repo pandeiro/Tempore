@@ -1331,8 +1331,10 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
   force-centered any axis where the scaled image was smaller than the view
   (portrait: vertically until ~2.2×), fighting the pinch focal point on every
   scale event — the image jumped toward screen center instead of staying under
-  the fingers. `clampTranslation` now only edge-clamps into the legal range
-  (fit matrix still centers at 1×); focal zoom/pan tracking is preserved.
+  the fingers. The rule now lives in a pure `CoverZoomClamp.delta` (no
+  re-centering; edge-clamp only; fit matrix still centers at 1×), unit-tested
+  (`CoverZoomClampTest`: inside-rect gets no delta, edge cases for smaller and
+  larger rects) and called from the viewer's `clampTranslation`.
 
 ## 7. Backlog (post-MVP candidates)
 

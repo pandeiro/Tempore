@@ -109,21 +109,13 @@ class CoverViewerActivity : Activity() {
     private fun clampTranslation(image: ImageView) {
         val rect = RectF()
         matrix.mapRect(rect)
-        var dx = 0f
-        var dy = 0f
-        if (rect.width() <= image.width) {
-            dx = rect.left.coerceIn(0f, image.width - rect.width()) - rect.left
-        } else {
-            if (rect.left > 0) dx = -rect.left
-            if (rect.right < image.width) dx = image.width - rect.right
+        val delta = CoverZoomClamp.delta(
+            rect.left, rect.top, rect.right, rect.bottom,
+            image.width.toFloat(), image.height.toFloat(),
+        )
+        if (delta[0] != 0f || delta[1] != 0f) {
+            matrix.postTranslate(delta[0], delta[1])
         }
-        if (rect.height() <= image.height) {
-            dy = rect.top.coerceIn(0f, image.height - rect.height()) - rect.top
-        } else {
-            if (rect.top > 0) dy = -rect.top
-            if (rect.bottom < image.height) dy = image.height - rect.bottom
-        }
-        matrix.postTranslate(dx, dy)
     }
 
     private fun setZoom(image: ImageView, targetScale: Float, focusX: Float, focusY: Float) {
