@@ -6,10 +6,14 @@ package com.github.pandeiro.tempore.ui
  * Pure math on purpose so it is JVM-testable: the viewer converts the
  * matrix-mapped image rect and asks for the delta that keeps it inside the
  * view. It deliberately does NOT re-center axes where the image is smaller
- * than the view — after a focal pinch/double-tap zoom that would fight the
- * focal point and jump the image toward screen center (device-reported bug,
- * 2026-12-21). The fit matrix centers at 1x; from there the rect may freely
- * range until its edges reach the view bounds.
+ * than the view during gestures — after a focal pinch/double-tap zoom that
+ * would fight the focal point and jump the image toward screen center
+ * (device-reported bug, 2026-12-21). The fit matrix centers at 1x; from there
+ * the rect may freely range until its edges reach the view bounds.
+ *
+ * After a gesture ends the viewer calls this with `centerSmaller = true` to
+ * settle letterboxed axes back to center (animated), while `false` is the
+ * edge-only rule used to bound oversized axes.
  */
 object CoverZoomClamp {
 
@@ -18,12 +22,15 @@ object CoverZoomClamp {
      * Both are 0 when the rect is already inside the legal range.
      */
     @JvmStatic
+    @JvmOverloads
     fun delta(left: Float, top: Float, right: Float, bottom: Float,
-              viewWidth: Float, viewHeight: Float): FloatArray {
+              viewWidth: Float, viewHeight: Float,
+              centerSmaller: Boolean = false): FloatArray {
         val width = right - left
         val height = bottom - top
         val dx = if (width <= viewWidth) {
-            left.coerceIn(0f, viewWidth - width) - left
+            if (centerSmaller) (viewWidth - width) / 2f - left
+            else left.coerceIn(0f, viewWidth - width) - left
         } else {
             when {
                 left > 0f -> -left
@@ -32,7 +39,8 @@ object CoverZoomClamp {
             }
         }
         val dy = if (height <= viewHeight) {
-            top.coerceIn(0f, viewHeight - height) - top
+            if (centerSmaller) (viewHeight - height) / 2f - top
+            else top.coerceIn(0f, viewHeight - height) - top
         } else {
             when {
                 top > 0f -> -top
