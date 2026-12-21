@@ -43,6 +43,9 @@ import com.eddyizm.tempus.ui.activity.MainActivity;
 import com.eddyizm.tempus.ui.adapter.SongHorizontalAdapter;
 import com.eddyizm.tempus.ui.dialog.PlaylistChooserDialog;
 import com.eddyizm.tempus.ui.dialog.RatingDialog;
+import android.graphics.Bitmap;
+
+import com.eddyizm.tempus.util.AlbumArtAccentApplier;
 import com.eddyizm.tempus.util.AssetLinkUtil;
 import com.eddyizm.tempus.util.Constants;
 import com.eddyizm.tempus.util.DownloadUtil;
@@ -147,6 +150,8 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
 
     @Override
     public void onDestroyView() {
+        clearAlbumAccent();
+        accentCoverId = null;
         removePendingArtistObserver();
         super.onDestroyView();
         bind = null;
@@ -384,10 +389,61 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
         });
     }
 
+    // Album-art accent through the system bars (spec §11, seam U7): the header
+    // sector and pinned toolbar take the cover blend, and the window decor
+    // gradient carries it through the transparent status strip. Everything is
+    // restored in onDestroyView.
+    private String accentCoverId;
+
+    private void applyAlbumAccent(@Nullable String coverArtId) {
+        if (bind == null || getActivity() == null) return;
+        if (!Preferences.isAlbumArtAccentEnabled()
+                || coverArtId == null || coverArtId.isEmpty()) {
+            accentCoverId = null;
+            clearAlbumAccent();
+            return;
+        }
+        if (coverArtId.equals(accentCoverId)) return;
+        accentCoverId = coverArtId;
+        AlbumArtAccentApplier.loadByCoverId(requireContext().getApplicationContext(), coverArtId,
+                new AlbumArtAccentApplier.Listener() {
+                    @Override
+                    public void onAccent(@NonNull Bitmap bitmap, int accent) {
+                        if (bind == null || getActivity() == null) return;
+                        if (!coverArtId.equals(accentCoverId)) return;
+                        int surface = AlbumArtAccentApplier.surfaceColor(requireContext());
+                        bind.albumInfoSector.setBackground(
+                                AlbumArtAccentApplier.headerGradient(accent, surface));
+                        bind.animToolbar.setBackgroundColor(
+                                AlbumArtAccentApplier.topBlend(accent, surface));
+                        AlbumArtAccentApplier.applyDecorTint(requireActivity(), accent);
+                    }
+
+                    @Override
+                    public void onCleared() {
+                        if (bind != null && coverArtId.equals(accentCoverId)) {
+                            clearAlbumAccent();
+                        }
+                    }
+                });
+    }
+
+    private void clearAlbumAccent() {
+        if (bind != null && getContext() != null) {
+            bind.albumInfoSector.setBackground(null);
+            bind.animToolbar.setBackgroundColor(
+                    AlbumArtAccentApplier.surfaceColor(requireContext()));
+        }
+        if (getActivity() != null) {
+            AlbumArtAccentApplier.restoreDecorTint(requireActivity());
+        }
+    }
+
     private void initBackCover() {
         albumPageViewModel.getAlbum().observe(getViewLifecycleOwner(), album -> {
             if (bind != null && album != null) {
                 CustomGlideRequest.Builder.from(requireContext(), album.getCoverArtId(), CustomGlideRequest.ResourceType.Album).build().into(bind.albumCoverImageView);
+                applyAlbumAccent(album.getCoverArtId());
             }
         });
     }
