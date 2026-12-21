@@ -25,10 +25,10 @@
         <action
             android:id="@+id/slsk_action_results_to_activity"
             app:destination="@+id/slskActivityFragment"
-            app:enterAnim="@animator/ux_axis_x_in"
-            app:exitAnim="@animator/ux_axis_x_out"
-            app:popEnterAnim="@animator/ux_axis_x_back_in"
-            app:popExitAnim="@animator/ux_axis_x_back_out" />
+            app:enterAnim="@animator/slsk_ux_axis_x_in"
+            app:exitAnim="@animator/slsk_ux_axis_x_out"
+            app:popEnterAnim="@animator/slsk_ux_axis_x_back_in"
+            app:popExitAnim="@animator/slsk_ux_axis_x_back_out" />
     </fragment>
 
     <fragment

@@ -955,8 +955,9 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
   activity fragment opened over settings.
 - **List motion**: the results→activity action had no transition and deep-link
   navigations skipped animations by construction. Library-local copies of the lateral
-  shared-axis animators (the app module owns the same-named resources and wins at
-  merge; the copies exist so `slsk/ui` compiles standalone) now drive the graph action
+  shared-axis animators (`slsk_ux_axis_x_*` — the `slsk_` prefix is required by
+  `:slsk:ui` lint; the app module owns the unprefixed originals from PR 4) now drive
+  the graph action
   and both deep-link `NavOptions` in `SlskSeams`. `SlskResultsFragment.openActivity`
   navigates via the action id so the graph animations apply.
 - **Verification caveat (closed 2026-12-20)**: the original pass was emulator-side
