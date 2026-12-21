@@ -21,6 +21,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaBrowser
 import androidx.media3.session.SessionToken
 import com.eddyizm.tempus.databinding.InnerFragmentPlayerCoverBinding
+import com.github.pandeiro.tempore.ui.CoverViewerActivity
 import com.eddyizm.tempus.lan.LanRemoteSession
 import com.eddyizm.tempus.service.MediaManager
 import com.eddyizm.tempus.service.MediaService
@@ -80,8 +81,21 @@ class PlayerCoverFragment : Fragment() {
                         }
                     },
                     onCoverClick = {
-                        // The cover overlay is gone: the artwork is inert, actions
-                        // live in ⋮ and the bottom row.
+                        // §11 follow-up: tapping the artwork opens the fullscreen
+                        // cover viewer (actions still live in ⋮ and the bottom row;
+                        // swipe paging is unaffected).
+                        val child = queueItems.getOrNull(currentPlayingIndex)
+                        val coverId = child?.coverArtId ?: radioStationCoverArtId
+                        val radioUrl = radioStationArtworkUri?.toString()
+                        if (!coverId.isNullOrEmpty()) {
+                            startActivity(
+                                CoverViewerActivity.intent(requireContext(), coverId, null, child?.title)
+                            )
+                        } else if (isRadioStation && radioUrl != null) {
+                            startActivity(
+                                CoverViewerActivity.intent(requireContext(), null, radioUrl, child?.title)
+                            )
+                        }
                     }
                 )
             }

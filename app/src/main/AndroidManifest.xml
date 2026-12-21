@@ -124,6 +124,13 @@
                 android:resource="@xml/widget_info"/>
         </receiver>
 
+        <!-- Fullscreen cover viewer (spec §11 follow-up, fork-owned tempore/ activity). -->
+        <activity
+            android:name="com.github.pandeiro.tempore.ui.CoverViewerActivity"
+            android:exported="false"
+            android:label="@string/tempore_cover_art"
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
+
         <provider
             android:name=".provider.AlbumArtContentProvider"
             android:authorities="${applicationId}.albumart.provider"

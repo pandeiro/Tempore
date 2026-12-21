@@ -1322,7 +1322,7 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
   still darkens behind the toolbar as before. Player scrim unchanged.
 - **Fullscreen cover viewer**: tapping the album cover (album page) or the artwork
   (player, previously inert per P1) opens a fork-owned fullscreen viewer
-  (`tempore/…/ui/CoverViewerActivity`, PhotoView via the S2 hook's dependency block)
+  (`tempore/…/ui/CoverViewerActivity`, self-contained matrix pinch/pan zoom — no new dependency: PhotoView is JitPack-only and would not resolve on demand)
   loading the cover at viewport resolution (`getCoverArt` at the display's max
   dimension, fit-center, pinch/pan zoom, tap/back dismisses, system bars hidden).
   Album cover gets a "Show cover" content description (it is now a control).
@@ -1862,6 +1862,6 @@ hero now uses a dedicated proportion (tint concentrated at the top, transparent
 middle, light surface fade only in the title zone; upstream's own top gradient is
 unchanged). Tapping the album cover on the album page or the artwork in the player
 opens a fullscreen cover viewer at viewport resolution (fork-owned activity in
-`tempore/`, PhotoView from the S2 hook; manifest entry under R1). The player artwork
+`tempore/` with built-in matrix pinch/pan zoom; manifest entry under R1). The player artwork
 is therefore no longer inert (supersedes the P1 "artwork itself is inert" note for
 the tap target only — swipe paging and all controls are unchanged).

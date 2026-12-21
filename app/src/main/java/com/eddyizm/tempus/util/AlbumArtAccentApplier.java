@@ -107,6 +107,21 @@ public final class AlbumArtAccentApplier {
                 new int[]{top, middle, surface});
     }
 
+    /**
+     * Artist-hero scrim (spec §11 follow-up): the accent tint is concentrated
+     * at the top (status-strip continuity), the middle is transparent so the
+     * photo stays fully visible, and only the bottom title zone fades toward
+     * surface. The player's fade-to-opaque scrim washed artist photos out.
+     */
+    public static GradientDrawable artistHeroScrimGradient(int accentColor, int surface) {
+        int top = ColorUtils.setAlphaComponent(topBlend(accentColor, surface), 0x99);
+        int upperMid = ColorUtils.setAlphaComponent(midBlend(accentColor, surface), 0x40);
+        int fadeStart = 0x00000000;
+        int bottom = ColorUtils.setAlphaComponent(surface, 0xA6);
+        return new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{top, upperMid, fadeStart, bottom});
+    }
+
     /** Opaque gradient for header sectors and the window decor. */
     public static GradientDrawable headerGradient(int accentColor, int surface) {
         return new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,

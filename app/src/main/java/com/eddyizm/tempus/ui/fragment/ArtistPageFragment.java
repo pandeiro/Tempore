@@ -167,7 +167,7 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
                         if (!backdropId.equals(accentBackdropId)) return;
                         int surface = AlbumArtAccentApplier.surfaceColor(requireContext());
                         bind.artistBackdropAccentScrim.setBackground(
-                                AlbumArtAccentApplier.scrimGradient(accent, surface));
+                                AlbumArtAccentApplier.artistHeroScrimGradient(accent, surface));
                         bind.collapsingToolbar.setBackgroundColor(
                                 AlbumArtAccentApplier.topBlend(accent, surface));
                         AlbumArtAccentApplier.applyDecorTint(requireActivity(), accent);
