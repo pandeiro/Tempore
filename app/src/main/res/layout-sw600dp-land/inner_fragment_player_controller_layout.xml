@@ -286,6 +286,7 @@ app:layout_constraintEnd_toEndOf="parent"
 
     <ImageButton
         android:id="@+id/exo_shuffle"
+        android:contentDescription="@string/content_description_shuffle_button"
         android:layout_width="32dp"
         android:layout_height="32dp"
         android:layout_marginStart="@dimen/space_24"
@@ -300,6 +301,7 @@ app:layout_constraintEnd_toEndOf="parent"
 
     <ImageButton
         android:id="@+id/exo_rew"
+        android:contentDescription="@string/player_cd_rewind"
         android:layout_width="42dp"
         android:layout_height="42dp"
         android:background="?attr/selectableItemBackgroundBorderless"
@@ -313,6 +315,7 @@ app:layout_constraintEnd_toEndOf="parent"
 
     <ImageButton
         android:id="@+id/exo_prev"
+        android:contentDescription="@string/player_cd_previous_track"
         android:layout_width="42dp"
         android:layout_height="42dp"
         android:background="?attr/selectableItemBackgroundBorderless"
@@ -326,6 +329,7 @@ app:layout_constraintEnd_toEndOf="parent"
 
     <ImageButton
         android:id="@id/exo_play_pause"
+        android:contentDescription="@string/player_cd_play_pause"
         style="@style/ExoStyledControls.Button.Center.PlayPause"
         android:layout_width="80dp"
         android:layout_height="80dp"
@@ -337,6 +341,7 @@ app:layout_constraintEnd_toEndOf="parent"
 
     <ImageButton
         android:id="@+id/exo_next"
+        android:contentDescription="@string/player_cd_next_track"
         android:layout_width="42dp"
         android:layout_height="42dp"
         android:background="?attr/selectableItemBackgroundBorderless"
@@ -350,6 +355,7 @@ app:layout_constraintEnd_toEndOf="parent"
 
     <ImageButton
         android:id="@+id/exo_ffwd"
+        android:contentDescription="@string/player_cd_fast_forward"
         android:layout_width="42dp"
         android:layout_height="42dp"
         android:background="?attr/selectableItemBackgroundBorderless"
@@ -363,6 +369,7 @@ app:layout_constraintEnd_toEndOf="parent"
 
     <ImageButton
         android:id="@+id/exo_repeat_toggle"
+        android:contentDescription="@string/player_cd_repeat"
         android:layout_width="32dp"
         android:layout_height="32dp"
         android:layout_marginEnd="@dimen/space_24"
@@ -417,6 +424,7 @@ app:layout_constraintEnd_toEndOf="parent"
         <!-- Lyrics: -->
         <ImageButton
             android:id="@+id/player_open_lyrics_button"
+            android:contentDescription="@string/player_cd_lyrics"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:padding="@dimen/space_16"
@@ -430,6 +438,7 @@ app:layout_constraintEnd_toEndOf="parent"
         <!-- Info: -->
         <ImageButton
             android:id="@+id/player_info_track"
+            android:contentDescription="@string/player_cd_track_info"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:padding="@dimen/space_16"
@@ -443,6 +452,7 @@ app:layout_constraintEnd_toEndOf="parent"
         <!-- Queue: last element of the horizontal spread chain -->
         <ImageButton
             android:id="@+id/player_open_queue_button"
+            android:contentDescription="@string/player_cd_queue"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:padding="@dimen/space_16"

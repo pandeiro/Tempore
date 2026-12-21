@@ -8,6 +8,7 @@
 
     <ImageView
         android:id="@+id/player_header_media_cover_image"
+        android:contentDescription="@null"
         android:layout_width="42dp"
         android:layout_height="42dp"
         android:layout_gravity="center"
@@ -79,6 +80,7 @@
 
     <ImageButton
         android:id="@+id/player_header_bookmark_media_button"
+        android:contentDescription="@string/player_cd_bookmark"
         android:layout_width="28dp"
         android:layout_height="28dp"
         android:layout_marginStart="@dimen/space_4"
@@ -92,6 +94,7 @@
 
     <ImageButton
         android:id="@+id/player_header_rewind_media_button"
+        android:contentDescription="@string/player_cd_rewind"
         android:layout_width="28dp"
         android:layout_height="28dp"
         android:layout_marginStart="@dimen/space_4"
@@ -121,6 +124,7 @@
 
     <ImageButton
         android:id="@+id/player_header_next_media_button"
+        android:contentDescription="@string/player_cd_next_track"
         android:layout_width="28dp"
         android:layout_height="28dp"
         android:layout_marginStart="@dimen/space_12"
@@ -133,6 +137,7 @@
 
     <ImageButton
         android:id="@+id/player_header_fast_forward_media_button"
+        android:contentDescription="@string/player_cd_fast_forward"
         android:layout_width="28dp"
         android:layout_height="28dp"
         android:layout_marginStart="@dimen/space_12"

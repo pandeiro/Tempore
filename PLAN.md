@@ -1252,6 +1252,38 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
   same track — played bar and backdrop now sample orange (see PR description).
   Merged after PR #25 (D14) via a trivial PLAN.md log rebase keeping both entries.
 
+### 2026-12-20 — UX polish Phase 7 (scoped batch): content descriptions in seamed files + fork-owned semantics (spec §10, branch `feat/ux-a11y`)
+
+- **Audit**: upstream layouts carry 164 baseline-suppressed `ContentDescription`
+  lint issues in 65 files. Split by the D14 registry: **55 issues in 9
+  already-seamed files** (the four player-controller variants, header sheet, song
+  dialog/artist page/search/lyrics singletons) fit the current cap with no new
+  files; the other 109 across 56 new files would raise the cap to ~205 files —
+  deferred as a separate measured decision (owner-approved scope 2026-12-20).
+- **Upstream layouts**: every unlabeled `ImageButton`/`ImageView` in those 9 files
+  now has `android:contentDescription` — real labels for controls (overflow/shuffle
+  reuse existing strings; 10 new `player_cd_*` strings for rewind/previous/next/
+  fast-forward/play-pause/repeat/lyrics/track-info/queue/bookmark, default locale
+  only per R2), `@null` for decorative art/empty-state images whose adjacent text
+  carries the information. The 55 corresponding `lint-baseline.xml` entries are
+  surgically removed (deletions only; baseline otherwise untouched).
+- **Fork-owned Compose** (`tempore/`): section titles are `heading()` semantics;
+  Browse pills, the Library sort label and the grid/list toggle are now ≥48dp
+  targets (were ~28dp text-clickables), and the toggle glyph (`⊞`/`☰`) gets a real
+  label ("Switch to list/grid view"); Home/Library tiles merge descendant
+  semantics into one TalkBack node (cover descriptions emptied where the adjacent
+  title text already carries the name, avoiding double announcement).
+- **Fork-owned layouts** (`slsk/ui`): search-row remove (✕) target 40dp → 48dp
+  (glyph size unchanged via padding).
+- **Verified**: both-flavor debug builds + unit tests, `:slsk:core` tests,
+  `lintTempusDebug`/`lintDegoogledDebug` (baseline now 55 entries lighter),
+  `:slsk:ui:lintDebug`, and `check-seams.sh` (143 files — `lint-baseline.xml` joins
+  the diff with deletions only, no new upstream files; +62 added lines) all green;
+  release build installed on the Pixel 10a over
+  Wi-Fi ADB (rc=18) and screens re-checked visually. A final TalkBack pass with
+  speech on is still owed — semantics changes were verified by lint + node
+  inspection, not by ear.
+
 ## 7. Backlog (post-MVP candidates)
 
 - Revisit `POST /transfers/downloads/batches` when the server upgrades past slskd 0.26.x
@@ -1680,8 +1712,8 @@ Numbered U1–U6 to avoid colliding with the binding D-series in §4.
 | 3 | Player screen: touch targets, chip hierarchy, lyrics, seek bar, rating (U2) | merged (PR 5 + icon-size fix PR 22) |
 | 4 | Album-art color theming (U1, U4) | merged (PR 6) |
 | 5 | AMOLED elevation ladder + responsive covers/insets | merged (PR 7) |
-| 6 | Soulseek module theming and list motion | in progress (PR 8, `feat/ux-slsk-theme`; all-slsk/ changes, no new upstream seams) |
-| 7 | Accessibility sweep: content descriptions, touch targets, TalkBack | planned |
+| 6 | Soulseek module theming and list motion | merged (PR 8, `feat/ux-slsk-theme`) |
+| 7 | Accessibility sweep: content descriptions, touch targets, TalkBack | in progress (PR 9: seamed-files + fork-owned batch; remaining 109 baseline descriptions in 56 new files deferred pending a cap-raise decision) |
 
 ### 10.3 Documentation contract (part of every PR)
 

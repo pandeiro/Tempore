@@ -27,6 +27,8 @@
     <string name="tempore_library_folders">Folders</string>
     <string name="tempore_library_genres">Genres</string>
     <string name="tempore_library_liked_songs">Liked songs</string>
+    <string name="tempore_library_switch_to_list">Switch to list view</string>
+    <string name="tempore_library_switch_to_grid">Switch to grid view</string>
     <string name="tempore_library_sort_az">A–Z</string>
     <string name="tempore_library_sort_recently_added">Recently added</string>
     <string name="tempore_library_sort_recently_played">Recently played</string>

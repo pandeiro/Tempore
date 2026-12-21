@@ -16,6 +16,7 @@
         <!-- Header -->
         <ImageView
             android:id="@+id/song_cover_image_view"
+            android:contentDescription="@null"
             android:layout_width="54dp"
             android:layout_height="54dp"
             android:layout_margin="2dp"
