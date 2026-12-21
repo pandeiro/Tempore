@@ -1327,6 +1327,14 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
   dimension, fit-center, pinch/pan zoom, tap/back dismisses, system bars hidden).
   Album cover gets a "Show cover" content description (it is now a control).
   Manifest entry is an R1 amendment; viewer code/layout are fork-owned.
+- **Pinch displacement fix** (device-reported): the viewer's translation clamp
+  force-centered any axis where the scaled image was smaller than the view
+  (portrait: vertically until ~2.2×), fighting the pinch focal point on every
+  scale event — the image jumped toward screen center instead of staying under
+  the fingers. The rule now lives in a pure `CoverZoomClamp.delta` (no
+  re-centering; edge-clamp only; fit matrix still centers at 1×), unit-tested
+  (`CoverZoomClampTest`: inside-rect gets no delta, edge cases for smaller and
+  larger rects) and called from the viewer's `clampTranslation`.
 
 ## 7. Backlog (post-MVP candidates)
 
