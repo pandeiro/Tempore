@@ -46,6 +46,7 @@ import com.eddyizm.tempus.ui.dialog.RatingDialog;
 import android.graphics.Bitmap;
 
 import com.eddyizm.tempus.util.AlbumArtAccentApplier;
+import com.github.pandeiro.tempore.ui.CoverViewerActivity;
 import com.eddyizm.tempus.util.AssetLinkUtil;
 import com.eddyizm.tempus.util.Constants;
 import com.eddyizm.tempus.util.DownloadUtil;
@@ -444,6 +445,14 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
             if (bind != null && album != null) {
                 CustomGlideRequest.Builder.from(requireContext(), album.getCoverArtId(), CustomGlideRequest.ResourceType.Album).build().into(bind.albumCoverImageView);
                 applyAlbumAccent(album.getCoverArtId());
+                bind.albumCoverImageView.setContentDescription(getString(com.eddyizm.tempus.R.string.tempore_cover_show));
+                bind.albumCoverImageView.setOnClickListener(v -> {
+                    String coverId = album.getCoverArtId();
+                    if (coverId != null && !coverId.isEmpty()) {
+                        startActivity(CoverViewerActivity.intent(
+                                requireContext(), coverId, null, album.getName()));
+                    }
+                });
             }
         });
     }
