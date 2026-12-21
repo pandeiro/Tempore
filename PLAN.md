@@ -1327,14 +1327,22 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
   dimension, fit-center, pinch/pan zoom, tap/back dismisses, system bars hidden).
   Album cover gets a "Show cover" content description (it is now a control).
   Manifest entry is an R1 amendment; viewer code/layout are fork-owned.
-- **Pinch displacement fix** (device-reported): the viewer's translation clamp
-  force-centered any axis where the scaled image was smaller than the view
-  (portrait: vertically until ~2.2×), fighting the pinch focal point on every
-  scale event — the image jumped toward screen center instead of staying under
-  the fingers. The rule now lives in a pure `CoverZoomClamp.delta` (no
-  re-centering; edge-clamp only; fit matrix still centers at 1×), unit-tested
-  (`CoverZoomClampTest`: inside-rect gets no delta, edge cases for smaller and
-  larger rects) and called from the viewer's `clampTranslation`.
+- **Pinch displacement fix** (device-reported, two rounds): (a) the viewer's
+  translation clamp force-centered any axis where the scaled image was smaller
+  than the view, fighting the pinch focal point; (b) after that, the edge clamp
+  still bounded letterboxed axes on every scale step (pinching toward the lower
+  edge shoved the image back down) and panning didn't track the active pointer
+  across pointer up/down (stale delta → reposition). Final gesture pipeline:
+  pure focal transform while fingers are down (no translation clamp in
+  `onScale`, no clamp in pan), animated `settle()` on ACTION_UP/ACTION_CANCEL
+  (`centerSmaller = true` centers letterboxed axes, oversized axes edge-clamp,
+  ≤1.02× snaps to the fit matrix), active-pointer tracking by id across
+  POINTER_DOWN/UP, and pan only with one finger/not scaling/zoomed. The clamp
+  rule remains pure `CoverZoomClamp.delta(..., centerSmaller)` (unit-tested,
+  8 cases: inside-rect no-delta, edges, settle centering). Synthetic pinch
+  cannot be driven on the emulator (virtio sendevent is a no-op; injected
+  input can't hit the double-tap window), so device validation is the user's
+  finger test.
 
 ## 7. Backlog (post-MVP candidates)
 

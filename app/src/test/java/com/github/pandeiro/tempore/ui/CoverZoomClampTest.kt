@@ -71,4 +71,29 @@ class CoverZoomClampTest {
         )
         assertArrayEquals(floatArrayOf(0f, 0f), d, 0.001f)
     }
+
+    // Gesture end (settle): letterboxed axes center, oversized axes still edge-clamp.
+    @Test
+    fun settleCentersSmallerAxisAndClampsOversizedAxis() {
+        // Width oversized and pushed past the left edge; height smaller and
+        // off-center after a focal pinch near the bottom.
+        val d = CoverZoomClamp.delta(
+            left = 120f, top = 900f, right = 2120f, bottom = 1900f,
+            viewWidth = viewW, viewHeight = viewH,
+            centerSmaller = true,
+        )
+        // x: edge-clamp -120; y: center 1000px-tall rect in 2424 -> top 712 (delta -188)
+        assertArrayEquals(floatArrayOf(-120f, -188f), d, 0.001f)
+    }
+
+    @Test
+    fun settleAtFitIsZeroDelta() {
+        val d = CoverZoomClamp.delta(
+            left = 0f, top = 680f, right = 1080f, bottom = 1742f,
+            viewWidth = viewW, viewHeight = viewH,
+            centerSmaller = true,
+        )
+        // height = 1062; centered top = (2424 - 1062) / 2 = 681 -> delta +1
+        assertArrayEquals(floatArrayOf(0f, 1f), d, 0.001f)
+    }
 }
