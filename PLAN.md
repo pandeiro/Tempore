@@ -287,6 +287,7 @@ is exercised at feature milestones against the real servers.
 | D12 | Fork keystore mirrored into GitHub Actions secrets (encrypted, set 2026-11-26) | required for CI-signed releases; personal fork key whose exposure surface is "GitHub Actions"; alternative (hand-signing every build) defeats the automation |
 | D13 | Bottom bar is Home / Search / Library. Downloads moves into Library as a filter (spec §9.5–§9.6, owner-approved 2026-12-01) | Matches the Spotify/Qobuz model. Search is a main destination, not a toolbar icon, and downloads are a view of your library rather than a place of their own. Downloads keeps its tab until the Library filter ships (§9.8) |
 | D14 | Embrace the divergence: the seam guard is a registry + tripwire, not austerity (spec §2.5, owner-approved 2026-12-20). Budget ≤150 files / ≤4600 added lines (~5% over the measured 142 / 4315); every upstream touch needs a `slsk/SEAMS.md` row + anchor in the same PR; cap raises only with measured delta + dated log entry. The guard fails closed without the `upstream/main` merge-base, and CI fetches upstream before running it (release train + new `slsk_pr_guard.yml`) | The §9/§10 epics intentionally restyled shared upstream surfaces (theme/motion/player) — pretending the delta was still ≤64 files made the guard red locally while CI diffed HEAD against itself and stayed green for a dozen prereleases. Honest registration beats a fake budget: sync conflicts are managed at the seams (SEAMS.md re-application notes), not avoided by keeping the delta artificially tiny |
+| D15 | Album-art accent extends through the system bars on music-context screens: player (existing), miniplayer header, album page, artist page, playlist page (spec §11, owner-approved 2026-12-20). Mechanism is draw-behind (transparent bars + window decor-background gradient), never `window.statusBarColor` (no-op on Android 15+/targetSdk 36). Every application restores prior backgrounds on exit; the `album_art_accent` preference gates all of it | The accent identity should feel continuous: the player already paints through the status bar because its sheet is full-height; album/artist/playlist headers are the same "now browsing this artwork" context and get the same treatment via the window decor background that shows through the transparent status strip. Global tinting (Home/Library with no album context) and the queue sheet are deferred — no honest artwork to derive from there |
 
 ## 5. Merged spec reference (from the 2026-11-07 drafts; now the only copy)
 
@@ -1284,6 +1285,23 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
   speech on is still owed — semantics changes were verified by lint + node
   inspection, not by ear.
 
+### 2026-12-20 — Album-art accent through the system bars (spec §11, branch `feat/accent-bars`)
+
+- **Scope (owner-approved)**: extend the PR 6/U4 album-art accent from the player to
+  the miniplayer header, album page, artist page and playlist page, including the
+  status-bar strip (draw-behind via window decor background — `statusBarColor` is
+  a no-op at targetSdk 36). Deferred: queue-sheet tint, global Home/Library tint,
+  player status-icon contrast flips (Tier 0).
+- **Implementation**: shared `AlbumArtAccentApplier` (new seam U6) extracting the
+  player's existing Glide-96px → `ArtworkAccent` → blend pipeline, plus decor-tint
+  save/restore; player refactored onto it (no visual change), miniplayer header
+  tinted from the same callback; album/artist/playlist fragments apply header
+  blends + decor gradient on accent-ready and restore everything in
+  `onDestroyView`. Artist accent loads by backdrop URL (artist art has no
+  `coverArtId`). Playlist page is a new seam (U9).
+- **Budget**: measured delta recorded at PR time; cap raised per D14 with the
+  measured numbers (new helper + playlist seams are the new files).
+
 ## 7. Backlog (post-MVP candidates)
 
 - Revisit `POST /transfers/downloads/batches` when the server upgrades past slskd 0.26.x
@@ -1748,3 +1766,66 @@ a seam file is touched) plus a manual matrix: phone portrait, tablet landscape,
 light/dark/AMOLED, dynamic color on and off, gesture navigation. Any new color pair gets
 an AA (4.5:1) contrast check. Later phases add their own evidence (frame timings for
 motion and blur, TalkBack pass for accessibility).
+
+## 11. Album-art accent through the system bars (2026-12-20, decision D15)
+
+Goal: the album-art accent (U1/U4, PR #20 + fix PR #26) should read as one continuous
+surface from the status bar down on every screen that is *about* a piece of artwork —
+not just inside the player body.
+
+**Mechanism.** Bars are already transparent (`ManualEdgeToEdge` Api29+:
+`setDecorFitsSystemWindows(false)` + transparent `statusBarColor`/`navigationBarColor`,
+and `MainActivity.fixUpEdgeToEdge()` pads `android.R.id.content` below the status bar,
+consuming the status-bar inset for descendants). At targetSdk 36 (Android 16),
+`window.statusBarColor` is enforced-transparent/no-op, so tinting must be done by
+*drawing behind* the bars:
+
+- The **player** already does this implicitly: its bottom sheet is full-height, so the
+  backdrop image + scrim gradient cover the status strip (verified in device
+  screenshots — gradient visible behind the clock).
+- Other screens get it explicitly: while the screen is resumed with an accent ready,
+  the activity window's **decor background** is set to an opaque accent→surface
+  gradient. Fragment roots are opaque, so the decor only shows through the transparent
+  system-bar strips (and the content root's top padding region) — exactly the strips
+  we want to tint, top color at the status bar, surface color at the navigation bar.
+  The original decor background is saved on first apply and restored on exit.
+
+**Shared applier (seam U6).** `AlbumArtAccentApplier` (new file in `util/`):
+96px Glide load by `coverArtId` (album/playlist/player) or by URL (artist backdrop),
+`ArtworkAccent.fromPixels`, blend/gradient construction matching the player's existing
+ratios (top = 30% accent over surface α≈0.7 for scrims over imagery; opaque blends for
+decor/header backgrounds), decor save/restore, and a stale-result guard (a load that
+resolves after the screen moved to another artwork is dropped). The player callback is
+refactored onto it with no intended visual change, and additionally tints the
+miniplayer header (`player_header_layout`) so the accent is visible app-wide whenever
+a track is loaded.
+
+**Screens.**
+
+- *Album page* (seam P2-3 file): accent from the album's `coverArtId`; tint the
+  `album_info_sector` header with a vertical blend gradient, the pinned toolbar with
+  the solid top blend (so the collapsed state keeps the color), and the decor
+  gradient. Restore header/toolbar backgrounds (null / surface) and decor in
+  `onDestroyView`.
+- *Artist page* (seam S12 files): new scrim view over `artist_backdrop_image_view`;
+  accent from the backdrop URL; scrim gradient over the image + decor gradient.
+  Restore both on destroy.
+- *Playlist page* (new seams U9): accent from the playlist cover; header-sector blend
+  + decor gradient, restored on destroy. (Playlist mosaic covers that are collages
+  will extract a blended accent — acceptable, same mechanism as player placeholders.)
+
+**Rules.** The `album_art_accent` preference gates every surface (existing player
+semantics: disabled/null cover ⇒ backdrop cleared, scrim/bar colors back to theme,
+decor restored). No screen may leave a decor tint behind after `onDestroyView` —
+the back-navigation restore shot is part of verification. Light-theme blends stay
+light (30% accent over light surface), dark/AMOLED blends stay dark; status-icon
+appearance is *not* flipped per accent (Tier 0 deferred: it needs sheet-expanded
+signaling to restore correctly).
+
+**Deferred.** Queue-sheet tint (Compose state plumbing), tinting Home/Library with no
+album context, playlist/artist follow-ups in notifications (system-owned), player
+status-icon contrast flips.
+
+**Budget.** New files: the applier and the playlist fragment/layout seams. Cap raised
+with the measured delta at PR time (D14 process); recorded in `slsk/SEAMS.md` (U6+)
+and `slsk/tools/check-seams.sh` anchors.
