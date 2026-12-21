@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -24,6 +25,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
@@ -221,15 +224,20 @@ private fun cycleSort(
 
 @Composable
 private fun BrowsePill(label: String, onClick: () -> Unit) {
-    Text(
-        label,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
+    Box(
         modifier = Modifier
+            .defaultMinSize(minHeight = 48.dp)
             .clip(RoundedCornerShape(8.dp))
             .clickable { onClick() }
             .padding(horizontal = 8.dp, vertical = 4.dp),
-    )
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+        )
+    }
 }
 
 /**
@@ -253,25 +261,40 @@ private fun SortableGridList(
                 .padding(start = 16.dp, end = 16.dp, top = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                stringResource(sortLabel),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
+            Box(
                 modifier = Modifier
+                    .defaultMinSize(minHeight = 48.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .clickable { onSort() }
                     .padding(horizontal = 8.dp, vertical = 4.dp),
-            )
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    stringResource(sortLabel),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
             Spacer(modifier = Modifier.weight(1f))
-            Text(
-                if (isGrid) "⊞" else "☰",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
+            val toggleLabel = stringResource(
+                if (isGrid) R.string.tempore_library_switch_to_list
+                else R.string.tempore_library_switch_to_grid,
+            )
+            Box(
                 modifier = Modifier
+                    .defaultMinSize(minHeight = 48.dp)
+                    .semantics { contentDescription = toggleLabel }
                     .clip(RoundedCornerShape(8.dp))
                     .clickable { onToggleLayout() }
                     .padding(horizontal = 8.dp, vertical = 4.dp),
-            )
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    if (isGrid) "⊞" else "☰",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
         }
         if (count == 0) return@Column
         if (isGrid) {
@@ -310,11 +333,12 @@ private fun MediaTile(
     if (isGrid) {
         Column(
             modifier = Modifier
+                .semantics(mergeDescendants = true) {}
                 .clickable { onClick() },
         ) {
             CoverArt(
                 coverArtId = coverArtId,
-                contentDescription = title,
+                contentDescription = "",
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(1f)
@@ -330,13 +354,14 @@ private fun MediaTile(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .semantics(mergeDescendants = true) {}
                 .clickable { onClick() }
                 .padding(vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             CoverArt(
                 coverArtId = coverArtId,
-                contentDescription = title,
+                contentDescription = "",
                 modifier = Modifier
                     .size(56.dp)
                     .clip(RoundedCornerShape(8.dp)),
@@ -368,6 +393,7 @@ private fun LikedContent(
                     .padding(horizontal = 16.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .semantics(mergeDescendants = true) {}
                     .clickable { callbacks.onLikedSongsPlay() }
                     .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -381,7 +407,7 @@ private fun LikedContent(
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_favorite),
-                        contentDescription = stringResource(R.string.tempore_library_liked_songs),
+                        contentDescription = null, // adjacent text carries the label
                         tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(28.dp),
                     )
@@ -411,11 +437,12 @@ private fun LikedContent(
                     Column(
                         modifier = Modifier
                             .width(GRID_TILE.dp)
+                            .semantics(mergeDescendants = true) {}
                             .clickable { callbacks.onAlbumClick(album) },
                     ) {
                         CoverArt(
                             coverArtId = album.coverArtId,
-                            contentDescription = album.name.orEmpty(),
+                            contentDescription = "",
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .aspectRatio(1f)
@@ -443,12 +470,13 @@ private fun LikedContent(
                     Column(
                         modifier = Modifier
                             .width(GRID_TILE.dp)
+                            .semantics(mergeDescendants = true) {}
                             .clickable { callbacks.onArtistClick(artist) },
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         CoverArt(
                             coverArtId = artist.coverArtId,
-                            contentDescription = artist.name.orEmpty(),
+                            contentDescription = "",
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .aspectRatio(1f)

@@ -6,6 +6,7 @@
 
     <ImageView
         android:id="@+id/empty_description_image_view"
+        android:contentDescription="@null"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:adjustViewBounds="true"

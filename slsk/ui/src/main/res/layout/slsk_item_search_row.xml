@@ -52,11 +52,11 @@
 
     <ImageView
         android:id="@+id/slsk_row_remove"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/slsk_search_remove_recent"
-        android:padding="10dp"
+        android:padding="14dp"
         android:src="@drawable/slsk_ic_close"
         android:visibility="gone" />
 </LinearLayout>

@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -249,13 +250,14 @@ private fun MixesRow(seeds: List<TemporeHomeViewModel.Tile>, onMixClick: (Tempor
             Column(
                 modifier = Modifier
                     .width(CAROUSEL_TILE_SIZE.dp)
+                    .semantics(mergeDescendants = true) {}
                     .clickable { onMixClick(seed) }
                     .padding(4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 CoverArt(
                     coverArtId = seed.coverArtId,
-                    contentDescription = seed.title,
+                    contentDescription = "",
                     modifier = Modifier
                         .size(CAROUSEL_TILE_SIZE.dp - 8.dp)
                         .clip(RoundedCornerShape(12.dp)),
@@ -288,13 +290,14 @@ private fun RediscoverRow(songs: List<Child>, onRediscoverClick: (List<Child>, I
             Column(
                 modifier = Modifier
                     .width(CAROUSEL_TILE_SIZE.dp)
+                    .semantics(mergeDescendants = true) {}
                     .clickable { onRediscoverClick(songs, index) }
                     .padding(4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 CoverArt(
                     coverArtId = song.coverArtId,
-                    contentDescription = song.title ?: "",
+                    contentDescription = "",
                     modifier = Modifier
                         .size(CAROUSEL_TILE_SIZE.dp - 8.dp)
                         .clip(RoundedCornerShape(12.dp)),
@@ -331,13 +334,14 @@ private fun ContinueListeningRow(points: List<Preferences.ResumePoint>, onResume
                     .width(260.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .semantics(mergeDescendants = true) {}
                     .clickable { onResumePointClick(point) }
                     .padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 CoverArt(
                     coverArtId = point.coverArtId,
-                    contentDescription = point.title ?: "",
+                    contentDescription = "",
                     modifier = Modifier
                         .size(64.dp)
                         .clip(RoundedCornerShape(8.dp)),
@@ -382,6 +386,7 @@ private fun GenreTileCard(tile: GenreTile, modifier: Modifier, onGenreClick: (Ge
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
             .background(container)
+            .semantics(mergeDescendants = true) {}
             .clickable { onGenreClick(tile) }
             .padding(horizontal = 12.dp, vertical = 14.dp),
     ) {
@@ -452,13 +457,14 @@ private fun PlaylistRow(playlists: List<Playlist>, onPlaylistClick: (Playlist) -
             Column(
                 modifier = Modifier
                     .width(CAROUSEL_TILE_SIZE.dp)
+                    .semantics(mergeDescendants = true) {}
                     .clickable { onPlaylistClick(playlist) }
                     .padding(4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 CoverArt(
                     coverArtId = playlist.coverArtId,
-                    contentDescription = playlist.name ?: "",
+                    contentDescription = "",
                     modifier = Modifier
                         .size(CAROUSEL_TILE_SIZE.dp - 8.dp)
                         .clip(RoundedCornerShape(12.dp)),
@@ -491,11 +497,12 @@ private fun CoverTile(
             .then(
                 if (size > 0.dp) Modifier.width(size) else Modifier
             )
+            .semantics(mergeDescendants = true) {}
             .clickable { onClick() },
     ) {
         CoverArt(
             coverArtId = coverArtId,
-            contentDescription = title,
+            contentDescription = "",
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
