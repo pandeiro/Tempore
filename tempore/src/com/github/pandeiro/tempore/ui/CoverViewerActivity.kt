@@ -1,5 +1,6 @@
 package com.github.pandeiro.tempore.ui
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -10,7 +11,6 @@ import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.widget.ImageView
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -31,7 +31,7 @@ import kotlin.math.min
  * pinch zooms (to 5x), drag pans while zoomed, double-tap toggles 1x/2.5x,
  * and a tap while unzoomed (or Back) dismisses.
  */
-class CoverViewerActivity : AppCompatActivity() {
+class CoverViewerActivity : Activity() {
 
     private val matrix = Matrix()
     private val baseMatrix = Matrix()
@@ -144,7 +144,7 @@ class CoverViewerActivity : AppCompatActivity() {
             }
         })
         val gestureDetector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
-            override fun onSingleTapUp(e: MotionEvent): Boolean {
+            override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
                 if (currentScale() / baseScale <= 1.01f) finish()
                 return true
             }
