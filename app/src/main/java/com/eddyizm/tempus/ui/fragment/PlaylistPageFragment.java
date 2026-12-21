@@ -31,6 +31,8 @@ import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.bumptech.glide.load.resource.bitmap.GranularRoundedCorners;
+import android.graphics.Bitmap;
+
 import com.eddyizm.tempus.R;
 import com.eddyizm.tempus.databinding.FragmentPlaylistPageBinding;
 import com.eddyizm.tempus.glide.CustomGlideRequest;
@@ -38,6 +40,8 @@ import com.eddyizm.tempus.helper.ThemeHelper;
 import com.eddyizm.tempus.interfaces.ClickCallback;
 import com.eddyizm.tempus.service.MediaManager;
 import com.eddyizm.tempus.subsonic.models.Child;
+import com.eddyizm.tempus.util.AlbumArtAccentApplier;
+import com.eddyizm.tempus.util.Preferences;
 import com.eddyizm.tempus.subsonic.models.Playlist;
 import com.eddyizm.tempus.service.MediaService;
 import com.eddyizm.tempus.ui.activity.MainActivity;
@@ -189,6 +193,8 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
 
     @Override
     public void onDestroyView() {
+        clearPlaylistAccent();
+        accentCoverId = null;
         super.onDestroyView();
         if (playlistMissingDialog != null && playlistMissingDialog.isShowing()) playlistMissingDialog.dismiss();
         playlistMissingDialog = null;
@@ -365,6 +371,55 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
                         });
     }
 
+    // Album-art accent through the system bars (spec §11, seam U9): tint the
+    // info sector + pinned toolbar and the window decor while this page is
+    // shown; everything restored in onDestroyView.
+    private String accentCoverId;
+
+    private void applyPlaylistAccent(@Nullable String coverArtId) {
+        if (bind == null || getActivity() == null) return;
+        if (!Preferences.isAlbumArtAccentEnabled()
+                || coverArtId == null || coverArtId.isEmpty()) {
+            accentCoverId = null;
+            clearPlaylistAccent();
+            return;
+        }
+        if (coverArtId.equals(accentCoverId)) return;
+        accentCoverId = coverArtId;
+        AlbumArtAccentApplier.loadByCoverId(requireContext().getApplicationContext(), coverArtId,
+                new AlbumArtAccentApplier.Listener() {
+                    @Override
+                    public void onAccent(@NonNull Bitmap bitmap, int accent) {
+                        if (bind == null || getActivity() == null) return;
+                        if (!coverArtId.equals(accentCoverId)) return;
+                        int surface = AlbumArtAccentApplier.surfaceColor(requireContext());
+                        bind.playlistInfoSector.setBackground(
+                                AlbumArtAccentApplier.headerGradient(accent, surface));
+                        bind.animToolbar.setBackgroundColor(
+                                AlbumArtAccentApplier.topBlend(accent, surface));
+                        AlbumArtAccentApplier.applyDecorTint(requireActivity(), accent);
+                    }
+
+                    @Override
+                    public void onCleared() {
+                        if (bind != null && coverArtId.equals(accentCoverId)) {
+                            clearPlaylistAccent();
+                        }
+                    }
+                });
+    }
+
+    private void clearPlaylistAccent() {
+        if (bind != null && getContext() != null) {
+            int surface = AlbumArtAccentApplier.surfaceColor(requireContext());
+            bind.playlistInfoSector.setBackgroundColor(surface);
+            bind.animToolbar.setBackgroundColor(surface);
+        }
+        if (getActivity() != null) {
+            AlbumArtAccentApplier.restoreDecorTint(requireActivity());
+        }
+    }
+
     private void initBackCover() {
         // Observe with the view lifecycle, not the activity. The view model is
         // activity-scoped, so observing its shared LiveData with requireActivity()
@@ -386,6 +441,7 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
                     .from(requireContext(), playlistCoverId, CustomGlideRequest.ResourceType.Playlist)
                     .build()
                     .into(bind.playlistCoverImageViewSingle);
+            applyPlaylistAccent(playlistCoverId);
 
         } else {
             playlistPageViewModel.getPlaylistSongLiveList().observe(getViewLifecycleOwner(), songs -> {
@@ -421,6 +477,9 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
                             .build()
                             .transform(new GranularRoundedCorners(0, 0, CustomGlideRequest.CORNER_RADIUS, 0))
                             .into(bind.playlistCoverImageViewBottomRight);
+
+                    // Mosaic playlists take the accent from the top-left tile's song.
+                    applyPlaylistAccent(!randomSongs.isEmpty() ? randomSongs.get(0).getCoverArtId() : null);
                 }
             });
         }

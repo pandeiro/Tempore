@@ -52,6 +52,7 @@ import com.bumptech.glide.request.transition.Transition;
 import com.eddyizm.tempus.glide.CustomGlideRequest;
 import com.eddyizm.tempus.helper.ThemeHelper;
 import com.eddyizm.tempus.subsonic.models.Child;
+import com.eddyizm.tempus.util.AlbumArtAccentApplier;
 import com.eddyizm.tempus.util.ArtworkAccent;
 import com.eddyizm.tempus.ui.activity.MainActivity;
 import com.eddyizm.tempus.ui.dialog.PlaybackSpeedDialog;
@@ -1156,20 +1157,21 @@ public class PlayerControllerFragment extends Fragment {
                 bar.setPlayedColor(played);
                 bar.setScrubberColor(played);
             }
+            View header = requireActivity().findViewById(R.id.player_header_layout);
+            if (header != null) {
+                header.setBackgroundColor(surface);
+            }
             return;
         }
         if (coverArtId.equals(accentCoverId)) return;
         accentCoverId = coverArtId;
 
-        CustomGlideRequest.loadAlbumArtBitmap(requireContext().getApplicationContext(), coverArtId, 96,
-                new CustomTarget<Bitmap>() {
+        AlbumArtAccentApplier.loadByCoverId(requireContext().getApplicationContext(), coverArtId,
+                new AlbumArtAccentApplier.Listener() {
                     @Override
-                    public void onResourceReady(@NonNull Bitmap bitmap, @Nullable Transition<? super Bitmap> transition) {
+                    public void onAccent(@NonNull Bitmap bitmap, int accent) {
                         if (bind == null || getActivity() == null) return;
-
-                        int[] pixels = new int[bitmap.getWidth() * bitmap.getHeight()];
-                        bitmap.getPixels(pixels, 0, bitmap.getWidth(), 0, 0, bitmap.getWidth(), bitmap.getHeight());
-                        int accent = ArtworkAccent.fromPixels(pixels);
+                        if (!coverArtId.equals(accentCoverId)) return;
 
                         ImageView target = requireActivity().findViewById(R.id.player_backdrop_image);
                         if (target != null) {
@@ -1178,13 +1180,8 @@ public class PlayerControllerFragment extends Fragment {
                         }
                         View targetScrim = requireActivity().findViewById(R.id.player_backdrop_scrim);
                         if (targetScrim != null) {
-                            int top = ColorUtils.setAlphaComponent(
-                                    ColorUtils.blendARGB(accent, surface, 0.70f), 0xB3);
-                            int middle = ColorUtils.setAlphaComponent(
-                                    ColorUtils.blendARGB(accent, surface, 0.85f), 0xD9);
-                            targetScrim.setBackground(new GradientDrawable(
-                                    GradientDrawable.Orientation.TOP_BOTTOM,
-                                    new int[]{top, middle, surface}));
+                            targetScrim.setBackground(
+                                    AlbumArtAccentApplier.scrimGradient(accent, surface));
                         }
                         DefaultTimeBar targetBar = bind != null
                                 ? bind.getRoot().findViewById(R.id.exo_progress)
@@ -1193,10 +1190,17 @@ public class PlayerControllerFragment extends Fragment {
                             targetBar.setPlayedColor(accent);
                             targetBar.setScrubberColor(accent);
                         }
+                        // Miniplayer (collapsed peek header) carries the same tint
+                        // app-wide while a track is loaded (spec §11).
+                        View header = requireActivity().findViewById(R.id.player_header_layout);
+                        if (header != null) {
+                            header.setBackgroundColor(
+                                    AlbumArtAccentApplier.topBlend(accent, surface));
+                        }
                     }
 
                     @Override
-                    public void onLoadCleared(@Nullable Drawable placeholder) {
+                    public void onCleared() {
                     }
                 });
     }

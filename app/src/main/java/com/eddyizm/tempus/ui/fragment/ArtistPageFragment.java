@@ -2,6 +2,7 @@ package com.eddyizm.tempus.ui.fragment;
 
 import android.content.ComponentName;
 import android.content.Intent;
+import android.graphics.Bitmap;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Bundle;
@@ -48,6 +49,7 @@ import com.eddyizm.tempus.ui.adapter.ArtistCarouselAdapter;
 import com.eddyizm.tempus.ui.adapter.SongHorizontalAdapter;
 import com.eddyizm.tempus.util.Constants;
 import com.eddyizm.tempus.util.MusicUtil;
+import com.eddyizm.tempus.util.AlbumArtAccentApplier;
 import com.eddyizm.tempus.util.Preferences;
 import com.eddyizm.tempus.util.TileSizeManager;
 import com.eddyizm.tempus.viewmodel.ArtistPageViewModel;
@@ -134,9 +136,64 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
 
     @Override
     public void onDestroyView() {
+        clearArtistAccent();
+        accentBackdropId = null;
         super.onDestroyView();
         emptyTopSongsTimerHandler.removeCallbacks(emptyTopSongsTimerRunnable);
         bind = null;
+    }
+
+    // Album-art accent through the system bars (spec §11, seam U8): tint the
+    // backdrop scrim + collapsing toolbar and the window decor while this page
+    // is shown; everything restored in onDestroyView.
+    private String accentBackdropId;
+
+    private void applyArtistAccent(@Nullable String backdropId, @Nullable String fallbackId) {
+        if (bind == null || getActivity() == null) return;
+        if (!Preferences.isAlbumArtAccentEnabled()
+                || backdropId == null || backdropId.isEmpty()) {
+            accentBackdropId = null;
+            clearArtistAccent();
+            return;
+        }
+        if (backdropId.equals(accentBackdropId)) return;
+        accentBackdropId = backdropId;
+        AlbumArtAccentApplier.loadByUrl(requireContext(),
+                CustomGlideRequest.createUrl(backdropId, 96),
+                new AlbumArtAccentApplier.Listener() {
+                    @Override
+                    public void onAccent(@NonNull Bitmap bitmap, int accent) {
+                        if (bind == null || getActivity() == null) return;
+                        if (!backdropId.equals(accentBackdropId)) return;
+                        int surface = AlbumArtAccentApplier.surfaceColor(requireContext());
+                        bind.artistBackdropAccentScrim.setBackground(
+                                AlbumArtAccentApplier.scrimGradient(accent, surface));
+                        bind.collapsingToolbar.setBackgroundColor(
+                                AlbumArtAccentApplier.topBlend(accent, surface));
+                        AlbumArtAccentApplier.applyDecorTint(requireActivity(), accent);
+                    }
+
+                    @Override
+                    public void onCleared() {
+                        if (bind == null || !backdropId.equals(accentBackdropId)) return;
+                        if (fallbackId != null) {
+                            accentBackdropId = null;
+                            applyArtistAccent(fallbackId, null);
+                        } else {
+                            clearArtistAccent();
+                        }
+                    }
+                });
+    }
+
+    private void clearArtistAccent() {
+        if (bind != null) {
+            bind.artistBackdropAccentScrim.setBackground(null);
+            bind.collapsingToolbar.setBackground(null);
+        }
+        if (getActivity() != null) {
+            AlbumArtAccentApplier.restoreDecorTint(requireActivity());
+        }
     }
 
     private void init(View view, ArtistID3 artistArg) {
@@ -245,6 +302,7 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
                                                     .from(requireContext(), fallbackId, CustomGlideRequest.ResourceType.Artist)
                                                     .build()
                                                     .into(bind.artistBackdropImageView);
+                                                    applyArtistAccent(fallbackId, null);
                                             return true;
                                         }
                                     }
@@ -261,6 +319,7 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
                                 }
                             })
                             .into(bind.artistBackdropImageView);
+                            applyArtistAccent(primaryId, fallbackId);
                 }
 
                 if (bind != null) {
