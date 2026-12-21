@@ -175,7 +175,9 @@ class SlskResultsFragment : Fragment() {
     }
 
     private fun openActivity() {
-        Navigation.findNavController(bind.root).navigate(R.id.slskActivityFragment)
+        // Via the graph action so its shared-axis animations apply; navigating by
+        // bare destination id would skip them.
+        Navigation.findNavController(bind.root).navigate(R.id.slsk_action_results_to_activity)
     }
 
     private fun openSettings() {

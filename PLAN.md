@@ -940,6 +940,43 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
   `0` while the request was still in flight. It now starts with no value; the page shows
   "Loading…" until the response and "No albums" (with an error log) if it really is empty.
 
+### 2026-12-20 — UX polish PR 8: Soulseek theming + list motion (spec §10, branch `feat/ux-slsk-theme`)
+
+- **Night palette**: the slsk module's tint/status colors were light-only. New
+  `slsk/ui/values-night/colors.xml`: the teal result wash gains strength on black
+  (`#14007E8B → #1E007E8B`), the badge pill flips to white-on-dark (`#20000000 →
+  #20FFFFFF`), and the status tones lighten for AA on black (good `#81C784`,
+  bad `#E57373`, warn `#FFB74D`). AMOLED inherits the night set.
+- **Dead color removed**: `slsk_soulseek_accent` had no references.
+- **Safe area**: the standalone slskd settings heading drew under the status bar
+  (pre-existing: this activity never applied system-bar insets; not introduced here).
+  `SlskSettingsActivity` now pads `android.R.id.content` by system bars/display
+  cutout, matching `LoginActivity`/`LanPlaybackActivity`, which also covers the
+  activity fragment opened over settings.
+- **List motion**: the results→activity action had no transition and deep-link
+  navigations skipped animations by construction. Library-local copies of the lateral
+  shared-axis animators (`slsk_ux_axis_x_*` — the `slsk_` prefix is required by
+  `:slsk:ui` lint; the app module owns the unprefixed originals from PR 4) now drive
+  the graph action
+  and both deep-link `NavOptions` in `SlskSeams`. `SlskResultsFragment.openActivity`
+  navigates via the action id so the graph animations apply.
+- **Verification caveat (closed 2026-12-20)**: the original pass was emulator-side
+  only — the slskd setup could not be completed there (Keystore-backed API key,
+  unreliable scripted taps), so dark-mode visuals needed an on-device pass. Done
+  after the rebase onto merged PRs #25/#26: release `-PtemporeRc=16` on the Pixel 10a
+  over Wi-Fi ADB — results screen reopened live from slskd (night badge pills,
+  `#81C784` free-slot/status tones and teal card wash all readable on black),
+  activity screen reached via the new graph action (live completed folders, handoff
+  chips), and `SlskSettingsActivity` heading now clears the status bar. (Navidrome
+  itself was unreachable that evening — unrelated to this change; slskd was fine.)
+  Motion itself can't be judged from stills; the wiring is code-reviewed and the
+  action/deep-link navigations exercised above ran without error.
+- **Verified**: `assembleTempusDebug`, `assembleDegoogledDebug`,
+  `testTempusDebugUnitTest`, `testDegoogledDebugUnitTest`, `:slsk:core:testDebugUnitTest`,
+  `lintTempusDebug`, `lintDegoogledDebug` green after rebase; `check-seams.sh` green
+  at the D14 cap (142 files / 4,368 lines — this phase touches only `slsk/`, outside
+  the budget).
+
 ### 2026-12-20 — UX polish PR 7: AMOLED elevation ladder + responsive grids (spec §10, branch `feat/ux-amoled`)
 
 - **AMOLED ladder**: the AMOLED overlay styles flattened every surface role to
@@ -1643,7 +1680,7 @@ Numbered U1–U6 to avoid colliding with the binding D-series in §4.
 | 3 | Player screen: touch targets, chip hierarchy, lyrics, seek bar, rating (U2) | merged (PR 5 + icon-size fix PR 22) |
 | 4 | Album-art color theming (U1, U4) | merged (PR 6) |
 | 5 | AMOLED elevation ladder + responsive covers/insets | merged (PR 7) |
-| 6 | Soulseek module theming and list motion | in progress (branch `feat/ux-slsk-theme`, 1 commit not yet PR'd; all-slsk/ changes, no new upstream seams) |
+| 6 | Soulseek module theming and list motion | in progress (PR 8, `feat/ux-slsk-theme`; all-slsk/ changes, no new upstream seams) |
 | 7 | Accessibility sweep: content descriptions, touch targets, TalkBack | planned |
 
 ### 10.3 Documentation contract (part of every PR)

@@ -102,6 +102,10 @@ object SlskSeams {
             .build()
         val options = androidx.navigation.NavOptions.Builder()
             .setPopUpTo(searchDestination, false)
+            .setEnterAnim(R.animator.slsk_ux_axis_x_in)
+            .setExitAnim(R.animator.slsk_ux_axis_x_out)
+            .setPopEnterAnim(R.animator.slsk_ux_axis_x_back_in)
+            .setPopExitAnim(R.animator.slsk_ux_axis_x_back_out)
             .build()
         controller.navigate(uri, options)
     }
@@ -111,7 +115,14 @@ object SlskSeams {
         val view = fragment.view ?: return
         val controller = Navigation.findNavController(view)
         if (controller.currentDestination?.id == R.id.slskActivityFragment) return
-        controller.navigate(android.net.Uri.parse("tempore://slsk/activity"))
+        // Deep links skip graph action animations, so the shared axis is set here.
+        val options = androidx.navigation.NavOptions.Builder()
+            .setEnterAnim(R.animator.slsk_ux_axis_x_in)
+            .setExitAnim(R.animator.slsk_ux_axis_x_out)
+            .setPopEnterAnim(R.animator.slsk_ux_axis_x_back_in)
+            .setPopExitAnim(R.animator.slsk_ux_axis_x_back_out)
+            .build()
+        controller.navigate(android.net.Uri.parse("tempore://slsk/activity"), options)
     }
 
     /** Results screen → "Edit search": Search reopens on Soulseek with the query to refine. */
