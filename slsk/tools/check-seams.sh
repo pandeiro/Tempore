@@ -41,8 +41,10 @@ echo "seam diff outside slsk/ + tempore/ + fork docs: $FILES files, $ADDED added
 # lines at 2026-12-20 (497871b7). Raising to 150 / 4600 embraces that divergence (D14):
 # the cap stays a tripwire ~5% over measured reality — next raise must come with
 # measured delta + SEAMS.md rows + a PLAN.md log entry, in the same PR.
-if [ "$FILES" -gt 150 ] || [ "$ADDED" -gt 4600 ]; then
-  echo "FAIL: seam budget exceeded (max 150 files / 4600 added lines): register the new divergence in slsk/SEAMS.md, then raise the cap here with the measured delta (PLAN.md D14)" >&2
+# Accent-through-system-bars (seams U6-U9, spec §11) measured 144 files / 4755 added
+# lines at 2026-12-20; raising only the line cap to 5000 (~5% over measured).
+if [ "$FILES" -gt 150 ] || [ "$ADDED" -gt 5000 ]; then
+  echo "FAIL: seam budget exceeded (max 150 files / 5000 added lines): register the new divergence in slsk/SEAMS.md, then raise the cap here with the measured delta (PLAN.md D14)" >&2
   git diff --numstat "$BASE" HEAD -- . ':!slsk' ':!tempore' ':!ARCHITECTURE.md' ':!PLAN.md' ':!README.md' ':!AGENTS.md' ':!CHANGELOG.md' ':!.github/workflows/slsk_*.yml'
   exit 1
 fi
@@ -116,5 +118,10 @@ anchor_check app/src/main/res/layout/inner_fragment_player_controller_layout.xml
 anchor_check app/src/main/java/com/eddyizm/tempus/util/Preferences.kt 'fun isAlbumArtAccentEnabled(): Boolean {' # seam U4: album-art accent toggle (default on)
 anchor_check app/src/main/java/com/eddyizm/tempus/util/ArtworkAccent.java 'public static int fromPixels(int[] pixels) {' # seam U4: palette extraction, no palette dependency
 anchor_check app/src/main/res/values/colors.xml '<color name="md_theme_amoled_surface_container">#131313</color>' # seam U5: AMOLED elevation ladder step
+anchor_check app/src/main/java/com/eddyizm/tempus/util/AlbumArtAccentApplier.java "public final class AlbumArtAccentApplier" # seam U6: shared accent load/blend/decor-tint helper (spec §11)
+anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/AlbumPageFragment.java "private void applyAlbumAccent(" # seam U7: album-page accent headers + decor tint
+anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/ArtistPageFragment.java "private void applyArtistAccent(" # seam U8: artist backdrop accent scrim + decor tint
+anchor_check app/src/main/res/layout/fragment_artist_page.xml '@+id/artist_backdrop_accent_scrim' # seam U8: accent scrim over artist backdrop
+anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/PlaylistPageFragment.java "private void applyPlaylistAccent(" # seam U9: playlist header accent + decor tint
 
 echo "OK: seam budget + anchors pass"
