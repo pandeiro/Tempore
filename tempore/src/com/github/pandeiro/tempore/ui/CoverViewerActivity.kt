@@ -98,19 +98,27 @@ class CoverViewerActivity : Activity() {
         return values[Matrix.MSCALE_X]
     }
 
+    /**
+     * Edge-clamps the display rect into the view. Deliberately does NOT
+     * re-center axes where the image is smaller than the view: after a focal
+     * pinch/double-tap zoom that would fight the focal point and make the
+     * image jump toward screen center (device-reported displacement). The
+     * fit matrix already centers at 1x; from there the rect may freely range
+     * until its edges reach the view bounds.
+     */
     private fun clampTranslation(image: ImageView) {
         val rect = RectF()
         matrix.mapRect(rect)
         var dx = 0f
         var dy = 0f
         if (rect.width() <= image.width) {
-            dx = (image.width - rect.width()) / 2f - rect.left
+            dx = rect.left.coerceIn(0f, image.width - rect.width()) - rect.left
         } else {
             if (rect.left > 0) dx = -rect.left
             if (rect.right < image.width) dx = image.width - rect.right
         }
         if (rect.height() <= image.height) {
-            dy = (image.height - rect.height()) / 2f - rect.top
+            dy = rect.top.coerceIn(0f, image.height - rect.height()) - rect.top
         } else {
             if (rect.top > 0) dy = -rect.top
             if (rect.bottom < image.height) dy = image.height - rect.bottom
