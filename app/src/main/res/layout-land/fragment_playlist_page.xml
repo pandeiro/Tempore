@@ -40,6 +40,7 @@
                     android:background="?attr/colorSurface">
 
                     <ImageView
+                        android:contentDescription="@null"
                         android:id="@+id/playlist_cover_image_view_top_left"
                         android:layout_width="0dp"
                         android:layout_height="0dp"
@@ -51,6 +52,7 @@
                         app:layout_constraintTop_toTopOf="parent" />
 
                     <ImageView
+                        android:contentDescription="@null"
                         android:id="@+id/playlist_cover_image_view_top_right"
                         android:layout_width="0dp"
                         android:layout_height="0dp"
@@ -62,6 +64,7 @@
                         app:layout_constraintTop_toTopOf="parent" />
 
                     <ImageView
+                        android:contentDescription="@null"
                         android:id="@+id/playlist_cover_image_view_bottom_left"
                         android:layout_width="0dp"
                         android:layout_height="0dp"
@@ -73,6 +76,7 @@
                         app:layout_constraintTop_toBottomOf="@id/playlist_cover_image_view_top_left" />
 
                     <ImageView
+                        android:contentDescription="@null"
                         android:id="@+id/playlist_cover_image_view_bottom_right"
                         android:layout_width="0dp"
                         android:layout_height="0dp"

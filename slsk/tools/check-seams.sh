@@ -43,8 +43,11 @@ echo "seam diff outside slsk/ + tempore/ + fork docs: $FILES files, $ADDED added
 # measured delta + SEAMS.md rows + a PLAN.md log entry, in the same PR.
 # Accent-through-system-bars (seams U6-U9, spec §11) measured 144 files / 4755 added
 # lines at 2026-12-20; raising only the line cap to 5000 (~5% over measured).
-if [ "$FILES" -gt 150 ] || [ "$ADDED" -gt 5000 ]; then
-  echo "FAIL: seam budget exceeded (max 150 files / 5000 added lines): register the new divergence in slsk/SEAMS.md, then raise the cap here with the measured delta (PLAN.md D14)" >&2
+# Phase 7b accessibility batch (seam U10, spec §10) measured 188 files / 5058 added
+# lines at 2026-12-24 (working tree vs merge-base; 43 new layout files is the file-cap
+# driver). Owner-approved raise to 200 / 5250 (PLAN.md D16).
+if [ "$FILES" -gt 200 ] || [ "$ADDED" -gt 5250 ]; then
+  echo "FAIL: seam budget exceeded (max 200 files / 5250 added lines): register the new divergence in slsk/SEAMS.md, then raise the cap here with the measured delta (PLAN.md D14)" >&2
   git diff --numstat "$BASE" HEAD -- . ':!slsk' ':!tempore' ':!ARCHITECTURE.md' ':!PLAN.md' ':!README.md' ':!AGENTS.md' ':!CHANGELOG.md' ':!.github/workflows/slsk_*.yml'
   exit 1
 fi
@@ -123,5 +126,8 @@ anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/AlbumPageFragment.
 anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/ArtistPageFragment.java "private void applyArtistAccent(" # seam U8: artist backdrop accent scrim + decor tint
 anchor_check app/src/main/res/layout/fragment_artist_page.xml '@+id/artist_backdrop_accent_scrim' # seam U8: accent scrim over artist backdrop
 anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/PlaylistPageFragment.java "private void applyPlaylistAccent(" # seam U9: playlist header accent + decor tint
+anchor_check app/src/main/res/layout/fragment_download.xml 'android:contentDescription="@string/download_go_back_button_content_description"' # seam U10: Phase 7b a11y labels
+anchor_check app/src/main/res/layout/fragment_album_page.xml 'android:contentDescription="@string/tempore_cover_show"' # seam U10: album cover control label in XML
+anchor_check app/src/main/res/layout/layout_fast_scrollbar.xml 'android:contentDescription="@string/content_description_fast_scroll"' # seam U10: fastscroll handle label
 
 echo "OK: seam budget + anchors pass"
