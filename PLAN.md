@@ -143,8 +143,9 @@ interface; Library search and Soulseek search are never blended.
   shared upstream surfaces in place. The guard's job is no longer austerity; it is
   *registry completeness + a tripwire*: every upstream file touched must be a row in
   `slsk/SEAMS.md` with an anchor check, landed in the same PR, and the budget
-  (≤150 files / ≤4600 added lines vs the `upstream/main` merge-base, excl. `slsk/`,
-  `tempore/`, fork-doc layer, `slsk_*.yml`; measured 142 / 4315 at 2026-12-20) sits
+  (≤200 files / ≤5250 added lines vs the `upstream/main` merge-base, excl. `slsk/`,
+  `tempore/`, fork-doc layer, `slsk_*.yml`; measured 188 / 5058 at 2026-12-24 after
+  the Phase 7b batch, D16) sits
   ~5% over measured reality so exceeding it means *unregistered* divergence.
   Whole-screen swaps in `tempore/` remain preferred for new screens (§9.7).
   The guard fails closed without an upstream merge-base; CI fetches upstream first
@@ -288,6 +289,7 @@ is exercised at feature milestones against the real servers.
 | D13 | Bottom bar is Home / Search / Library. Downloads moves into Library as a filter (spec §9.5–§9.6, owner-approved 2026-12-01) | Matches the Spotify/Qobuz model. Search is a main destination, not a toolbar icon, and downloads are a view of your library rather than a place of their own. Downloads keeps its tab until the Library filter ships (§9.8) |
 | D14 | Embrace the divergence: the seam guard is a registry + tripwire, not austerity (spec §2.5, owner-approved 2026-12-20). Budget ≤150 files / ≤4600 added lines (~5% over the measured 142 / 4315); every upstream touch needs a `slsk/SEAMS.md` row + anchor in the same PR; cap raises only with measured delta + dated log entry. The guard fails closed without the `upstream/main` merge-base, and CI fetches upstream before running it (release train + new `slsk_pr_guard.yml`) | The §9/§10 epics intentionally restyled shared upstream surfaces (theme/motion/player) — pretending the delta was still ≤64 files made the guard red locally while CI diffed HEAD against itself and stayed green for a dozen prereleases. Honest registration beats a fake budget: sync conflicts are managed at the seams (SEAMS.md re-application notes), not avoided by keeping the delta artificially tiny |
 | D15 | Album-art accent extends through the system bars on music-context screens: player (existing), miniplayer header, album page, artist page, playlist page (spec §11, owner-approved 2026-12-20). Mechanism is draw-behind (transparent bars + window decor-background gradient), never `window.statusBarColor` (no-op on Android 15+/targetSdk 36). Every application restores prior backgrounds on exit; the `album_art_accent` preference gates all of it | The accent identity should feel continuous: the player already paints through the status bar because its sheet is full-height; album/artist/playlist headers are the same "now browsing this artwork" context and get the same treatment via the window decor background that shows through the transparent status strip. Global tinting (Home/Library with no album context) and the queue sheet are deferred — no honest artwork to derive from there |
+| D16 | UX polish Phase 7b ships the live+podcast accessibility batch (83 `ContentDescription` fixes in 43 layout files, seam U10) and raises the seam cap to 200 files / 5,250 added lines (spec §10, owner-approved 2026-12-24; measured 188 / 5,058). The 16 dormant-layout baseline entries (old Library/Home-tab layouts) stay suppressed until those screens are revived | The file cap was the binding constraint (145 files with only ~5 files of headroom), not the line cap. Live surfaces are where TalkBack users actually go; the dormant layouts belong to fragments already accepted as dormant in P3/P5, so touching them would spend sync-conflict surface for zero reachable benefit. Cap stays a tripwire ~5% over measured (D14 process) |
 
 ## 5. Merged spec reference (from the 2026-11-07 drafts; now the only copy)
 
@@ -1344,6 +1346,80 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
   input can't hit the double-tap window), so device validation is the user's
   finger test.
 
+### 2026-12-24 — Redesign status headers corrected; UX polish Phase 7b implemented (D16)
+
+- **Stale headers fixed (docs only, no behavior change).** §9 still read
+  *"planned, no code yet"* and §10 *"phases 0–5 merged; 6 in progress, 7 planned"*,
+  contradicting their own as-built subsections, the §10.2 table, and git (PR #12
+  merged §9 P1–P5; PRs #15–#24 merged §10 phases 0–6; PRs #28–#31 shipped §11).
+  §9 now reads implemented/merged (P1b + §7 follow-ups deferred; §9.8 acceptance
+  exercised piecemeal, not formally closed), §10 reads phases 0–6 merged with
+  Phase 7 in progress/remainder scoped, and §8's "device acceptance pending" is
+  clarified to *partially exercised, formal checklist not yet closed* (the
+  2026-12-20 rc14 install for the §8.5/§9.8/§10.5 pass and the Phase 6/7 device
+  rechecks did not sign off the §8.5 list item by item).
+- **Phase 7 remainder audited** (`app/lint-baseline.xml`, 2026-12-24). The
+  109 remaining `ContentDescription` baseline issues in 56 files break down as:
+  - **10 issues / 1 file — dead entries.** `item_player_queue_song.xml` exists in
+    neither the fork nor upstream (the queue is Compose `PlayerQueueItem.kt`
+    since P1-5); the baseline entries are inert cruft, deletable at zero seam
+    cost (`lint-baseline.xml` already counts in the diff from Phase 7a).
+  - **16 issues / 12 files — dormant/dead layouts.** `fragment_library.xml`
+    (`LibraryFragment` dormant since the P5 swap), the Home podcast/radio tab
+    layouts (tab bar removed 2026-12-08), `item_home_*` + `item_horizontal_home_sector`
+    (dormant `HomeTabMusicFragment` since P3-1), and `layout_toolbar.xml`
+    (lint `UnusedResources`). Touching these buys no TalkBack benefit until a
+    layout is revived; their baseline entries keep lint green meanwhile.
+  - **4 issues / 3 files — podcast-low.** `bottom_sheet_podcast_{channel,episode}_dialog.xml`
+    + `item_horizontal_podcast_channel.xml`; destinations remain in the nav
+    graph but the fork UI has no entry point since the tab removal.
+  - **79 issues / 40 files — live.** Row/sheet/dialog/page/album-artist-download
+    surfaces reachable today, incl. port+land variants. By element type
+    (heuristic audit): ~38 cover-art/empty-state/logo images next to carrying
+    text (→ `@null`, the Phase 7a precedent), ~15 icon-only controls (overflow
+    `ic_more_vert` rows, music-directory/folder/index play+more, Download
+    go-back/group-by → real labels; `content_description_more_options` and the
+    existing Play strings cover most, ~2–4 new strings may be needed e.g. fast
+    scroll), and 26 others to eyeball per element (playlist-row icons are
+    decorative beside row labels; track-row star/preferred/play-pause are
+    indicators; crash art and the toolbar tempo disc are decorative; the
+    fastscroller handle and playlist-editor share button are real controls).
+- **Measured projection for a live-only Phase 7b** (79 issues; +4 podcast issues
+  if included): **+40 files (145 → 185; 188 with podcast), +~85 added lines
+  (4,899 → ~4,985)** — one added line per attribute, plus a few strings in the
+  already-seamed `strings.xml`; baseline deletions add none. The **file cap
+  (150) is the binding constraint**, the line cap (5,000) nearly so. Doing all
+  99 live+dormant issues would land at 200 files / ~5,005 lines for no
+  reachable-surface gain.
+- **Decision (D16, owner-approved 2026-12-24) + implemented same day:** Phase 7b
+  shipped as live+podcast (83 issues / 43 files, incl. dropping the 10 dead
+  baseline entries), registered as seam **U10** in `slsk/SEAMS.md`, cap raised to
+  **200 files / 5,250 lines**. Dormant-layout entries (16) stay
+  baseline-suppressed until/unless those screens are revived. Alternatives
+  considered: live-only at 195 / 5,250, or all-99 at 210 / 5,250.
+- **Phase 7b as built:** 65 decorative `@null`; 18 real labels (7 overflow →
+  existing `content_description_more_options`, 2 music play → existing
+  `album_page_play_button`, 3 navigate-next → new `content_description_open`,
+  Download go-back/group-by → new `download_go_back/group_by_button_content_description`
+  following the refresh-button precedent, fastscroller → new
+  `content_description_fast_scroll`, playlist-editor share → existing
+  `song_bottom_sheet_share`, album cover port+land → `tempore_cover_show` in XML,
+  the string `AlbumPageFragment` already sets at runtime). Also fixed 2
+  never-baselined top-result-card warnings (already-seamed P4-3 file, `@null` ×2)
+  and the fork-owned cover-viewer photo (`@null`). Baseline: 93 entries removed
+  (83 fixed + 10 dead); lint regenerated line numbers for shifted entries.
+  Track-row state indicators (stars, favorite, downloaded, now-playing) are
+  `@null` in this layout-only batch — announcing them properly needs
+  adapter-level semantics merging (§7 backlog).
+- **Measured + verified:** working-tree seam diff **188 files / 5,058 added
+  lines** (projection was 188 / ~4,990; +68 lines is lint-regenerated baseline
+  entries for shifted lines). `assembleTempusDebug`, `assembleDegoogledDebug`,
+  `testTempusDebugUnitTest`, `testDegoogledDebugUnitTest`,
+  `:slsk:core:testDebugUnitTest`, `lintTempusDebug`, `lintDegoogledDebug` green;
+  lint reports **0 `ContentDescription` warnings on both flavors**. TalkBack
+  pass with speech on still owed (semantics verified by lint + element audit,
+  not by ear).
+
 ## 7. Backlog (post-MVP candidates)
 
 - Revisit `POST /transfers/downloads/batches` when the server upgrades past slskd 0.26.x
@@ -1365,12 +1441,15 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
   - Multi-artist chooser on the player artist link. `Child` doesn't model OpenSubsonic
     `artists`, so this needs an upstream model change.
   - Mini-player swipe left/right to skip.
+  - TalkBack semantics for track-row state indicators (stars/favorite/downloaded/
+    now-playing): Phase 7b marked them `@null` in-layout (U10); proper fix merges
+    descendant semantics / sets state descriptions in `SongHorizontalAdapter`.
   - Upstream the player-navigation fix (§9.1) as a generic contribution, like
     eddyizm/tempus#1358.
 
 ## 8. Search UX epic (2026-11-23 · branch `feat/search-ux`)
 
-Status: **implemented, device acceptance pending** (§8.5). Search is both "play my stuff"
+Status: **implemented; §8.5 device acceptance partially exercised, formal checklist not yet closed** (2026-12-20 rc14 install for the §8.5/§9.8/§10.5 pass, plus Phase 6/7 device rechecks — see §6). Search is both "play my stuff"
 (Library) and the only door to Soulseek downloads; the screen was built for one mode. §2.3
 and §4 describe the resulting behavior; this section keeps the root causes, the design
 rationale and the acceptance list.
@@ -1503,9 +1582,9 @@ the §3 gate, plus `assembleTempusRelease` because the serialized history entry 
 4. The candidate length limit is 60 chars, applied to live candidates only (not to result
    lists).
 
-## 9. Listening UX epic (2026-12-01 · planned)
+## 9. Listening UX epic (2026-12-01 · implemented, merged)
 
-Status: **planned, no code yet.** Epic branch `epic/listening-ux`; §9.7 approved. Goal: bring playback, browsing and search up to the Qobuz/Spotify bar. The
+Status: **implemented and merged** (branch `epic/listening-ux`, PR #12; P1–P5 as built in §9.1–§9.6 plus the 2026-12-08/09 amendments in §6 — Home tabs removed, Genres row, genre page). Deferred: P1b ("Playing from …") and the §7 follow-ups. The §9.8 device-acceptance checklist was exercised piecemeal on device (P1 fix 2026-12-08, Phase 6/7 rechecks 2026-12-20) but is not formally closed. Goal: bring playback, browsing and search up to the Qobuz/Spotify bar. The
 guiding finding is that **reachability, not missing features**, is the gap: Tempore already
 has most of the actions (track menu, instant mix, album/artist pages, a strong queue editor),
 but they're hidden, duplicated, or missing from the surface the user is on.
@@ -1740,7 +1819,7 @@ the Pixel against Navidrome, both flavors:
 5. Code placement and seam budget per §9.7: fork-owned `tempore/` tree, screens swapped in at
    one-line hooks, budget raised per phase.
 
-## 10. UX polish epic (2026-12-13 · phases 0–5 merged; 6 in progress, 7 planned)
+## 10. UX polish epic (2026-12-13 · phases 0–6 merged; 7 in progress, remainder scoped 2026-12-24)
 
 Goal: make the UI feel intentional and modern without changing what the app does.
 North star: *calm, album-art-led, readable in light / dark / AMOLED.*
@@ -1773,7 +1852,7 @@ Numbered U1–U6 to avoid colliding with the binding D-series in §4.
 | 4 | Album-art color theming (U1, U4) | merged (PR 6) |
 | 5 | AMOLED elevation ladder + responsive covers/insets | merged (PR 7) |
 | 6 | Soulseek module theming and list motion | merged (PR 8, `feat/ux-slsk-theme`) |
-| 7 | Accessibility sweep: content descriptions, touch targets, TalkBack | in progress (PR 9: seamed-files + fork-owned batch; remaining 109 baseline descriptions in 56 new files deferred pending a cap-raise decision) |
+| 7 | Accessibility sweep: content descriptions, touch targets, TalkBack | in progress (PR #27: seamed-files + fork-owned batch. Phase 7b implemented 2026-12-24 (D16, seam U10): 83 live/podcast descriptions fixed, 10 dead baseline entries dropped, 16 dormant-layout entries remain baseline-suppressed, lint `ContentDescription` warnings = 0 on both flavors. Still owed: TalkBack pass by ear; adapter-level semantics for track-row state indicators, §7) |
 
 ### 10.3 Documentation contract (part of every PR)
 

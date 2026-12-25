@@ -6,6 +6,7 @@
     android:paddingHorizontal="24dp">
 
     <ImageView
+        android:contentDescription="@null"
         android:id="@+id/appLogo"
         android:layout_width="@dimen/_100sdp"
         android:layout_height="@dimen/_100sdp"

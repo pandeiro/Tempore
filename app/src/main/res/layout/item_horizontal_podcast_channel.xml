@@ -10,6 +10,7 @@
     android:paddingBottom="3dp">
 
     <ImageView
+        android:contentDescription="@null"
         android:id="@+id/podcast_channel_cover_image_view"
         android:layout_width="52dp"
         android:layout_height="52dp"
@@ -50,6 +51,7 @@
         app:layout_constraintTop_toBottomOf="@+id/podcast_channel_title_text_view" />
 
     <ImageView
+        android:contentDescription="@string/content_description_more_options"
         android:id="@+id/podcast_channel_more_button"
         android:layout_width="18dp"
         android:layout_height="18dp"
