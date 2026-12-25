@@ -1420,6 +1420,84 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
   pass with speech on still owed (semantics verified by lint + element audit,
   not by ear).
 
+### 2026-12-24 — Device acceptance pass: §8.5/§9.8/§10.5 partial (Pixel 10a, rc22)
+
+- **Setup:** Phase 7b branch built via `slsk/tools/local-install.sh`
+  (`-PtemporeRc=22`) and installed over the rc21 train build on the Pixel 10a
+  (Wi-Fi ADB, data preserved; Navidrome + slskd both reachable). Driven by
+  adb taps/swipes + screencaps (bundled sequences; the companion screen-share
+  app on the same phone repeatedly took foreground mid-drive, so taps were
+  only trusted when the resulting screenshot confirmed the surface).
+  Device settings touched for the drive (animation scales 0 — needed for
+  `uiautomator dump`, see below — and rotation lock) were restored to their
+  recorded originals (1/1/1, accelerometer on) afterwards; playback left paused.
+- **Verified on device:**
+  - **Home (§9.3):** opens at top; Jump back in grid, Continue listening, New
+    in your library, Mixes sections in order; miniplayer header carries the
+    §11 track accent.
+  - **Search (§8/§9.4):** fresh entry starts on Library (D5) with keyboard,
+    newest-first Library recents with per-row remove; live candidates from
+    2 chars (multi-artist names sanitized); results show filter chips
+    (All/Songs/Albums/Artists/Playlists), Top result card, Artists/Albums
+    carousels with See all; empty-Library CTA reads "Search Soulseek for «q»".
+  - **Soulseek scope (§8.2):** hint swaps to "Search Soulseek (any words)",
+    per-scope draft (empty where Library had text), Last-results card +
+    Recent Soulseek searches with folder counts/ages, no autocomplete and no
+    IME suggestion strip on fresh entry; submit opens the results screen
+    (title = query, Edit/Filter/Downloads actions, "Results from other
+    Soulseek users" banner, live responder/file counts).
+  - **Library (§9.5/§9.6):** Browse row (Folders/Genres) above chips
+    Playlists/Albums/Artists/Liked/Downloaded (Downloads tab gone, D13);
+    Liked shows the "Liked songs" entry (63 songs) with no starred
+    album/artist sections below; Downloaded opens the Downloads screen
+    (empty state here — no offline downloads on this device).
+  - **Album page (§9.2):** Miles Davis *'Four' & More* shows both related
+    rows — "More by Miles Davis" (newest first) and "You might also like"
+    (similar-artist Coltrane albums, artist name on row 2). Norman Feels
+    (one-album artist in this library) correctly shows neither row.
+  - **Cover viewer (§11):** album-cover tap opens the fullscreen viewer
+    (fit-center, bars hidden); back dismisses.
+  - **Player (§9.1/§10):** Artist • Album link line, three quality pills,
+    ⋮ opens the player-mode track menu (Instant mix, Rate, Download, Add to
+    playlist, Playback speed, Sleep timer visible), bottom row
+    Radio/Lyrics/Info/Queue, no cover overlay, no star rating (U2); seek-bar
+    played portion takes the artwork accent (orange on the Ibrahim cover).
+  - **Accent through system bars (§11, pixel samples):** status strip =
+    Home `(20,28,41)` vs Miles album top `(33,36,40)` vs Norman Feels album
+    `(39,35,40)` — decor gradient active on album pages in dark theme
+    (subtle, as designed at 30% accent over dark surface).
+  - **Landscape:** album page two-pane layout seen (cover left, tracks right).
+  - **Release build installed and ran** the whole pass (R8 build from
+    `local-install.sh`): no crashes observed during the drive.
+- **Not verified / blocked:**
+  - `uiautomator dump` never reaches idle on Tempore (player handlers keep
+    the queue busy even paused; animator scales 0 helped other apps, not
+    this one) — so Phase 7b runtime accessibility nodes were **not**
+    hierarchy-verified; lint (0 CD warnings) + source audit stands.
+    TalkBack-by-ear still owed.
+  - Track-info dialog (chip/Info taps were lost to sheet-transition
+    contention), Lyrics view, Queue long-press menu (same dialog as the
+    verified ⋮ menu), Radio-replaces-queue (destructive — skipped),
+    See-all expanded paging past 20, artist-page §11 hero, genre page
+    Shuffle All, Downloads actions (group-by/refresh/shuffle — no downloads
+    present), light/AMOLED/dynamic-off themes, tablet-width player.
+- **Observations to recheck manually (not confirmed defects):**
+  - Back-stack return from Soulseek results landed on an expanded SearchView
+    with keyboard up and the Gboard suggestion strip visible (fresh Soulseek
+    entry correctly has neither) — §8.2 expects recents without keyboard on
+    return. Possibly automation-induced (foreground-restore intents during
+    the drive); needs a clean manual check.
+  - Top result for "miles" picked the album *Miles Ahead* over the artist
+    *Miles Davis* (both prefix matches) — worth confirming the §9.4
+    artist-first tie-break is intended.
+  - Soulseek results list was still empty 5 s after submit while counts
+    already read 156 responders / 12,400 files (streaming render delay or
+    screenshot timing).
+- **Status impact:** §8.5 and §9.8 move from "pending" to *partially
+  exercised* (this entry); §10.5's light/AMOLED/dynamic/landscape-player
+  cells and the TalkBack pass remain open. The formal checklists stay
+  unclosed until the blocked items above are driven.
+
 ## 7. Backlog (post-MVP candidates)
 
 - Revisit `POST /transfers/downloads/batches` when the server upgrades past slskd 0.26.x
