@@ -5,7 +5,6 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
-import android.content.SharedPreferences;
 import android.content.res.Resources;
 import android.media.audiofx.AudioEffect;
 import android.net.Uri;
@@ -15,6 +14,8 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.text.InputFilter;
 import android.text.InputType;
+import android.text.TextUtils;
+import android.text.format.Formatter;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -54,10 +55,12 @@ import com.eddyizm.tempus.interfaces.DialogClickCallback;
 import com.eddyizm.tempus.interfaces.ScanCallback;
 import com.eddyizm.tempus.equalizer.EqualizerManager;
 import com.eddyizm.tempus.equalizer.ParametricProfile;
-import com.eddyizm.tempus.helper.ThemeHelper;
+import com.eddyizm.tempus.repository.CoverArtCacheManager;
 import com.eddyizm.tempus.service.DownloaderService;
 import com.eddyizm.tempus.service.MediaService;
 import com.eddyizm.tempus.ui.activity.MainActivity;
+import com.eddyizm.tempus.ui.dialog.AppShortcutDialogs;
+import com.eddyizm.tempus.ui.dialog.ClearCoverArtCacheDialog;
 import com.eddyizm.tempus.ui.dialog.DeleteDownloadStorageDialog;
 import com.eddyizm.tempus.ui.dialog.DownloadStorageDialog;
 import com.eddyizm.tempus.ui.dialog.StarredAlbumSyncDialog;
@@ -65,20 +68,20 @@ import com.eddyizm.tempus.ui.dialog.StarredArtistSyncDialog;
 import com.eddyizm.tempus.ui.dialog.StarredSyncDialog;
 import com.eddyizm.tempus.ui.dialog.StreamingCacheStorageDialog;
 import com.eddyizm.tempus.ui.login.LoginActivity;
+import com.eddyizm.tempus.util.AppShortcuts;
 import com.eddyizm.tempus.util.ClickablePreferenceCategory;
 import com.eddyizm.tempus.util.DownloadUtil;
 import com.eddyizm.tempus.subsonic.models.MusicFolder;
 import com.eddyizm.tempus.util.ExternalAudioReader;
 import com.eddyizm.tempus.util.Preferences;
-import com.eddyizm.tempus.util.SettingsBackup;
 import com.eddyizm.tempus.util.UIUtil;
 import com.eddyizm.tempus.viewmodel.MainViewModel;
 import com.eddyizm.tempus.viewmodel.SettingViewModel;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -87,6 +90,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 @OptIn(markerClass = UnstableApi.class)
 public class SettingsContainerFragment extends PreferenceFragmentCompat {
@@ -104,15 +109,16 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
     private boolean pendingEqualizerReload = false;
     private ActivityResultLauncher<Intent> equalizerResultLauncher;
     private ActivityResultLauncher<String[]> parametricEqPickerLauncher;
-    private ActivityResultLauncher<String> settingsExportLauncher;
-    private ActivityResultLauncher<String[]> settingsImportLauncher;
 
     private static final int PARAMETRIC_EQ_MAX_BYTES = 16 * 1024;
-    private static final int SETTINGS_BACKUP_MAX_BYTES = 256 * 1024;
     private static final String STATE_PENDING_EQUALIZER_RELOAD = "pending_equalizer_reload";
 
     private static final long SCAN_STATUS_POLL_INTERVAL_MS = 2000;
+    private static final ExecutorService COVER_ART_STATS_EXECUTOR = Executors.newSingleThreadExecutor();
     private final Handler scanStatusHandler = new Handler(Looper.getMainLooper());
+    private final Handler coverArtStatsHandler = new Handler(Looper.getMainLooper());
+
+    private static final String STATE_EXPANDED_CATEGORIES = "expanded_categories";
 
     private final Set<String> expandedCategories = new HashSet<>();
 
@@ -130,11 +136,18 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
+        if (savedInstanceState != null) {
+            ArrayList<String> expanded = savedInstanceState.getStringArrayList(STATE_EXPANDED_CATEGORIES);
+            if (expanded != null) expandedCategories.addAll(expanded);
+        }
+
         super.onCreate(savedInstanceState);
 
-        if (savedInstanceState != null) {
-            pendingEqualizerReload = savedInstanceState.getBoolean(STATE_PENDING_EQUALIZER_RELOAD, false);
-        }
+        getChildFragmentManager().setFragmentResultListener(
+                ClearCoverArtCacheDialog.REQUEST_KEY,
+                this,
+                (requestKey, result) -> updateCoverArtCacheSummary()
+        );
 
         equalizerResultLauncher = registerForActivityResult(
                 new ActivityResultContracts.StartActivityForResult(),
@@ -145,18 +158,6 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
                 new ActivityResultContracts.OpenDocument(),
                 uri -> {
                     if (uri != null) importParametricEq(uri);
-                });
-
-        settingsExportLauncher = registerForActivityResult(
-                new ActivityResultContracts.CreateDocument("application/json"),
-                uri -> {
-                    if (uri != null) exportSettings(uri);
-                });
-
-        settingsImportLauncher = registerForActivityResult(
-                new ActivityResultContracts.OpenDocument(),
-                uri -> {
-                    if (uri != null) importSettings(uri);
                 });
 
         directoryPickerLauncher = registerForActivityResult(
@@ -208,8 +209,6 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
     public void onResume() {
         super.onResume();
 
-        expandedCategories.clear();
-
         setStreamingCacheSize();
         setAppLanguage();
         setMusicLibrary();
@@ -217,7 +216,9 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
         setNetorkPingTimeoutBase();
 
         actionPermission();
+        actionBackup();
         actionTheme();
+        actionServerInformation();
         actionLogout();
         actionScan();
         actionSyncStarredAlbums();
@@ -228,11 +229,14 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
         actionSetSongPreloadBuffer();
         actionSetDownloadDirectory();
         actionDeleteDownloadStorage();
+        actionClearCoverArtCache();
+        updateCoverArtCacheSummary();
         actionKeepScreenOn();
         actionAutoDownloadLyrics();
         actionMiniPlayerHeart();
         actionLanRemote();
-        actionSettingsBackup();
+        actionShortcutsRecentPlaylists();
+        actionShortcutsManage();
 
         bindMediaService();
         actionBuiltinEqualizer();
@@ -246,9 +250,7 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
     @Override
     public void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
-        // An import recreates the screen before it can reach the player, so the reload is handed
-        // to the next instance, which binds in onResume.
-        outState.putBoolean(STATE_PENDING_EQUALIZER_RELOAD, pendingEqualizerReload);
+        outState.putStringArrayList(STATE_EXPANDED_CATEGORIES, new ArrayList<>(expandedCategories));
     }
 
     @Override
@@ -256,6 +258,7 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
         super.onDestroyView();
 
         scanStatusHandler.removeCallbacksAndMessages(null);
+        coverArtStatsHandler.removeCallbacksAndMessages(null);
 
         // The flag means "this view already has the observer", and a child fragment can outlive
         // its parent's view, so it has to be cleared with the view rather than the instance.
@@ -304,6 +307,9 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
                     });
                 }
             }
+
+            checkLanPlayback();
+            collapseCategories(screen);
         }
 
         SwitchPreference downloadWifiOnlyPreference = findPreference("download_wifi_only");
@@ -346,23 +352,27 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
         if (!searchQuery.isEmpty()) {
             filterPreferences(screen);
         } else {
-            for (int i = 0; i < screen.getPreferenceCount(); i++) {
-                Preference pref = screen.getPreference(i);
-                if (pref instanceof PreferenceCategory) {
-                    PreferenceCategory category = (PreferenceCategory) pref;
-                    boolean expanded = expandedCategories.contains(category.getKey());
-                    category.setIcon(expanded ? R.drawable.ic_arrow_down : R.drawable.ic_navigate_next);
-                    if (!expanded) {
-                        for (int j = 0; j < category.getPreferenceCount(); j++) {
-                            category.getPreference(j).setVisible(false);
-                        }
-                    }
-                }
-            }
+            collapseCategories(screen);
         }
 
         if (getListView() != null && getListView().getAdapter() != null) {
             getListView().getAdapter().notifyDataSetChanged();
+        }
+    }
+
+    private void collapseCategories(PreferenceScreen screen) {
+        for (int i = 0; i < screen.getPreferenceCount(); i++) {
+            Preference pref = screen.getPreference(i);
+            if (pref instanceof PreferenceCategory) {
+                PreferenceCategory category = (PreferenceCategory) pref;
+                boolean expanded = expandedCategories.contains(category.getKey());
+                category.setIcon(expanded ? R.drawable.ic_arrow_down : R.drawable.ic_navigate_next);
+                if (!expanded) {
+                    for (int j = 0; j < category.getPreferenceCount(); j++) {
+                        category.getPreference(j).setVisible(false);
+                    }
+                }
+            }
         }
     }
 
@@ -736,7 +746,18 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
             Intent tempus = new Intent(requireActivity(), LoginActivity.class);
             tempus.putExtra("HIDE_TAB_LAYOUT", true);
             tempus.putExtra("HIDE_TOPAPPBAR_LAYOUT", false);
-            tempus.putExtra("SELECT_FRAGMENT", 1);
+            tempus.putExtra("SELECT_FRAGMENT", LoginActivity.PERMISSIONS_FRAGMENT);
+            startActivity(tempus);
+            return true;
+        });
+    }
+
+    private void actionBackup() {
+        findPreference("backups").setOnPreferenceClickListener( preference -> {
+            Intent tempus = new Intent(requireActivity(), LoginActivity.class);
+            tempus.putExtra("HIDE_TAB_LAYOUT", true);
+            tempus.putExtra("HIDE_TOPAPPBAR_LAYOUT", false);
+            tempus.putExtra("SELECT_FRAGMENT", LoginActivity.BACKUPS_FRAGMENT);
             startActivity(tempus);
             return true;
         });
@@ -747,11 +768,23 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
             Intent tempus = new Intent(requireActivity(), LoginActivity.class);
             tempus.putExtra("HIDE_TAB_LAYOUT", true);
             tempus.putExtra("HIDE_TOPAPPBAR_LAYOUT", false);
-            tempus.putExtra("SELECT_FRAGMENT", 2);
+            tempus.putExtra("SELECT_FRAGMENT", LoginActivity.THEMES_FRAGMENT);
             startActivity(tempus);
             return true;
         });
     }
+    private void actionServerInformation() {
+        findPreference("server_information").setOnPreferenceClickListener(preference -> {
+            Intent intent = new Intent(requireActivity(), LoginActivity.class);
+            intent.putExtra("HIDE_TAB_LAYOUT", true);
+            intent.putExtra("HIDE_TOPAPPBAR_LAYOUT", false);
+            intent.putExtra("SELECT_FRAGMENT", LoginActivity.SERVERS_FRAGMENT);
+            intent.putExtra("READ_ONLY", true);
+            startActivity(intent);
+            return true;
+        });
+    }
+
     private void actionLogout() {
         findPreference("logout").setOnPreferenceClickListener(preference -> {
             activity.quit();
@@ -924,6 +957,63 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
         });
     }
 
+    private void actionClearCoverArtCache() {
+        Preference pref = findPreference("clear_cover_art_cache");
+        if (pref == null) {
+            return;
+        }
+        pref.setOnPreferenceClickListener(preference -> {
+            new ClearCoverArtCacheDialog().show(getChildFragmentManager(), null);
+            return true;
+        });
+    }
+
+    private void updateCoverArtCacheSummary() {
+        Preference pref = findPreference("clear_cover_art_cache");
+        if (pref == null || getContext() == null) {
+            return;
+        }
+        Context appContext = requireContext().getApplicationContext();
+        COVER_ART_STATS_EXECUTOR.execute(() -> {
+            CoverArtCacheManager.CacheStats stats = CoverArtCacheManager.getInstance(appContext).getStats();
+            long glideBytes = calculateDirectorySize(new File(appContext.getCacheDir(), "cache"));
+            String unpinnedText = Formatter.formatShortFileSize(appContext, stats.getUnpinnedBytes());
+            String pinnedText = Formatter.formatShortFileSize(appContext, stats.getPinnedBytes());
+            String glideText = Formatter.formatShortFileSize(appContext, glideBytes);
+            coverArtStatsHandler.post(() -> {
+                if (!isAdded()) {
+                    return;
+                }
+                Preference currentPref = findPreference("clear_cover_art_cache");
+                if (currentPref != null) {
+                    currentPref.setSummary(getString(
+                            R.string.settings_clear_cover_art_cache_summary_stats,
+                            unpinnedText,
+                            pinnedText,
+                            glideText));
+                }
+            });
+        });
+    }
+
+    private static long calculateDirectorySize(File dir) {
+        if (dir == null || !dir.exists()) {
+            return 0L;
+        }
+        if (dir.isFile()) {
+            return dir.length();
+        }
+        File[] children = dir.listFiles();
+        if (children == null) {
+            return 0L;
+        }
+        long total = 0L;
+        for (File child : children) {
+            total += calculateDirectorySize(child);
+        }
+        return total;
+    }
+
     private void actionMiniPlayerHeart() {
         SwitchPreference preference = findPreference("mini_shuffle_button_visibility");
         if (preference == null) {
@@ -956,6 +1046,7 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
 
     private void scheduleScanStatusPoll() {
         scanStatusHandler.removeCallbacksAndMessages(null);
+        coverArtStatsHandler.removeCallbacksAndMessages(null);
         scanStatusHandler.postDelayed(this::getScanStatus, SCAN_STATUS_POLL_INTERVAL_MS);
     }
 
@@ -973,6 +1064,31 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
                 findPreference("scan_library").setSummary(getString(R.string.settings_scan_result, count));
                 if (isScanning) scheduleScanStatusPoll();
             }
+        });
+    }
+
+    private void actionShortcutsRecentPlaylists() {
+        Preference preference = findPreference(Preferences.SHORTCUTS_RECENT_PLAYLISTS);
+        if (preference == null) return;
+        preference.setOnPreferenceChangeListener((pref, newValue) -> {
+            if (newValue instanceof Boolean) AppShortcuts.publish(requireContext(), (Boolean) newValue);
+            return true;
+        });
+    }
+
+    private void actionShortcutsManage() {
+        Preference preference = findPreference("shortcuts_manage");
+        if (preference == null) return;
+        Runnable showPinned = () -> {
+            List<String> names = new ArrayList<>();
+            for (Preferences.ShortcutItem item : Preferences.getPinnedShortcuts()) names.add(item.getName());
+            preference.setSummary(names.isEmpty()
+                    ? getString(R.string.settings_shortcuts_manage_empty) : TextUtils.join(", ", names));
+        };
+        showPinned.run();
+        preference.setOnPreferenceClickListener(pref -> {
+            AppShortcutDialogs.manage(requireActivity(), showPinned);
+            return true;
         });
     }
 
@@ -1123,93 +1239,19 @@ public class SettingsContainerFragment extends PreferenceFragmentCompat {
     }
 
     private String readParametricEqFile(Uri uri) {
-        return readTextFile(uri, PARAMETRIC_EQ_MAX_BYTES);
-    }
-
-    private String readTextFile(Uri uri, int maxBytes) {
         try (InputStream in = requireContext().getContentResolver().openInputStream(uri)) {
             if (in == null) return null;
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
             byte[] buffer = new byte[4096];
             int read;
-            while ((read = in.read(buffer)) != -1 && bytes.size() <= maxBytes) {
+            while ((read = in.read(buffer)) != -1 && bytes.size() <= PARAMETRIC_EQ_MAX_BYTES) {
                 bytes.write(buffer, 0, read);
             }
-            return bytes.size() <= maxBytes
+            return bytes.size() <= PARAMETRIC_EQ_MAX_BYTES
                     ? new String(bytes.toByteArray(), StandardCharsets.UTF_8)
                     : null;
         } catch (IOException | SecurityException e) {
             return null;
-        }
-    }
-
-    private void actionSettingsBackup() {
-        findPreference("settings_export").setOnPreferenceClickListener(preference -> {
-            String date = new java.text.SimpleDateFormat("yyyyMMdd", Locale.US).format(new java.util.Date());
-            settingsExportLauncher.launch("tempus-settings-" + date + ".json");
-            return true;
-        });
-        findPreference("settings_import").setOnPreferenceClickListener(preference -> {
-            settingsImportLauncher.launch(new String[]{"application/json", "text/*", "application/octet-stream"});
-            return true;
-        });
-    }
-
-    private void exportSettings(Uri uri) {
-        String json = SettingsBackup.exportSettings(
-                PreferenceManager.getDefaultSharedPreferences(requireContext()),
-                SettingsBackup.keys(requireContext()));
-        try (OutputStream out = requireContext().getContentResolver().openOutputStream(uri, "wt")) {
-            if (out == null) throw new IOException("No output stream");
-            out.write(json.getBytes(StandardCharsets.UTF_8));
-            Toast.makeText(requireContext(), R.string.settings_exported, Toast.LENGTH_SHORT).show();
-        } catch (IOException | SecurityException e) {
-            Toast.makeText(requireContext(), R.string.settings_export_failed, Toast.LENGTH_LONG).show();
-        }
-    }
-
-    private void importSettings(Uri uri) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(requireContext());
-        String oldLanguage = prefs.getString("language", "default");
-        String oldEqualizer = prefs.getString("selected_equalizer", "0");
-
-        String json = readTextFile(uri, SETTINGS_BACKUP_MAX_BYTES);
-        int count = json == null ? -1 : SettingsBackup.importSettings(json, prefs, SettingsBackup.keys(requireContext()));
-        if (count < 0) {
-            Toast.makeText(requireContext(), R.string.settings_import_invalid, Toast.LENGTH_LONG).show();
-            return;
-        }
-        Toast.makeText(requireContext(), getString(R.string.settings_imported, count), Toast.LENGTH_SHORT).show();
-
-        // Written directly, so the effects the preference listeners would have had are applied here.
-        if (!Preferences.isLanRemoteEnabled()) {
-            com.eddyizm.tempus.lan.LanRemoteSession.disconnect();
-            com.eddyizm.tempus.lan.LanReceiverService.Companion.closePairing();
-            requireContext().stopService(new Intent(requireContext(), com.eddyizm.tempus.lan.LanReceiverService.class));
-        }
-        DownloadService.sendSetRequirements(requireContext(), DownloaderService.class,
-                Preferences.isDownloadWifiOnly()
-                        ? new Requirements(Requirements.NETWORK_UNMETERED)
-                        : new Requirements(0), false);
-        if (!oldEqualizer.equals(prefs.getString("selected_equalizer", "0"))) {
-            // The file picker pauses this screen, which drops the service link, so this normally
-            // waits for the recreated screen to bind.
-            if (mediaServiceBinder != null) {
-                mediaServiceBinder.reloadEqualizer();
-            } else {
-                pendingEqualizerReload = true;
-            }
-        }
-
-        ThemeHelper.applyTheme(prefs.getString(Preferences.THEME, ThemeHelper.DEFAULT_MODE));
-        String language = prefs.getString("language", "default");
-        if (language.equals(oldLanguage)) {
-            requireActivity().recreate();
-        } else {
-            // Recreates the activity itself once the new locale is in place.
-            AppCompatDelegate.setApplicationLocales("default".equals(language)
-                    ? LocaleListCompat.getEmptyLocaleList()
-                    : LocaleListCompat.forLanguageTags(language));
         }
     }
 

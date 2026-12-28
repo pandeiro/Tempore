@@ -43,6 +43,7 @@ import com.eddyizm.tempus.service.MediaManager;
 import com.eddyizm.tempus.service.MediaService;
 import com.eddyizm.tempus.ui.activity.MainActivity;
 import com.eddyizm.tempus.ui.adapter.SongHorizontalAdapter;
+import com.eddyizm.tempus.ui.dialog.AppShortcutDialogs;
 import com.eddyizm.tempus.ui.dialog.PlaylistChooserDialog;
 import com.eddyizm.tempus.ui.dialog.RatingDialog;
 import android.graphics.Bitmap;
@@ -50,6 +51,7 @@ import android.graphics.Bitmap;
 import com.eddyizm.tempus.util.AlbumArtAccentApplier;
 import com.github.pandeiro.tempore.ui.CoverViewerActivity;
 import com.eddyizm.tempus.util.AssetLinkUtil;
+import com.eddyizm.tempus.util.AppShortcuts;
 import com.eddyizm.tempus.util.Constants;
 import com.eddyizm.tempus.util.DownloadUtil;
 import com.eddyizm.tempus.util.MappingUtil;
@@ -94,6 +96,12 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
     public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
         super.onCreateOptionsMenu(menu, inflater);
         inflater.inflate(R.menu.album_page_menu, menu);
+
+        AlbumID3 album = getArguments() != null ? getArguments().getParcelable(Constants.ALBUM_OBJECT) : null;
+        boolean shortcut = album != null && album.getId() != null
+                && AppShortcuts.isPinned(AssetLinkUtil.TYPE_ALBUM, album.getId());
+        menu.findItem(R.id.action_add_shortcut).setVisible(album != null && album.getId() != null && !shortcut);
+        menu.findItem(R.id.action_remove_shortcut).setVisible(shortcut);
     }
 
     @Override
@@ -156,7 +164,8 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
         clearAlbumAccent();
         accentCoverId = null;
         removePendingArtistObserver();
-        super.onDestroyView();
+                removeRestoreCollapseCheck();
+super.onDestroyView();
         bind = null;
     }
 
@@ -171,6 +180,18 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
         /** @noinspection deprecation*/
         @Override
         public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+            if (item.getItemId() == R.id.action_add_shortcut || item.getItemId() == R.id.action_remove_shortcut) {
+                AlbumID3 album = getArguments() != null ? getArguments().getParcelable(Constants.ALBUM_OBJECT) : null;
+                if (album == null || album.getId() == null) return true;
+                if (item.getItemId() == R.id.action_remove_shortcut) {
+                    AppShortcuts.unpin(requireContext(), AssetLinkUtil.TYPE_ALBUM, album.getId());
+                    requireActivity().invalidateOptionsMenu();
+                } else {
+                    AppShortcutDialogs.add(requireActivity(), AppShortcuts.itemOf(album),
+                            () -> requireActivity().invalidateOptionsMenu());
+                }
+                return true;
+            }
             if (item.getItemId() == R.id.action_rate_album) {
                 Bundle bundle = new Bundle();
                 AlbumID3 album = albumPageViewModel.getAlbum().getValue();
@@ -383,6 +404,13 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
                     MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0);
                     activity.setBottomSheetInPeek(true);
                 });
+
+                String playMode = AppShortcuts.takePlayMode(getArguments());
+                if (Preferences.SHORTCUTS_PLAY_MODE_PLAY.equals(playMode)) {
+                    bind.albumPagePlayButton.performClick();
+                } else if (Preferences.SHORTCUTS_PLAY_MODE_SHUFFLE.equals(playMode)) {
+                    bind.albumPageShuffleButton.performClick();
+                }
             }
 
             if (bind != null && (songs == null || songs.isEmpty())) {
@@ -397,6 +425,7 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
     // gradient carries it through the transparent status strip. Everything is
     // restored in onDestroyView.
     private String accentCoverId;
+    private android.view.ViewTreeObserver.OnPreDrawListener restoreCollapseCheck;
 
     private void applyAlbumAccent(@Nullable String coverArtId) {
         if (bind == null || getActivity() == null) return;
@@ -463,6 +492,21 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
         bind.songRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
         bind.songRecyclerView.setHasFixedSize(true);
 
+        // Back-stack/process return: the RecyclerView restores its scroll
+        // position but the AppBarLayout always restarts expanded, leaving the
+        // header tall and the restored list squeezed into the strip below it.
+        // Pre-draw runs after layout, so by the time items are present the
+        // restored position has been applied; collapse the app bar to match
+        // (portrait only; see collapseAppBarIfRestoredScrolled).
+        restoreCollapseCheck = () -> {
+            if (bind == null) { removeRestoreCollapseCheck(); return true; }
+            RecyclerView.Adapter<?> adapter = bind.songRecyclerView.getAdapter();
+            if (adapter == null || adapter.getItemCount() == 0) return true;
+            collapseAppBarIfRestoredScrolled();
+            return true;
+        };
+        bind.songRecyclerView.getViewTreeObserver().addOnPreDrawListener(restoreCollapseCheck);
+
         /* Edge-to-edge dynamic inset for bottom padding */
         bind.songRecyclerView.setClipToPadding(false);
         bind.songRecyclerView.post(() -> {
@@ -504,26 +548,26 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
                 albumPageViewModel.getAlbumSongLiveList().observe(getViewLifecycleOwner(), songs -> {
                     songHorizontalAdapter.setItems(songs);
                     reapplyPlayback();
-                    // Back-stack/process return: the RecyclerView restores its
-                    // scroll position but the AppBarLayout always restarts
-                    // expanded, leaving the cover tall and the restored list
-                    // squeezed into the strip below it. The double post lands
-                    // after the restore layout; if the list came back scrolled,
-                    // collapse the app bar to match. Harmless on later song
-                    // updates: a scrolled list always implies a collapsed bar.
-                    bind.songRecyclerView.post(() -> {
-                        if (bind != null) {
-                            bind.songRecyclerView.post(() -> collapseAppBarIfRestoredScrolled());
-                        }
-                    });
                 });
             }
         });
     }
 
+    private void removeRestoreCollapseCheck() {
+        if (restoreCollapseCheck != null && bind != null) {
+            bind.songRecyclerView.getViewTreeObserver().removeOnPreDrawListener(restoreCollapseCheck);
+        }
+        restoreCollapseCheck = null;
+    }
+
     private void collapseAppBarIfRestoredScrolled() {
         if (bind == null || bind.appBarLayout == null) return;
         if (!(bind.appBarLayout.getParent() instanceof CoordinatorLayout)) return;
+        // Only the inconsistent restored state collapses: a scrolled list with
+        // a fully expanded app bar. During user scrolling the app bar
+        // collapses before the list scrolls (and expands only after the list
+        // reaches the top), so this cannot fight the user.
+        if (bind.appBarLayout.getTop() != 0) return;
         RecyclerView.LayoutManager layoutManager = bind.songRecyclerView.getLayoutManager();
         if (layoutManager instanceof LinearLayoutManager
                 && ((LinearLayoutManager) layoutManager).findFirstVisibleItemPosition() > 0) {

@@ -48,11 +48,15 @@ import com.eddyizm.tempus.subsonic.models.Playlist;
 import com.eddyizm.tempus.service.MediaService;
 import com.eddyizm.tempus.ui.activity.MainActivity;
 import com.eddyizm.tempus.ui.adapter.SongHorizontalAdapter;
+import com.eddyizm.tempus.util.AppShortcuts;
+import com.eddyizm.tempus.util.AssetLinkUtil;
 import com.eddyizm.tempus.util.Constants;
 import com.eddyizm.tempus.util.DownloadUtil;
 import com.eddyizm.tempus.util.MusicUtil;
+import com.eddyizm.tempus.util.Preferences;
 import com.eddyizm.tempus.viewmodel.PlaybackViewModel;
 import com.eddyizm.tempus.viewmodel.PlaylistPageViewModel;
+import com.eddyizm.tempus.ui.dialog.AppShortcutDialogs;
 import com.eddyizm.tempus.ui.dialog.PlaylistEditorDialog;
 import com.eddyizm.tempus.interfaces.PlaylistCallback;
 import com.google.common.util.concurrent.ListenableFuture;
@@ -140,7 +144,7 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
 
         activity.getSupportFragmentManager().setFragmentResultListener(PlaylistEditorDialog.REQUEST_KEY, getViewLifecycleOwner(), (requestKey, result) -> {
             String name = result.getString(PlaylistEditorDialog.KEY_PLAYLIST_NAME);
-            if (name != null && playlistPageViewModel.getPlaylist() != null) {
+            if (name != null && playlistArg.getId().equals(result.getString(PlaylistEditorDialog.KEY_PLAYLIST_ID)) && playlistPageViewModel.getPlaylist() != null) {
                 playlistPageViewModel.getPlaylist().setName(name);
                 if (bind != null) {
                     bind.animToolbar.setTitle(name);
@@ -197,7 +201,8 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
     public void onDestroyView() {
         clearPlaylistAccent();
         accentCoverId = null;
-        super.onDestroyView();
+                removeRestoreCollapseCheck();
+super.onDestroyView();
         if (playlistMissingDialog != null && playlistMissingDialog.isShowing()) playlistMissingDialog.dismiss();
         playlistMissingDialog = null;
         // The instance outlives its view on the back stack, and both belong to the view.
@@ -235,6 +240,14 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
             return true;
         } else if (item.getItemId() == R.id.action_unpin_playlist) {
             playlistPageViewModel.setPinned(false);
+            return true;
+        } else if (item.getItemId() == R.id.action_add_shortcut) {
+            AppShortcutDialogs.add(requireActivity(), AppShortcuts.itemOf(playlistPageViewModel.getPlaylist()),
+                    () -> requireActivity().invalidateOptionsMenu());
+            return true;
+        } else if (item.getItemId() == R.id.action_remove_shortcut) {
+            AppShortcuts.unpin(requireContext(), AssetLinkUtil.TYPE_PLAYLIST, playlistPageViewModel.getPlaylist().getId());
+            requireActivity().invalidateOptionsMenu();
             return true;
         } else if (item.getItemId() == R.id.action_add_to_queue) {
             List<Child> songs = playlistPageViewModel.getPlaylistSongLiveList().getValue();
@@ -275,6 +288,9 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
     }
 
     private void initMenuOption(Menu menu) {
+        boolean shortcut = AppShortcuts.isPinned(AssetLinkUtil.TYPE_PLAYLIST, playlistPageViewModel.getPlaylist().getId());
+        menu.findItem(R.id.action_add_shortcut).setVisible(!shortcut);
+        menu.findItem(R.id.action_remove_shortcut).setVisible(shortcut);
         playlistPageViewModel.isPinned(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), isPinned -> {
             menu.findItem(R.id.action_unpin_playlist).setVisible(isPinned);
             menu.findItem(R.id.action_pin_playlist).setVisible(!isPinned);
@@ -359,16 +375,12 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
                                     bind.songRecyclerViewPlaceholder.setVisibility(View.GONE);
                                 }
 
-                                bind.playlistPagePlayButton.setOnClickListener(v -> {
-                                    MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0);
-                                    activity.setBottomSheetInPeek(true);
-                                });
-                                bind.playlistPageShuffleButton.setOnClickListener(v -> {
-                                    List<Child> shuffled = new ArrayList<>(songs);
-                                    Collections.shuffle(shuffled);
-                                    MediaManager.startQueue(mediaBrowserListenableFuture, shuffled, 0);
-                                    activity.setBottomSheetInPeek(true);
-                                });
+                                bind.playlistPagePlayButton.setOnClickListener(v -> playAll(songs));
+                                bind.playlistPageShuffleButton.setOnClickListener(v -> shuffleAll(songs));
+
+                                String playMode = songs.isEmpty() ? null : AppShortcuts.takePlayMode(getArguments());
+                                if (Preferences.SHORTCUTS_PLAY_MODE_PLAY.equals(playMode)) playAll(songs);
+                                else if (Preferences.SHORTCUTS_PLAY_MODE_SHUFFLE.equals(playMode)) shuffleAll(songs);
                             }
                         });
     }
@@ -377,6 +389,7 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
     // info sector + pinned toolbar and the window decor while this page is
     // shown; everything restored in onDestroyView.
     private String accentCoverId;
+    private android.view.ViewTreeObserver.OnPreDrawListener restoreCollapseCheck;
 
     private void applyPlaylistAccent(@Nullable String coverArtId) {
         if (bind == null || getActivity() == null) return;
@@ -420,6 +433,18 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
         if (getActivity() != null) {
             AlbumArtAccentApplier.restoreDecorTint(requireActivity());
         }
+    }
+
+    private void playAll(List<Child> songs) {
+        MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0);
+        activity.setBottomSheetInPeek(true);
+        AppShortcuts.playlistStarted(requireContext(), playlistPageViewModel.getPlaylist());
+    }
+
+    private void shuffleAll(List<Child> songs) {
+        List<Child> shuffled = new ArrayList<>(songs);
+        Collections.shuffle(shuffled);
+        playAll(shuffled);
     }
 
     private void initBackCover() {
@@ -491,6 +516,21 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
         bind.songRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
         bind.songRecyclerView.setHasFixedSize(true);
 
+        // Back-stack/process return: the RecyclerView restores its scroll
+        // position but the AppBarLayout always restarts expanded, leaving the
+        // header tall and the restored list squeezed into the strip below it.
+        // Pre-draw runs after layout, so by the time items are present the
+        // restored position has been applied; collapse the app bar to match
+        // (portrait only; see collapseAppBarIfRestoredScrolled).
+        restoreCollapseCheck = () -> {
+            if (bind == null) { removeRestoreCollapseCheck(); return true; }
+            RecyclerView.Adapter<?> adapter = bind.songRecyclerView.getAdapter();
+            if (adapter == null || adapter.getItemCount() == 0) return true;
+            collapseAppBarIfRestoredScrolled();
+            return true;
+        };
+        bind.songRecyclerView.getViewTreeObserver().addOnPreDrawListener(restoreCollapseCheck);
+
         /* Edge-to-edge dynamic inset for bottom padding */
         bind.songRecyclerView.setClipToPadding(false);
         bind.songRecyclerView.post(() -> {
@@ -526,17 +566,6 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
 
         playlistPageViewModel.getPlaylistSongLiveList().observe(getViewLifecycleOwner(), songs -> {
             songHorizontalAdapter.setItems(songs);
-            // Back-stack/process return: the RecyclerView restores its scroll
-            // position but the AppBarLayout always restarts expanded, leaving
-            // the header tall and the restored list squeezed into the strip
-            // below it. The double post lands after the restore layout; if the
-            // list came back scrolled, collapse the app bar to match. Harmless
-            // on later song updates: a scrolled list always implies a collapsed bar.
-            bind.songRecyclerView.post(() -> {
-                if (bind != null) {
-                    bind.songRecyclerView.post(() -> collapseAppBarIfRestoredScrolled());
-                }
-            });
             if (songs != null) {
                 bind.emptyPlaylistLabel.setVisibility(songs.isEmpty() ? View.VISIBLE : View.GONE);
                 bind.playlistSongCountLabel.setText(getString(R.string.playlist_song_count, songs.size()));
@@ -548,9 +577,21 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
         });
     }
 
+    private void removeRestoreCollapseCheck() {
+        if (restoreCollapseCheck != null && bind != null) {
+            bind.songRecyclerView.getViewTreeObserver().removeOnPreDrawListener(restoreCollapseCheck);
+        }
+        restoreCollapseCheck = null;
+    }
+
     private void collapseAppBarIfRestoredScrolled() {
         if (bind == null || bind.appBarLayout == null) return;
         if (!(bind.appBarLayout.getParent() instanceof CoordinatorLayout)) return;
+        // Only the inconsistent restored state collapses: a scrolled list with
+        // a fully expanded app bar. During user scrolling the app bar
+        // collapses before the list scrolls (and expands only after the list
+        // reaches the top), so this cannot fight the user.
+        if (bind.appBarLayout.getTop() != 0) return;
         RecyclerView.LayoutManager layoutManager = bind.songRecyclerView.getLayoutManager();
         if (layoutManager instanceof LinearLayoutManager
                 && ((LinearLayoutManager) layoutManager).findFirstVisibleItemPosition() > 0) {
@@ -570,6 +611,7 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
     public void onMediaClick(Bundle bundle) {
         MediaManager.startQueue(mediaBrowserListenableFuture, bundle.getParcelableArrayList(Constants.TRACKS_OBJECT), bundle.getInt(Constants.ITEM_POSITION));
         activity.setBottomSheetInPeek(true);
+        AppShortcuts.playlistStarted(requireContext(), playlistPageViewModel.getPlaylist());
     }
 
     @Override

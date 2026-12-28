@@ -66,8 +66,8 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
     private SongBottomSheetViewModel songBottomSheetViewModel;
     private Child song;
 
-    private TextView downloadButton;
-    private TextView removeButton;
+    private View downloadButton;
+    private View removeButton;
     private ChipGroup assetLinkChipGroup;
     private Chip songLinkChip;
     private Chip albumLinkChip;
@@ -163,7 +163,7 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
             return true;
         });
 
-        TextView playRadio = view.findViewById(R.id.play_radio_text_view);
+        View playRadio = view.findViewById(R.id.instant_mix_row);
         playRadio.setOnClickListener(v -> {
             MainActivity activity = (MainActivity) getActivity();
             if (activity == null) return;
@@ -197,7 +197,7 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
             });
         });
 
-        TextView playNext = view.findViewById(R.id.play_next_text_view);
+        View playNext = view.findViewById(R.id.play_next_row);
         if (playerMode) {
             // From the player the queue is already "this track first", so both rows
             // make no sense; they only stay on the regular track menu.
@@ -209,7 +209,7 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
             dismissBottomSheet();
         });
 
-        TextView addToQueue = view.findViewById(R.id.add_to_queue_text_view);
+        View addToQueue = view.findViewById(R.id.add_to_queue_row);
         if (playerMode) {
             addToQueue.setVisibility(View.GONE);
         }
@@ -219,7 +219,7 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
             dismissBottomSheet();
         });
 
-        TextView rate = view.findViewById(R.id.rate_text_view);
+        View rate = view.findViewById(R.id.rate_row);
         rate.setOnClickListener(v -> {
             Bundle bundle = new Bundle();
             bundle.putParcelable(Constants.TRACK_OBJECT, song);
@@ -236,7 +236,7 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
         String playlistName = args != null ? args.getString(Constants.PLAYLIST_NAME) : null;
         int itemPosition = args != null ? args.getInt(Constants.ITEM_POSITION, -1) : -1;
 
-        downloadButton = view.findViewById(R.id.download_text_view);
+        downloadButton = view.findViewById(R.id.download_row);
         downloadButton.setOnClickListener(v -> {
             if (Preferences.getDownloadDirectoryUri() == null) {
                 Download download = new Download(song);
@@ -253,7 +253,7 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
             dismissBottomSheet();
         });
 
-        removeButton = view.findViewById(R.id.remove_text_view);
+        removeButton = view.findViewById(R.id.remove_row);
         removeButton.setOnClickListener(v -> {
             if (Preferences.getDownloadDirectoryUri() == null) {
                 DownloadUtil.getDownloadTracker(requireContext()).remove(
@@ -268,7 +268,7 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
 
         updateDownloadButtons();
 
-        TextView removeFromPlaylist = view.findViewById(R.id.remove_from_playlist_text_view);
+        View removeFromPlaylist = view.findViewById(R.id.remove_from_playlist_row);
         if (playlistId != null && itemPosition != -1) {
             removeFromPlaylist.setVisibility(View.VISIBLE);
             removeFromPlaylist.setOnClickListener(v -> {
@@ -319,7 +319,7 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
             });
         }
 
-        TextView addToPlaylist = view.findViewById(R.id.add_to_playlist_text_view);
+        View addToPlaylist = view.findViewById(R.id.add_to_playlist_row);
         addToPlaylist.setOnClickListener(v -> {
             Bundle bundle = new Bundle();
             bundle.putParcelableArrayList(Constants.TRACKS_OBJECT, new ArrayList<>(Collections.singletonList(song)));
@@ -331,7 +331,7 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
             dismissBottomSheet();
         });
 
-        TextView goToAlbum = view.findViewById(R.id.go_to_album_text_view);
+        View goToAlbum = view.findViewById(R.id.go_to_album_row);
         goToAlbum.setOnClickListener(v -> songBottomSheetViewModel.getAlbum().observe(getViewLifecycleOwner(), album -> {
             if (album != null) {
                 Bundle bundle = new Bundle();
@@ -345,7 +345,7 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
 
         goToAlbum.setVisibility(songBottomSheetViewModel.getSong().getAlbumId() != null ? View.VISIBLE : View.GONE);
 
-        TextView goToArtist = view.findViewById(R.id.go_to_artist_text_view);
+        View goToArtist = view.findViewById(R.id.go_to_artist_row);
         goToArtist.setOnClickListener(v -> songBottomSheetViewModel.getArtist().observe(getViewLifecycleOwner(), artist -> {
             if (artist != null) {
                 Bundle bundle = new Bundle();
@@ -359,7 +359,7 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
 
         goToArtist.setVisibility(songBottomSheetViewModel.getSong().getArtistId() != null ? View.VISIBLE : View.GONE);
 
-        TextView share = view.findViewById(R.id.share_text_view);
+        View share = view.findViewById(R.id.share_row);
         share.setOnClickListener(v -> songBottomSheetViewModel.shareTrack().observe(getViewLifecycleOwner(), sharedTrack -> {
             if (sharedTrack != null) {
                 ClipboardManager clipboardManager = (ClipboardManager) requireActivity().getSystemService(Context.CLIPBOARD_SERVICE);
@@ -386,7 +386,7 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
     private void initPlayerModeRows(View view) {
         if (!playerMode) return;
 
-        TextView playbackSpeedRow = view.findViewById(R.id.playback_speed_row);
+        View playbackSpeedRow = view.findViewById(R.id.playback_speed_row);
         playbackSpeedRow.setVisibility(View.VISIBLE);
         playbackSpeedRow.setOnClickListener(v -> {
             PlaybackSpeedDialog dialog = new PlaybackSpeedDialog();
@@ -394,7 +394,7 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
             dialog.show(requireActivity().getSupportFragmentManager(), null);
         });
 
-        TextView sleepTimerRow = view.findViewById(R.id.sleep_timer_row);
+        View sleepTimerRow = view.findViewById(R.id.sleep_timer_row);
         sleepTimerRow.setVisibility(View.VISIBLE);
         sleepTimerRow.setOnClickListener(v -> {
             SleepTimerDialog dialog = new SleepTimerDialog();
@@ -429,7 +429,7 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
             dialog.show(requireActivity().getSupportFragmentManager(), null);
         });
 
-        TextView equalizerRow = view.findViewById(R.id.equalizer_row);
+        View equalizerRow = view.findViewById(R.id.equalizer_row);
         if (Preferences.getSelectedEqualizer() != 1) {
             equalizerRow.setVisibility(View.VISIBLE);
             equalizerRow.setOnClickListener(v -> {
@@ -446,7 +446,7 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
             });
         }
 
-        TextView lanPlayRow = view.findViewById(R.id.lan_play_row);
+        View lanPlayRow = view.findViewById(R.id.lan_play_row);
         if (com.eddyizm.tempus.lan.LanDevicePicker.isOffered()) {
             lanPlayRow.setVisibility(View.VISIBLE);
             lanPlayRow.setOnClickListener(v -> {

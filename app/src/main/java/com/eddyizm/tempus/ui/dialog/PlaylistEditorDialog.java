@@ -11,12 +11,14 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.fragment.app.DialogFragment;
+import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.eddyizm.tempus.R;
 import com.eddyizm.tempus.databinding.DialogPlaylistEditorBinding;
 import com.eddyizm.tempus.interfaces.PlaylistCallback;
 import com.eddyizm.tempus.repository.PlaylistRepository;
+import com.eddyizm.tempus.subsonic.models.Playlist;
 import com.eddyizm.tempus.util.Constants;
 import com.eddyizm.tempus.util.Preferences;
 import com.eddyizm.tempus.viewmodel.PlaylistEditorViewModel;
@@ -26,7 +28,10 @@ import java.util.Objects;
 
 public class PlaylistEditorDialog extends DialogFragment {
     public static final String REQUEST_KEY = "PlaylistEditorDialog";
+    public static final String KEY_PLAYLIST_ID = "playlist_id";
     public static final String KEY_PLAYLIST_NAME = "playlist_name";
+    public static final String DELETED_REQUEST_KEY = "PlaylistEditorDialogDeleted";
+    public static final String KEY_DELETED_PLAYLIST_ID = "deleted_playlist_id";
 
     private DialogPlaylistEditorBinding bind;
     private PlaylistEditorViewModel playlistEditorViewModel;
@@ -46,6 +51,12 @@ public class PlaylistEditorDialog extends DialogFragment {
 
     public void setPlaylistCallback(PlaylistCallback playlistCallback) {
         this.playlistCallback = playlistCallback;
+    }
+
+    public static void sendDeletedResult(FragmentManager fragmentManager, String playlistId) {
+        Bundle result = new Bundle();
+        result.putString(KEY_DELETED_PLAYLIST_ID, playlistId);
+        fragmentManager.setFragmentResult(DELETED_REQUEST_KEY, result);
     }
 
     @NonNull
@@ -110,7 +121,10 @@ public class PlaylistEditorDialog extends DialogFragment {
                                 if (playlistCallback != null && playlistEditorViewModel.getPlaylistToEdit() != null) {
                                     playlistCallback.onRenamed(playlistName);
                                 } else if (playlistEditorViewModel.getPlaylistToEdit() != null) {
+                                    Bundle args = getArguments();
+                                    Playlist edited = args != null ? args.getParcelable(Constants.PLAYLIST_OBJECT) : null;
                                     Bundle result = new Bundle();
+                                    result.putString(KEY_PLAYLIST_ID, edited != null ? edited.getId() : null);
                                     result.putString(KEY_PLAYLIST_NAME, playlistName);
                                     getParentFragmentManager().setFragmentResult(REQUEST_KEY, result);
                                 }
@@ -143,11 +157,13 @@ public class PlaylistEditorDialog extends DialogFragment {
         } else {
             neutralButton.setVisibility(View.VISIBLE);
             neutralButton.setOnClickListener(v -> {
+                Playlist toDelete = playlistEditorViewModel.getPlaylistToEdit();
                 playlistEditorViewModel.deletePlaylist(new PlaylistRepository.PlaylistActionCallback() {
                     @Override
                     public void onSuccess() {
                         if (isAdded() && getContext() != null) {
                             requireActivity().runOnUiThread(() -> {
+                                sendDeletedResult(getParentFragmentManager(), toDelete.getId());
                                 Toast.makeText(getContext(), R.string.playlist_editor_dialog_action_delete_success, Toast.LENGTH_SHORT).show();
                                 dialogDismiss();
                             });

@@ -108,7 +108,7 @@ fun NowPlayingArtworkPager(
                 .clip(RoundedCornerShape(cornerRadius)),
             contentAlignment = Alignment.Center
         ) {
-            SongArtwork(coverArtId = null, title = null)
+            SongArtwork(trackId = null, albumId = null, coverArtId = null, title = null)
         }
         return
     }
@@ -148,7 +148,12 @@ fun NowPlayingArtworkPager(
                 RadioArtwork(artworkUri = radioArtworkUri, coverArtId = radioCoverArtId)
             } else {
                 val song = queue.getOrNull(page)
-                SongArtwork(coverArtId = song?.coverArtId, title = song?.title)
+                SongArtwork(
+                    trackId = song?.id,
+                    albumId = song?.albumId,
+                    coverArtId = song?.coverArtId,
+                    title = song?.title
+                )
             }
         }
     }
@@ -157,17 +162,29 @@ fun NowPlayingArtworkPager(
 @OptIn(ExperimentalGlideComposeApi::class)
 @Composable
 private fun SongArtwork(
+    trackId: String?,
+    albumId: String?,
     coverArtId: String?,
     title: String?
 ) {
+    val cleanCoverArtId = coverArtId?.takeIf { it.isNotEmpty() }
+    val cleanTrackId = trackId?.takeIf { it.isNotEmpty() }
+    val cleanAlbumId = albumId?.takeIf { it.isNotEmpty() }
+    val artKey = Triple(cleanCoverArtId, cleanTrackId, cleanAlbumId)
+
     // Crossfade in place when the art changes (track replaced in the queue or
     // the same page rebound); page swipes are already animated by the pager.
     Crossfade(
-        targetState = coverArtId,
+        targetState = artKey,
         animationSpec = tween(durationMillis = 300),
         label = "song_artwork"
-    ) { artworkId ->
-        if (artworkId.isNullOrEmpty()) {
+    ) { artwork ->
+        val cleanCoverArtId = artwork.first
+        val cleanTrackId = artwork.second
+        val cleanAlbumId = artwork.third
+        val hasUsableTrackOrAlbum = Preferences.isExperimentalCoverArtCacheEnabled()
+            && (cleanTrackId != null || cleanAlbumId != null)
+        if (cleanCoverArtId == null && !hasUsableTrackOrAlbum) {
             Image(
                 painter = painterResource(id = R.drawable.ic_placeholder_song),
                 contentDescription = title,
@@ -178,17 +195,31 @@ private fun SongArtwork(
         }
 
         val dataSaving = rememberDataSavingMode()
+        val model = CustomGlideRequest.createModel(
+            cleanTrackId,
+            cleanAlbumId,
+            cleanCoverArtId,
+            Preferences.getImageSize()
+        ) ?: run {
+            Image(
+                painter = painterResource(id = R.drawable.ic_placeholder_song),
+                contentDescription = title,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+            return@Crossfade
+        }
 
         GlideImage(
-            model = CustomGlideRequest.createUrl(artworkId, Preferences.getImageSize()),
+            model = model,
             contentDescription = title,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop,
             requestBuilderTransform = { request ->
                 var transformed = request
-                    .signature(ObjectKey(artworkId))
+                    .signature(ObjectKey(cleanCoverArtId ?: cleanTrackId ?: cleanAlbumId ?: 0))
                     .diskCacheStrategy(CustomGlideRequest.DEFAULT_DISK_CACHE_STRATEGY)
-                if (dataSaving) {
+                if (dataSaving && model !is com.eddyizm.tempus.glide.CoverArtRequest) {
                     transformed = transformed.onlyRetrieveFromCache(true)
                 }
                 transformed

@@ -453,21 +453,62 @@
             android:contentDescription="@string/player_bottom_radio"
             app:layout_constraintHorizontal_chainStyle="spread"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toStartOf="@+id/player_open_lyrics_button"
+            app:layout_constraintEnd_toStartOf="@+id/player_open_devices_container"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent"
             app:srcCompat="@drawable/ic_mix_from_here"
             app:tint="?attr/colorPrimary" />
 
-        <!-- Lyrics: -->
-        <ImageButton
-            android:id="@+id/player_open_lyrics_button"
-            android:contentDescription="@string/player_cd_lyrics"
+        <LinearLayout
+            android:id="@+id/player_open_devices_container"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:padding="@dimen/space_16"
-            android:background="?attr/selectableItemBackgroundBorderless"
+            android:orientation="vertical"
+            android:gravity="center_horizontal"
             app:layout_constraintStart_toEndOf="@+id/player_open_radio_button"
+            app:layout_constraintEnd_toStartOf="@+id/player_open_lyrics_button"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:singleLine="true"
+                android:textSize="9sp"
+                android:layout_marginBottom="-8dp"
+                android:text=" "
+                android:visibility="invisible" />
+
+            <ImageButton
+                android:id="@+id/player_open_devices_button"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:padding="8dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/devices_title"
+                app:srcCompat="@drawable/ic_devices" />
+
+            <TextView
+                android:id="@+id/player_open_devices_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="-8dp"
+                android:maxWidth="88dp"
+                android:ellipsize="marquee"
+                android:singleLine="true"
+                android:textSize="9sp"
+                android:text=""
+                android:visibility="invisible" />
+
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/player_open_lyrics_button"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:padding="16dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            app:layout_constraintStart_toEndOf="@+id/player_open_devices_container"
             app:layout_constraintEnd_toStartOf="@+id/player_info_track"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent"
