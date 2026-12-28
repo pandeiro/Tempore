@@ -2,6 +2,11 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <com.eddyizm.tempus.util.ClickablePreferenceCategory app:title="@string/settings_title_general">
         <Preference
+            android:key="server_information"
+            android:title="@string/la_server_information_title"
+            app:persistent="false" />
+
+        <Preference
             android:key="logout"
             android:title="@string/settings_logout_title"/>
 
@@ -30,14 +35,9 @@
             android:title="@string/settings_permissions"/>
 
         <Preference
-            android:key="settings_export"
-            android:title="@string/settings_export_title"
-            android:summary="@string/settings_export_summary"/>
-
-        <Preference
-            android:key="settings_import"
-            android:title="@string/settings_import_title"
-            android:summary="@string/settings_import_summary"/>
+            android:key="backups"
+            android:title="@string/settings_backups"/>
+        
     </com.eddyizm.tempus.util.ClickablePreferenceCategory>
 
     <com.eddyizm.tempus.util.ClickablePreferenceCategory app:title="@string/settings_title_ui">
@@ -333,6 +333,22 @@
             app:key="home_sort_playlists"
             app:title="@string/settings_playlist_sort"
             app:useSimpleSummaryProvider="true" />
+        <SwitchPreference
+            android:title="@string/settings_shortcuts_recent_playlists"
+            android:defaultValue="true"
+            android:summary="@string/settings_shortcuts_recent_playlists_summary"
+            android:key="shortcuts_recent_playlists" />
+        <Preference
+            android:title="@string/settings_shortcuts_manage"
+            android:key="shortcuts_manage" />
+        <ListPreference
+            app:defaultValue="open"
+            app:dialogTitle="@string/settings_shortcuts_play_mode"
+            app:entries="@array/shortcuts_play_mode_titles"
+            app:entryValues="@array/shortcuts_play_mode_values"
+            app:key="shortcuts_play_mode"
+            app:title="@string/settings_shortcuts_play_mode"
+            app:useSimpleSummaryProvider="true" />
     </com.eddyizm.tempus.util.ClickablePreferenceCategory>
 
     <com.eddyizm.tempus.util.ClickablePreferenceCategory app:title="@string/settings_title_data">
@@ -385,6 +401,12 @@
             android:defaultValue="false"
             android:summary="@string/settings_sync_starred_tracks_for_offline_use_summary"
             android:key="sync_starred_tracks_for_offline_use" />
+
+        <SwitchPreference
+            android:title="@string/settings_auto_download_played_tracks_title"
+            android:defaultValue="false"
+            android:summary="@string/settings_auto_download_played_tracks_summary"
+            android:key="auto_download_played_tracks" />
 
         <SwitchPreference
             android:title="@string/settings_sync_starred_albums_for_offline_use_title"
@@ -442,6 +464,17 @@
             android:key="delete_download_storage"
             app:title="@string/settings_delete_download_storage_title"
             app:summary="@string/settings_delete_download_storage_summary"/>
+
+        <SwitchPreference
+            android:title="@string/settings_experimental_cover_art_cache_title"
+            android:defaultValue="false"
+            android:summary="@string/settings_experimental_cover_art_cache_summary"
+            android:key="experimental_cover_art_cache" />
+
+        <Preference
+            android:key="clear_cover_art_cache"
+            app:title="@string/settings_clear_cover_art_cache_title"
+            app:summary="@string/settings_clear_cover_art_cache_summary" />
     </com.eddyizm.tempus.util.ClickablePreferenceCategory>
 
     <com.eddyizm.tempus.util.ClickablePreferenceCategory app:title="@string/settings_title_transcoding">

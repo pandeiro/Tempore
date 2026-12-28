@@ -37,6 +37,7 @@ import com.eddyizm.tempus.ui.adapter.ArtistAdapter;
 import com.eddyizm.tempus.ui.adapter.GenreAdapter;
 import com.eddyizm.tempus.ui.adapter.MusicFolderAdapter;
 import com.eddyizm.tempus.ui.adapter.PlaylistHorizontalAdapter;
+import com.eddyizm.tempus.ui.dialog.PlaylistEditorDialog;
 import com.eddyizm.tempus.util.Constants;
 import com.eddyizm.tempus.util.Preferences;
 import com.eddyizm.tempus.viewmodel.LibraryViewModel;
@@ -120,6 +121,8 @@ public class LibraryFragment extends Fragment implements ClickCallback {
     }
 
     private void init() {
+        bind.allSongsTextViewClickable.setOnClickListener(v ->
+                activity.navController.navigate(R.id.action_libraryFragment_to_allSongsFragment));
         bind.albumCatalogueTextViewClickable.setOnClickListener(v -> activity.navController.navigate(R.id.action_libraryFragment_to_albumCatalogueFragment));
         bind.artistCatalogueTextViewClickable.setOnClickListener(v -> activity.navController.navigate(R.id.action_libraryFragment_to_artistCatalogueFragment));
         bind.genreCatalogueTextViewClickable.setOnClickListener(v -> activity.navController.navigate(R.id.action_libraryFragment_to_genreCatalogueFragment));
@@ -278,6 +281,9 @@ public class LibraryFragment extends Fragment implements ClickCallback {
                 playlistHorizontalAdapter.setItems(playlists);
             }
         });
+
+        activity.getSupportFragmentManager().setFragmentResultListener(PlaylistEditorDialog.DELETED_REQUEST_KEY, getViewLifecycleOwner(), (requestKey, result) ->
+                libraryViewModel.removeFromPlaylistSample(result.getString(PlaylistEditorDialog.KEY_DELETED_PLAYLIST_ID)));
     }
 
     private void refreshPlaylistView() {

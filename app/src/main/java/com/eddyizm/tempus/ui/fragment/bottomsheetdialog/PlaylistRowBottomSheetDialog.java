@@ -12,6 +12,7 @@ import android.widget.Toast;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentManager;
 import androidx.media3.common.util.UnstableApi;
 import androidx.navigation.fragment.NavHostFragment;
 
@@ -24,6 +25,7 @@ import com.eddyizm.tempus.subsonic.models.Child;
 import com.eddyizm.tempus.subsonic.models.Playlist;
 import com.eddyizm.tempus.ui.activity.MainActivity;
 import com.eddyizm.tempus.ui.dialog.PlaylistEditorDialog;
+import com.eddyizm.tempus.util.AppShortcuts;
 import com.eddyizm.tempus.util.Constants;
 import com.eddyizm.tempus.util.DownloadUtil;
 import com.eddyizm.tempus.util.ExternalAudioWriter;
@@ -81,6 +83,7 @@ public class PlaylistRowBottomSheetDialog extends BottomSheetDialogFragment {
         view.findViewById(R.id.play_row).setOnClickListener(v -> withSongs((activity, songs) -> {
             MediaManager.startQueue(activity.getMediaBrowserListenableFuture(), songs, 0);
             activity.setBottomSheetInPeek(true);
+            AppShortcuts.playlistStarted(activity, playlist);
         }));
 
         view.findViewById(R.id.play_shuffle_row).setOnClickListener(v -> withSongs((activity, songs) -> {
@@ -89,6 +92,7 @@ public class PlaylistRowBottomSheetDialog extends BottomSheetDialogFragment {
 
             MediaManager.startQueue(activity.getMediaBrowserListenableFuture(), shuffled, 0);
             activity.setBottomSheetInPeek(true);
+            AppShortcuts.playlistStarted(activity, playlist);
         }));
 
         view.findViewById(R.id.play_next_row).setOnClickListener(v -> withSongs((activity, songs) -> {
@@ -149,12 +153,15 @@ public class PlaylistRowBottomSheetDialog extends BottomSheetDialogFragment {
                     // The sheet is dismissed at the confirmation, so the request's result is
                     // reported on the application context.
                     Context appContext = requireContext().getApplicationContext();
+                    FragmentManager activityFragmentManager = requireActivity().getSupportFragmentManager();
 
                     dismiss();
 
                     playlistRepository.deletePlaylist(playlist.getId(), new PlaylistRepository.PlaylistActionCallback() {
                         @Override
                         public void onSuccess() {
+                            PlaylistEditorDialog.sendDeletedResult(activityFragmentManager, playlist.getId());
+
                             Toast.makeText(appContext, R.string.playlist_editor_dialog_action_delete_success, Toast.LENGTH_SHORT).show();
                         }
 

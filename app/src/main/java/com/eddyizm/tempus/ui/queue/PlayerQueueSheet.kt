@@ -22,10 +22,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.ColorScheme
 import com.eddyizm.tempus.subsonic.models.Child
-import com.eddyizm.tempus.ui.components.rememberAppColorScheme
 import com.eddyizm.tempus.util.Preferences
 import sh.calvin.reorderable.rememberReorderableLazyListState
+
+// Forwarding shim (seam U0): the single implementation lives in
+// ui.components (live theme attrs), but upstream code (DevicesSheet) imports
+// it from this package, its pre-U0 location.
+@Composable
+fun rememberAppColorScheme(): ColorScheme =
+    com.eddyizm.tempus.ui.components.rememberAppColorScheme()
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

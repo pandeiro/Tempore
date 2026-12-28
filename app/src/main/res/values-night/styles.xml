@@ -76,7 +76,10 @@
     </style>
 
     <style name="ThemeOverlay.App.BottomSheetDialog.Amoled" parent="ThemeOverlay.Material3.BottomSheetDialog">
-        <!-- Ladder step: the raised sheet sits on surfaceContainer -->
+        <!-- Ladder step: the raised sheet sits on surfaceContainer (upstream set
+             elevationOverlayColor to the black override token; with
+             elevationOverlayEnabled=false below that is moot, and the tint
+             keeps the sheet on the ladder step) -->
         <item name="backgroundTint">@color/md_theme_amoled_surface_container</item>
         <item name="elevationOverlayColor">@color/md_theme_amoled_surface_container</item>
         <item name="elevation">0dp</item>

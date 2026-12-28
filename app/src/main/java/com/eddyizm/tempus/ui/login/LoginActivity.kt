@@ -1,30 +1,33 @@
 package com.eddyizm.tempus.ui.login
 
 import android.os.Bundle
-import android.view.MenuItem
 import android.view.View
-import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.OptIn
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
+import androidx.media3.common.util.UnstableApi
 import androidx.viewpager2.adapter.FragmentStateAdapter
 import com.eddyizm.tempus.databinding.ActivityLoginBinding
 import com.eddyizm.tempus.R;
 import com.eddyizm.tempus.helper.ThemeHelper
 import com.google.android.material.tabs.TabLayoutMediator
 
-private const val GREETER_FRAGMENT: Int     = 0
-private const val PERMISSIONS_FRAGMENT: Int = 1
-private const val THEMES_FRAGMENT: Int      = 2
-private const val SERVERS_FRAGMENT: Int     = 3
+private const val GREETER_IDX: Int = 0
+private const val PERMISSIONS_IDX: Int = 1
+private const val BACKUPS_IDX: Int = 2
+private const val THEMES_IDX: Int = 3
+private const val SERVERS_IDX: Int = 4
+
 
 class LoginActivity : AppCompatActivity() {
     private lateinit var binding: ActivityLoginBinding
     private var hideTabLayout: Boolean = false
     private var hideTopAppBar: Boolean = true
     private var selectedFragment: Int = GREETER_FRAGMENT
+    private var readOnly = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         ThemeHelper.enableThemeSwitch(this)
@@ -45,6 +48,7 @@ class LoginActivity : AppCompatActivity() {
         hideTopAppBar    = intent.getBooleanExtra("HIDE_TOPAPPBAR_LAYOUT", true)
 
         selectedFragment = intent.getIntExtra("SELECT_FRAGMENT", GREETER_FRAGMENT)
+        readOnly = intent?.getBooleanExtra("READ_ONLY", false) ?: false
     }
 
     private fun initEdgeToEdge() {
@@ -60,7 +64,9 @@ class LoginActivity : AppCompatActivity() {
             binding.topAppBar.visibility = View.GONE
             return
         }
+        if (readOnly) binding.topAppBar.setTitle(R.string.la_server_information_title)
         binding.topAppBar.setOnClickListener { finish() }
+        binding.topAppBar.setNavigationOnClickListener { finish() }
     }
 
     private fun initTabLayout() {
@@ -77,6 +83,7 @@ class LoginActivity : AppCompatActivity() {
             tab.text = when (position) {
                 GREETER_FRAGMENT     -> getString(R.string.la_tab_greeter)
                 PERMISSIONS_FRAGMENT -> getString(R.string.la_tab_permission)
+                BACKUPS_FRAGMENT      -> getString(R.string.la_tab_backup)
                 THEMES_FRAGMENT      -> getString(R.string.la_tab_themes)
                 SERVERS_FRAGMENT     -> getString(R.string.la_tab_server)
                 else -> ""
@@ -85,8 +92,9 @@ class LoginActivity : AppCompatActivity() {
     }
 
     private inner class ViewPagerAdapter(activity: AppCompatActivity) : FragmentStateAdapter(activity) {
-        override fun getItemCount(): Int = 4
+        override fun getItemCount(): Int = 5
 
+        @OptIn(UnstableApi::class)
         override fun createFragment(position: Int): Fragment {
             return when (position) {
                 GREETER_FRAGMENT -> {
@@ -101,6 +109,12 @@ class LoginActivity : AppCompatActivity() {
                         singlePageMode = hideTabLayout
                     )
                 }
+                BACKUPS_FRAGMENT -> {
+                    binding.topAppBar.title = getString(R.string.la_appbar_backup_title)
+                    LoginBackupFragment.newInstance(
+                        singlePageMode = hideTabLayout
+                    )
+                }
                 THEMES_FRAGMENT -> {
                     binding.topAppBar.title = getString(R.string.la_appbar_themes_title)
                     LoginThemeFragment.newInstance(
@@ -108,9 +122,12 @@ class LoginActivity : AppCompatActivity() {
                     )
                 }
                 SERVERS_FRAGMENT -> {
-                    binding.topAppBar.title = getString(R.string.la_appbar_server_title)
+                    binding.topAppBar.setTitle(
+                        if (readOnly) R.string.la_server_information_title else R.string.la_appbar_server_title
+                    )
                     LoginServerFragment.newInstance(
-                        singlePageMode = hideTabLayout
+                        singlePageMode = hideTabLayout,
+                        readOnly = readOnly
                     )
                 }
                 else -> LoginGreeterFragment.newInstance(
@@ -118,5 +135,13 @@ class LoginActivity : AppCompatActivity() {
                 )
             }
         }
+    }
+
+    companion object {
+        const val GREETER_FRAGMENT: Int = GREETER_IDX
+        const val PERMISSIONS_FRAGMENT: Int = PERMISSIONS_IDX
+        const val BACKUPS_FRAGMENT: Int = BACKUPS_IDX
+        const val THEMES_FRAGMENT: Int = THEMES_IDX
+        const val SERVERS_FRAGMENT: Int = SERVERS_IDX
     }
 }

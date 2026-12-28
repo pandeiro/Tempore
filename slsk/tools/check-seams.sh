@@ -81,7 +81,7 @@ anchor_check app/src/main/res/drawable/ic_toolbar_tempo.xml '#FFC98352'
 anchor_check app/src/main/res/drawable/ic_splash_logo.xml '#FFC98352'
 anchor_check app/src/main/res/drawable/ic_launcher_background.xml '#FFC98352'
 anchor_check app/src/main/res/drawable/ic_launcher_foreground.xml '#FFC98352'
-anchor_check app/src/main/java/com/eddyizm/tempus/ui/activity/MainActivity.java 'R.mipmap.slsk_launcher'
+anchor_check app/src/main/java/com/eddyizm/tempus/util/AppShortcuts.java '"login_activity_shortcut"' # seam R4: login shortcut now built in AppShortcuts.build() (upstream publisher replaces the whole list)
 anchor_check app/src/main/java/com/eddyizm/tempus/github/Github.java 'return "https://api.github.com/";'
 anchor_check app/src/main/java/com/eddyizm/tempus/util/Preferences.kt 'private const val GITHUB_UPDATE_CHECK = "github_update_check"'
 anchor_check app/src/main/java/com/eddyizm/tempus/viewmodel/ArtistPageViewModel.java 'absence of metadata defaults to "album"'
@@ -110,8 +110,10 @@ anchor_check app/src/main/java/com/eddyizm/tempus/util/MusicUtil.java 'public st
 anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/ArtistPageFragment.java 'private boolean bindBiography(String biography, String lastFmUrl)' # seam S12
 anchor_check app/src/main/res/layout/fragment_artist_page.xml '@+id/bio_text_view' # seam S12
 anchor_check app/src/main/res/values/strings.xml 'artist_page_title_biography_less_button' # seam S12
+anchor_check app/src/main/java/com/eddyizm/tempus/subsonic/utils/EmptyDateTypeAdapter.kt 'if (!json.isJsonPrimitive || !json.asJsonPrimitive.isString) return null' # seam S13: non-string date guard over upstream rewrite
 anchor_check app/src/main/java/com/eddyizm/tempus/helper/ThemeHelper.kt "fun themeColor(context: Context, @AttrRes attr: Int): Int =" # seam U0: theme-attr color resolution for Java call sites
 anchor_check app/src/main/java/com/eddyizm/tempus/ui/components/AppColorScheme.kt "fun rememberAppColorScheme(): ColorScheme {" # seam U0: one Compose color source from live theme attrs
+anchor_check app/src/main/java/com/eddyizm/tempus/ui/queue/PlayerQueueSheet.kt "fun rememberAppColorScheme(): ColorScheme" # seam U0: forwarding shim for upstream DevicesSheet import
 anchor_check app/src/main/res/values/typography.xml '<item name="android:textColor">?attr/colorOnSurface</item>' # seam U0: typography colors from theme attrs, not fixed values
 anchor_check app/src/main/res/drawable/ic_play.xml 'android:fillColor="?attr/colorOnSurface"' # seam U0: 45 drawables tint via theme attr (7 system-loaded icons stay static, SEAMS.md U0)
 anchor_check app/src/main/res/values/dimens.xml '<dimen name="space_4">4dp</dimen>' # seam U1: 4dp spacing scale

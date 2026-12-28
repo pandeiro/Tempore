@@ -1,16 +1,26 @@
 package com.eddyizm.tempus.ui.login
 
 import android.content.Intent
+import android.content.SharedPreferences
+import android.content.res.ColorStateList
+import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.text.InputType
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.URLUtil
 import android.widget.ArrayAdapter
+import android.widget.EditText
 import android.widget.Toast
 import androidx.annotation.OptIn
 import androidx.core.content.edit
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.media3.common.util.UnstableApi
 import com.eddyizm.tempus.App
@@ -18,18 +28,25 @@ import com.eddyizm.tempus.R
 import com.eddyizm.tempus.databinding.FragmentLoginServerBinding
 import com.eddyizm.tempus.interfaces.SystemCallback
 import com.eddyizm.tempus.model.Server
+import com.eddyizm.tempus.model.ServerContext
 import com.eddyizm.tempus.repository.PlaylistRepository
 import com.eddyizm.tempus.repository.SystemRepository
 import com.eddyizm.tempus.subsonic.utils.CacheUtil
 import com.eddyizm.tempus.ui.activity.MainActivity
+import com.eddyizm.tempus.util.ConnectionInformation
 import com.eddyizm.tempus.util.CustomHeaders
+import com.eddyizm.tempus.util.ServerHeaders
 import com.eddyizm.tempus.viewmodel.ServerViewModel
+import com.google.android.material.color.MaterialColors
+import com.google.android.material.textfield.TextInputLayout
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 private const val ARG_SINGLE_PAGE_MODE = "single_page_mode"
+private const val ARG_READ_ONLY = "read_only"
 
 class LoginServerFragment : Fragment() {
     private var singlePageMode: Boolean = false
+    private var readOnly = false
 
     private var _binding: FragmentLoginServerBinding? = null // memory-leak safe
     private val binding // only valid between onCreateView and onDestroyView.
@@ -38,11 +55,13 @@ class LoginServerFragment : Fragment() {
     private lateinit var serverList: List<Server>
     private var selectedServerPosition: Int = 0
     private var isInitialSyncDone = false
+    private var currentTestId = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         arguments?.let {
             singlePageMode = it.getBoolean(ARG_SINGLE_PAGE_MODE)
+            readOnly = it.getBoolean(ARG_READ_ONLY)
         }
     }
 
@@ -52,14 +71,106 @@ class LoginServerFragment : Fragment() {
     ): View {
         _binding = FragmentLoginServerBinding.inflate(inflater, container, false)
 
-        init()
-
         return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        serverViewModel = ViewModelProvider(this)[ServerViewModel::class.java]
+        if (readOnly) initReadOnly() else init()
     }
 
     override fun onDestroyView() {
         super.onDestroyView()
+        if (!readOnly) {
+            currentTestId++
+            ServerHeaders.setTestServer(null)
+        }
         _binding = null // release from memory
+    }
+
+    private fun initReadOnly() = with(binding) {
+        serversListContainer.isVisible = false
+        serversListContainer.isSaveFromParentEnabled = false
+        preScrollDivider.isVisible = false
+        footer.isVisible = false
+        goToLoginButton.isVisible = false
+
+        // Keep the scroll position while rebuilding the form contents from the current session.
+        serverFields.isSaveFromParentEnabled = false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            serverFields.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+        }
+        serverPasswordFieldContainer.endIconMode = TextInputLayout.END_ICON_NONE
+        serverPasswordFieldContainer.isVisible = false
+        serverLocalUrlSwitch.isVisible = false
+        serverLocalUrlFieldContainer.isVisible = true
+        listOf(serverPlaintextPassowrd, serverCertSwitch, serverHeadersSwitch).forEach {
+            it.isEnabled = false
+        }
+
+        listOf(serverNameField, serverUserField, serverPublicUrlField, serverLocalUrlField)
+            .forEach { field: EditText ->
+                field.inputType = InputType.TYPE_NULL
+                field.keyListener = null
+                field.setSingleLine(false)
+                field.isFocusable = false
+                field.isClickable = false
+                field.isLongClickable = false
+                field.isCursorVisible = false
+            }
+
+        serverViewModel.allServers.observe(viewLifecycleOwner) { renderConnectionInformation() }
+        ViewModelProvider(this@LoginServerFragment)[ServerInformationViewModel::class.java].changes
+            .observe(viewLifecycleOwner) { renderConnectionInformation() }
+    }
+
+    private fun renderConnectionInformation() = with(binding) {
+        val preferences = App.getInstance().preferences
+        val server = ConnectionInformation.activeServer(
+            serverViewModel.allServers.value, preferences.getString("server_id", null)
+        )
+        val publicUrl = preferences.getString("server", null)
+        val localUrl = preferences.getString("local_address", null)
+        val unavailable = getString(R.string.la_server_information_unavailable)
+        val localStatus = ConnectionInformation.localAddressStatus(publicUrl, localUrl, server)
+        val configuredLocalUrl = localUrl.takeIf {
+            localStatus == ConnectionInformation.LocalAddressStatus.CONFIGURED
+        }
+        val selectedUrl = preferences.getString("in_use_server_address", null)
+            ?.takeIf { it.isNotBlank() } ?: publicUrl
+        val inUse = ConnectionInformation.addressType(publicUrl, configuredLocalUrl, selectedUrl)
+
+        serverNameField.setText(server?.serverName?.takeIf { it.isNotBlank() } ?: unavailable)
+        serverUserField.setText(preferences.getString("user", null)?.takeIf { it.isNotBlank() } ?: unavailable)
+        serverPublicUrlField.setText(ConnectionInformation.safeUrl(publicUrl) ?: unavailable)
+        serverLocalUrlField.setText(when (localStatus) {
+            ConnectionInformation.LocalAddressStatus.NOT_CONFIGURED ->
+                getString(R.string.la_server_information_not_configured)
+            ConnectionInformation.LocalAddressStatus.UNKNOWN -> unavailable
+            ConnectionInformation.LocalAddressStatus.CONFIGURED ->
+                ConnectionInformation.safeUrl(configuredLocalUrl) ?: unavailable
+        })
+        markAddressInUse(serverPublicUrlFieldContainer, inUse == ConnectionInformation.AddressType.PUBLIC)
+        markAddressInUse(serverLocalUrlFieldContainer, inUse == ConnectionInformation.AddressType.LOCAL)
+
+        serverPlaintextPassowrd.isChecked = preferences.getBoolean("low_security", false)
+        serverCertSwitch.isChecked = !preferences.getString("client_cert", null).isNullOrBlank()
+        serverHeadersSwitch.isChecked = !preferences.getString("custom_headers", null).isNullOrBlank()
+        serverPlaintextPassowrd.isVisible = serverPlaintextPassowrd.isChecked
+        serverCertSwitch.isVisible = serverCertSwitch.isChecked
+        serverHeadersSwitch.isVisible = serverHeadersSwitch.isChecked
+    }
+
+    private fun markAddressInUse(field: TextInputLayout, inUse: Boolean) {
+        field.helperText = if (inUse) getString(R.string.la_server_address_in_use) else null
+        val colorAttr = if (inUse) com.google.android.material.R.attr.colorPrimary
+            else com.google.android.material.R.attr.colorOutline
+        val color = MaterialColors.getColor(field, colorAttr)
+        field.setBoxStrokeColorStateList(ColorStateList(
+            arrayOf(intArrayOf(android.R.attr.state_focused), intArrayOf()),
+            intArrayOf(color, color)
+        ))
     }
 
     fun init() {
@@ -70,12 +181,12 @@ class LoginServerFragment : Fragment() {
         initOldLoginButton()
         initLocalUrlSwitch()
         initClientCertSwitch()
+        initClientCertField()
         initCustomHeadersSwitch()
     }
 
     @OptIn(UnstableApi::class)
     fun setupServerDropdownSelector() {
-        serverViewModel = ViewModelProvider(this)[ServerViewModel::class.java]
         initServerListSync()
         initServerListSelector()
     }
@@ -87,7 +198,7 @@ class LoginServerFragment : Fragment() {
 
         val defaultServer = Server(
             serverId = "Unselected",
-            serverName = "Add new server",
+            serverName = getString(R.string.la_server_dropdown_add_new),
             username = "",
             password = "",
             address = "",
@@ -330,18 +441,7 @@ class LoginServerFragment : Fragment() {
                 serverId = serverList[selectedServerPosition].serverId
             }
 
-            val newServer = Server(
-                serverId = serverId,
-                serverName = binding.serverNameField.text.toString(),
-                username = binding.serverUserField.text.toString(),
-                password = binding.serverPasswordField.text.toString(),
-                address = binding.serverPublicUrlField.text.toString(),
-                localAddress = binding.serverLocalUrlField.text.toString(),
-                timestamp = System.currentTimeMillis(),
-                isLowSecurity = binding.serverPlaintextPassowrd.isChecked,
-                clientCert = binding.serverCertField.text.toString(),
-                customHeaders = binding.serverHeadersField.text.toString().trim().ifEmpty { null }
-            )
+            val newServer = serverFromForm(serverId)
 
             if (selectedServerPosition == 0) {
                 serverViewModel.insertServer(newServer)
@@ -411,7 +511,26 @@ class LoginServerFragment : Fragment() {
         return true
     }
 
+    private fun serverFromForm(serverId: String): Server = Server(
+        serverId = serverId,
+        serverName = binding.serverNameField.text.toString(),
+        username = binding.serverUserField.text.toString(),
+        password = binding.serverPasswordField.text.toString(),
+        address = binding.serverPublicUrlField.text.toString(),
+        localAddress = binding.serverLocalUrlField.text.toString(),
+        timestamp = System.currentTimeMillis(),
+        isLowSecurity = binding.serverPlaintextPassowrd.isChecked,
+        clientCert = binding.serverCertField.text.toString(),
+        customHeaders = binding.serverHeadersField.text.toString().trim().ifEmpty { null }
+    )
+
+    // TODO: Test is only enabled for a saved server. It reads the form, so it could also run for
+    //  "Add new server" before the first save.
+    // TODO: The test client does not use the form's client certificate; TLS uses the certificate
+    //  already loaded by ClientCertManager.
     private fun testConnection() {
+        if (!inputSanitization()) return
+
         binding.testButton.isEnabled = false
         Toast.makeText(
             context,
@@ -419,11 +538,21 @@ class LoginServerFragment : Fragment() {
             Toast.LENGTH_SHORT
         ).show()
 
+        val server = serverFromForm(serverList[selectedServerPosition].serverId)
+        val testServer = ServerContext(
+            addresses = listOf(server.address, server.localAddress),
+            customHeaders = server.customHeaders
+        )
+        val testId = ++currentTestId
+        ServerHeaders.setTestServer(testServer)
+
         SystemRepository().checkUserCredential(
-            App.getSubsonicClientInstance(serverList[selectedServerPosition]),
+            App.getSubsonicClientInstance(server),
             object : SystemCallback {
                 override fun onNetworkFailure(exception: Exception) {
                     showTestResult(
+                        testId,
+                        testServer,
                         R.string.la_server_toast_connection_error,
                         exception.message,
                         Toast.LENGTH_LONG
@@ -439,11 +568,13 @@ class LoginServerFragment : Fragment() {
                     else
                         R.string.la_server_toast_connection_error
 
-                    showTestResult(messageId, exception.message, Toast.LENGTH_LONG)
+                    showTestResult(testId, testServer, messageId, exception.message, Toast.LENGTH_LONG)
                 }
 
                 override fun onSuccess(password: String?, token: String?, salt: String?) {
                     showTestResult(
+                        testId,
+                        testServer,
                         R.string.la_server_toast_connection_success,
                         null,
                         Toast.LENGTH_SHORT
@@ -453,9 +584,18 @@ class LoginServerFragment : Fragment() {
         )
     }
 
-    // The answer can arrive after the screen is gone. The text is resolved past the guard because
-    // getString reaches requireContext, which throws once the fragment is detached.
-    private fun showTestResult(messageId: Int, detail: String?, duration: Int) {
+    // The answer can arrive after the screen is gone, or after a newer test started. The text is
+    // resolved past the guard because getString reaches requireContext, which throws once the
+    // fragment is detached.
+    private fun showTestResult(
+        testId: Int,
+        testServer: ServerContext,
+        messageId: Int,
+        detail: String?,
+        duration: Int
+    ) {
+        ServerHeaders.clearTestServer(testServer)
+        if (testId != currentTestId) return
         val binding = _binding ?: return
         binding.testButton.isEnabled = true
 
@@ -463,13 +603,61 @@ class LoginServerFragment : Fragment() {
         Toast.makeText(context, message, duration).show()
     }
 
+    private fun initClientCertField() {
+        val onCertFieldClick = View.OnClickListener {
+            val currentBinding = _binding ?: return@OnClickListener
+            val currentText = currentBinding.serverCertField.text
+            if (currentText.isNullOrEmpty()) {
+                android.security.KeyChain.choosePrivateKeyAlias(
+                    requireActivity(),
+                    { alias ->
+                        if (!alias.isNullOrBlank()) {
+                            Handler(Looper.getMainLooper()).post {
+                                val binding = _binding ?: return@post
+                                binding.serverCertField.setText(alias)
+                            }
+                        }
+                    },
+                    null, null, null, null
+                )
+            } else {
+                currentBinding.serverCertField.text = null
+            }
+        }
+
+        binding.serverCertField.showSoftInputOnFocus = false
+        binding.serverCertField.setOnClickListener(onCertFieldClick)
+        binding.serverCertFieldContainer.setOnClickListener(onCertFieldClick)
+    }
+
     companion object {
         @JvmStatic
-        fun newInstance(singlePageMode: Boolean = false): LoginServerFragment =
+        @JvmOverloads
+        fun newInstance(singlePageMode: Boolean = false, readOnly: Boolean = false): LoginServerFragment =
             LoginServerFragment().apply {
                 arguments = Bundle().apply {
                     putBoolean(ARG_SINGLE_PAGE_MODE, singlePageMode)
+                    putBoolean(ARG_READ_ONLY, readOnly)
                 }
             }
+    }
+}
+
+
+internal class ServerInformationViewModel : ViewModel() {
+    val changes: LiveData<Unit> = object : LiveData<Unit>() {
+        private val preferences = App.getInstance().preferences
+        private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+            postValue(Unit)
+        }
+
+        override fun onActive() {
+            preferences.registerOnSharedPreferenceChangeListener(listener)
+            value = Unit
+        }
+
+        override fun onInactive() {
+            preferences.unregisterOnSharedPreferenceChangeListener(listener)
+        }
     }
 }

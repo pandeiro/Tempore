@@ -10,15 +10,6 @@
         android:label="fragment_landing"
         tools:layout="@layout/fragment_landing">
         <action
-            android:id="@+id/action_landingFragment_to_loginFragment"
-            app:destination="@id/loginFragment"
-            app:popUpTo="@id/landingFragment"
-            app:popUpToInclusive="true"
-            app:enterAnim="@animator/ux_axis_y_in"
-            app:exitAnim="@animator/ux_axis_y_out"
-            app:popEnterAnim="@animator/ux_axis_y_back_in"
-            app:popExitAnim="@animator/ux_axis_y_back_out" />
-        <action
             android:id="@+id/action_landingFragment_to_homeFragment"
             app:destination="@id/homeFragment"
             app:popUpTo="@id/landingFragment"
@@ -48,15 +39,6 @@
         android:name="com.eddyizm.tempus.ui.fragment.HomeFragment"
         android:label="HomeFragment"
         tools:layout="@layout/fragment_home">
-        <action
-            android:id="@+id/action_homeFragment_to_loginFragment"
-            app:destination="@id/loginFragment"
-            app:popUpTo="@id/homeFragment"
-            app:popUpToInclusive="true"
-            app:enterAnim="@animator/ux_axis_y_in"
-            app:exitAnim="@animator/ux_axis_y_out"
-            app:popEnterAnim="@animator/ux_axis_y_back_in"
-            app:popExitAnim="@animator/ux_axis_y_back_out" />
         <action
             android:id="@+id/action_homeFragment_to_songListPageFragment"
             app:destination="@id/songListPageFragment"
@@ -217,6 +199,13 @@
             app:exitAnim="@animator/ux_axis_y_out"
             app:popEnterAnim="@animator/ux_axis_y_back_in"
             app:popExitAnim="@animator/ux_axis_y_back_out" />
+        <action
+            android:id="@+id/action_libraryFragment_to_allSongsFragment"
+            app:destination="@id/allSongsFragment"
+            app:enterAnim="@animator/ux_axis_y_in"
+            app:exitAnim="@animator/ux_axis_y_out"
+            app:popEnterAnim="@animator/ux_axis_y_back_in"
+            app:popExitAnim="@animator/ux_axis_y_back_out" />
     </fragment>
     <fragment
         android:id="@+id/downloadFragment"
@@ -285,15 +274,6 @@
         android:name="com.eddyizm.tempus.ui.fragment.SettingsFragment"
         android:label="SettingsFragment"
         tools:layout="@layout/fragment_settings">
-        <action
-            android:id="@+id/action_settingsFragment_to_loginFragment"
-            app:destination="@id/loginFragment"
-            app:popUpTo="@id/homeFragment"
-            app:popUpToInclusive="true"
-            app:enterAnim="@animator/ux_axis_y_in"
-            app:exitAnim="@animator/ux_axis_y_out"
-            app:popEnterAnim="@animator/ux_axis_y_back_in"
-            app:popExitAnim="@animator/ux_axis_y_back_out" />
         <action
             android:id="@+id/action_settingsFragment_to_equalizerFragment"
             app:destination="@id/equalizerFragment"
@@ -443,6 +423,11 @@
         android:id="@+id/songListPageFragment"
         android:name="com.eddyizm.tempus.ui.fragment.SongListPageFragment"
         android:label="SongListPageFragment"
+        tools:layout="@layout/fragment_song_list_page" />
+    <fragment
+        android:id="@+id/allSongsFragment"
+        android:name="com.eddyizm.tempus.ui.fragment.AllSongsFragment"
+        android:label="AllSongsFragment"
         tools:layout="@layout/fragment_song_list_page" />
     <fragment
         android:id="@+id/albumListPageFragment"
