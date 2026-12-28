@@ -1498,6 +1498,41 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
   cells and the TalkBack pass remain open. The formal checklists stay
   unclosed until the blocked items above are driven.
 
+### 2026-12-27 — Album/playlist scroll-restore fix: app bar now matches the restored list position
+
+- **Bug (owner-reported):** returning to an album page often showed the cover
+  fully expanded with the track list already scrolled (mid-list tracks in a
+  small strip below the header); scrolling up made the proportion fix itself.
+  Reproduced on the `tempore_api37` emulator (debug build): open an album,
+  scroll down, navigate to a related album, Back — cover expanded, list
+  restored at track 3.
+- **Root cause:** on back-stack/process return the `RecyclerView` restores its
+  scroll position (pending `LinearLayoutManager` state) but `AppBarLayout`
+  always restarts expanded. The scrolling-view behavior then sizes the list
+  viewport to the strip below the tall header, showing the restored mid-list
+  position in a few rows until nested scrolling re-syncs the two.
+- **Fix (seams P2-3/U9 amended, `collapseAppBarIfRestoredScrolled` in both
+  `AlbumPageFragment` and `PlaylistPageFragment`):** after `setItems` in the
+  songs observer, a double `post` (lands after the restore layout) collapses
+  the app bar instantly when `findFirstVisibleItemPosition() > 0` — the page
+  returns exactly as left. Portrait only: the guard requires the app bar's
+  parent to be a `CoordinatorLayout` (land variants nest it in a
+  `NestedScrollView` whose own state restores consistently). An earlier
+  one-shot layout-listener version fired before the pending scroll applied
+  and was replaced by the double-post. Running the check on every songs
+  update is harmless: a scrolled list always implies a collapsed bar.
+  Artist page is untouched (single `NestedScrollView` page — different
+  restore mechanism); other `appbar_scrolling_view_behavior` list pages have
+  small (84dp) headers where the mismatch is not the reported symptom.
+- **Verification (emulator `tempore_api37`, debug build):** before — Back
+  return showed expanded cover + tracks 3–6 in a strip; after — Back return
+  shows the collapsed pinned toolbar with tracks 3+ at full height, exactly
+  the pre-navigation state. Fresh opens unaffected (album and playlist both
+  open expanded at track 1). Full gate green: both-flavor debug builds, unit
+  tests, `:slsk:core` tests, both-flavor lint. Seam delta +47 lines in the
+  two already-seamed files (projected 188 files / ~5,105 lines, inside the
+  D16 cap).
+
 ## 7. Backlog (post-MVP candidates)
 
 - Revisit `POST /transfers/downloads/batches` when the server upgrades past slskd 0.26.x
