@@ -126,6 +126,8 @@ anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/AlbumPageFragment.
 anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/ArtistPageFragment.java "private void applyArtistAccent(" # seam U8: artist backdrop accent scrim + decor tint
 anchor_check app/src/main/res/layout/fragment_artist_page.xml '@+id/artist_backdrop_accent_scrim' # seam U8: accent scrim over artist backdrop
 anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/PlaylistPageFragment.java "private void applyPlaylistAccent(" # seam U9: playlist header accent + decor tint
+anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/AlbumPageFragment.java "collapseAppBarIfRestoredScrolled" # seam P2-3: scroll-restore appbar collapse (2026-12-27)
+anchor_check app/src/main/java/com/eddyizm/tempus/ui/fragment/PlaylistPageFragment.java "collapseAppBarIfRestoredScrolled" # seam U9: scroll-restore appbar collapse (2026-12-27)
 anchor_check app/src/main/res/layout/fragment_download.xml 'android:contentDescription="@string/download_go_back_button_content_description"' # seam U10: Phase 7b a11y labels
 anchor_check app/src/main/res/layout/fragment_album_page.xml 'android:contentDescription="@string/tempore_cover_show"' # seam U10: album cover control label in XML
 anchor_check app/src/main/res/layout/layout_fast_scrollbar.xml 'android:contentDescription="@string/content_description_fast_scroll"' # seam U10: fastscroll handle label

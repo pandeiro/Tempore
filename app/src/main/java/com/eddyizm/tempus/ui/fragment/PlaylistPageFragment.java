@@ -28,7 +28,9 @@ import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 import androidx.media3.session.SessionToken;
 import androidx.navigation.Navigation;
+import androidx.coordinatorlayout.widget.CoordinatorLayout;
 import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.load.resource.bitmap.GranularRoundedCorners;
 import android.graphics.Bitmap;
@@ -524,6 +526,17 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
 
         playlistPageViewModel.getPlaylistSongLiveList().observe(getViewLifecycleOwner(), songs -> {
             songHorizontalAdapter.setItems(songs);
+            // Back-stack/process return: the RecyclerView restores its scroll
+            // position but the AppBarLayout always restarts expanded, leaving
+            // the header tall and the restored list squeezed into the strip
+            // below it. The double post lands after the restore layout; if the
+            // list came back scrolled, collapse the app bar to match. Harmless
+            // on later song updates: a scrolled list always implies a collapsed bar.
+            bind.songRecyclerView.post(() -> {
+                if (bind != null) {
+                    bind.songRecyclerView.post(() -> collapseAppBarIfRestoredScrolled());
+                }
+            });
             if (songs != null) {
                 bind.emptyPlaylistLabel.setVisibility(songs.isEmpty() ? View.VISIBLE : View.GONE);
                 bind.playlistSongCountLabel.setText(getString(R.string.playlist_song_count, songs.size()));
@@ -533,6 +546,16 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
             }
             reapplyPlayback();
         });
+    }
+
+    private void collapseAppBarIfRestoredScrolled() {
+        if (bind == null || bind.appBarLayout == null) return;
+        if (!(bind.appBarLayout.getParent() instanceof CoordinatorLayout)) return;
+        RecyclerView.LayoutManager layoutManager = bind.songRecyclerView.getLayoutManager();
+        if (layoutManager instanceof LinearLayoutManager
+                && ((LinearLayoutManager) layoutManager).findFirstVisibleItemPosition() > 0) {
+            bind.appBarLayout.setExpanded(false, false);
+        }
     }
 
     private void initializeMediaBrowser() {
