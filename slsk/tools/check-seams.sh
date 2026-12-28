@@ -46,8 +46,10 @@ echo "seam diff outside slsk/ + tempore/ + fork docs: $FILES files, $ADDED added
 # Phase 7b accessibility batch (seam U10, spec §10) measured 188 files / 5058 added
 # lines at 2026-12-24 (working tree vs merge-base; 43 new layout files is the file-cap
 # driver). Owner-approved raise to 200 / 5250 (PLAN.md D16).
-if [ "$FILES" -gt 200 ] || [ "$ADDED" -gt 5250 ]; then
-  echo "FAIL: seam budget exceeded (max 200 files / 5250 added lines): register the new divergence in slsk/SEAMS.md, then raise the cap here with the measured delta (PLAN.md D14)" >&2
+# Upstream v4.35.0 sync (2026-12-27) re-measured 188 files / 5187 added lines vs the new
+# merge-base; line cap raised to 5450 (~5% over measured, D14 process).
+if [ "$FILES" -gt 200 ] || [ "$ADDED" -gt 5450 ]; then
+  echo "FAIL: seam budget exceeded (max 200 files / 5450 added lines): register the new divergence in slsk/SEAMS.md, then raise the cap here with the measured delta (PLAN.md D14)" >&2
   git diff --numstat "$BASE" HEAD -- . ':!slsk' ':!tempore' ':!ARCHITECTURE.md' ':!PLAN.md' ':!README.md' ':!AGENTS.md' ':!CHANGELOG.md' ':!.github/workflows/slsk_*.yml'
   exit 1
 fi

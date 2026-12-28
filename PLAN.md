@@ -1531,7 +1531,72 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
   open expanded at track 1). Full gate green: both-flavor debug builds, unit
   tests, `:slsk:core` tests, both-flavor lint. Seam delta +47 lines in the
   two already-seamed files (projected 188 files / ~5,105 lines, inside the
-  D16 cap).
+  D16 cap). Mechanism refined during the v4.35 sync validation below: the
+  double-post raced the async restore on long albums, replaced by a
+  persistent pre-draw check (collapse only when fully expanded + first
+  visible > 0).
+
+### 2026-12-27 — Upstream sync v4.35.0 (56 commits from v4.32.0)
+
+- **Scope:** merged upstream `v4.35.0` (2026-12-23) onto `main` (post PR #33/#34).
+  Brings the devices sheet + cast/UPnP playback-output refactor (#1451/#1452),
+  app shortcuts (pinned/recent, `AppShortcuts`/`ShortcutActivity`), experimental
+  cover-art cache (#1397), bottom-sheet icon rows (#1399), all-songs library
+  destination (#1374), current-server info in settings (#1435), Dutch/Polish
+  locales, and fixes (search list cut off after empty results #1407, deleted
+  playlists lingering #1429, queue sync behind nginx #1395, broken-stream
+  resume #1392, page-reopen crash after server switch #1379). The sentinel's
+  verdict issue #32 was 🔴 with empty details; a local probe merge measured
+  the real surface first: **16 conflicted files / 23 hunks** (of 37 files
+  touched on both sides), 228 files brought in.
+- **Conflict resolutions:** `nav_graph` — accepted upstream's deleted login
+  actions, kept U2 animators on survivors and added them to the new
+  all-songs action (53 actions, all explicit; devices sheet is a dialog).
+  Player bottom row — upstream's devices container spliced second in the
+  P1 chain (Radio · Devices · Lyrics · Info · Queue, all 4 variants,
+  constraints rewired); upstream's sleep-timer container dropped (P1
+  chip + ⋮ row supersede it, and the merged fragment is chip-based).
+  `SongBottomSheetDialog` — upstream icon rows kept, player-mode GONE logic
+  reapplied on the row views, player-only rows re-added as icon rows.
+  `EmptyDateTypeAdapter` — upstream regex/Calendar rewrite kept plus our
+  non-string guard (registered retroactively as **S13** — the catch-all from
+  134dfd60 was never rowed). `MusicUtil` — both methods kept (upstream
+  `getSongArtistSubtitle` inserted at the same point; upstream still uses
+  `Html.fromHtml`, S12 supersede stands). `NowPlayingArtworkPager` — fork
+  Crossfade reapplied over upstream's cover-cache body, keyed by
+  Triple(cover, track, album) (a captured-values version failed lint's
+  UnusedCrossfadeTargetStateParameter, correctly). `App` — glue install +
+  cover-cache reconcile coexist. `MainActivity`/`AppShortcuts` — upstream's
+  `publish()` replaces the whole dynamic list, so the fork login shortcut
+  moved inside `AppShortcuts.build()` (R4 amended; `la_shortcut_label`
+  re-added after upstream deleted it; icon stays `slsk_launcher`).
+  `values-night/styles` — ladder items kept (overlay disabled in both).
+  `PlayerQueueSheet` — `rememberAppColorScheme` forwarding shim because
+  upstream's `DevicesSheet` imports it from its pre-U0 location.
+- **Scroll-restore refinement (from the entry above):** post-sync validation
+  caught the double-post racing the pending restore on long albums with
+  async song loading (Can, 19 tracks: first-visible still 0 at double-post
+  time, restore applies a layout later — logcat-verified). Replaced in both
+  fragments by a persistent `OnPreDrawListener` that collapses only when
+  the app bar is fully expanded while first-visible > 0 (a state user
+  scrolling never produces), removed in `onDestroyView`.
+- **Budget re-measure:** 188 files / **5,187 lines** vs the new merge-base
+  (was 188 / 5,105 pre-sync vs v4.32 base; the merge reshuffles both sides).
+  Line cap raised 5250 → **5450** to restore the ~5% D14 tripwire headroom;
+  file cap unchanged at 200. Version derivation verified on device:
+  `4.35.0-tempore.1` / versionCode 560001 (debug).
+- **Verification:** full gate green on the merged tree (both-flavor debug +
+  release builds incl. R8, both unit-test suites, `:slsk:core` tests,
+  both-flavor lint, seam guard at the new cap). Emulator (`tempore_api37`)
+  smoke pass: Home; Search results (chips/Top result/carousels unchanged);
+  album page (related rows, overflow incl. upstream "Pin to app shortcuts",
+  scroll-restore fixed in both synchronous and async song cases, fresh
+  opens unaffected); playlist fresh open; player (merged Radio+Devices
+  bottom row, Devices sheet opens and discovers the LG TV on the LAN, ⋮
+  menu with upstream icon rows + our speed/sleep/EQ rows, Queue sheet,
+  Radio instant-mix replaces the queue); Settings (categories intact,
+  Soulseek entry present, UI category shows Album-art accent toggle on).
+  Sentinel issues #9/#14/#32 auto-close once this lands on `main`.
 
 ## 7. Backlog (post-MVP candidates)
 
