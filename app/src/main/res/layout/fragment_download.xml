@@ -31,6 +31,7 @@
         android:visibility="gone">
 
         <ImageView
+            android:contentDescription="@null"
             android:id="@+id/empty_description_image_view"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -101,6 +102,7 @@
             app:layout_constraintTop_toTopOf="@+id/downloaded_text_view_refreshable" />
 
         <ImageView
+            android:contentDescription="@string/download_go_back_button_content_description"
             android:id="@+id/downloaded_go_back_image_view"
             android:layout_width="24dp"
             android:layout_height="24dp"
@@ -113,6 +115,7 @@
             app:layout_constraintTop_toTopOf="@+id/downloaded_text_view_refreshable" />
 
         <ImageView
+            android:contentDescription="@string/download_group_by_button_content_description"
             android:id="@+id/downloaded_group_by_image_view"
             android:layout_width="24dp"
             android:layout_height="24dp"

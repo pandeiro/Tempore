@@ -10,6 +10,7 @@
     android:paddingBottom="6dp">
 
     <ImageView
+        android:contentDescription="@null"
         android:id="@+id/station_cover_image_view"
         android:layout_width="44dp"
         android:layout_height="44dp"

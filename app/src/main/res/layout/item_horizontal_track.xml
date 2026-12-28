@@ -46,6 +46,7 @@
     </androidx.constraintlayout.widget.ConstraintLayout>
 
     <ImageView
+        android:contentDescription="@null"
         android:id="@+id/song_cover_image_view"
         android:layout_width="52dp"
         android:layout_height="52dp"
@@ -67,6 +68,7 @@
         app:layout_constraintTop_toBottomOf="@+id/different_disk_divider_sector" />
 
     <ImageView
+        android:contentDescription="@null"
         android:id="@+id/play_pause_icon"
         android:layout_width="28dp"
         android:layout_height="28dp"
@@ -137,6 +139,7 @@
         app:layout_constraintTop_toTopOf="@+id/song_cover_image_view">
 
         <ImageView
+            android:contentDescription="@null"
             android:id="@+id/preferred_icon"
             android:layout_width="18dp"
             android:layout_height="18dp"
@@ -158,30 +161,35 @@
             app:layout_constraintTop_toBottomOf="@id/preferred_icon">
 
             <ImageView
+                android:contentDescription="@null"
                 android:id="@+id/one_star_icon"
                 android:layout_width="8dp"
                 android:layout_height="8dp"
                 tools:src="@drawable/ic_star" />
 
             <ImageView
+                android:contentDescription="@null"
                 android:id="@+id/two_star_icon"
                 android:layout_width="8dp"
                 android:layout_height="8dp"
                 tools:src="@drawable/ic_star" />
 
             <ImageView
+                android:contentDescription="@null"
                 android:id="@+id/three_star_icon"
                 android:layout_width="8dp"
                 android:layout_height="8dp"
                 tools:src="@drawable/ic_star" />
 
             <ImageView
+                android:contentDescription="@null"
                 android:id="@+id/four_star_icon"
                 android:layout_width="8dp"
                 android:layout_height="8dp"
                 tools:src="@drawable/ic_star" />
 
             <ImageView
+                android:contentDescription="@null"
                 android:id="@+id/five_star_icon"
                 android:layout_width="8dp"
                 android:layout_height="8dp"
@@ -205,6 +213,7 @@
         tools:visibility="visible">
 
         <ImageView
+            android:contentDescription="@null"
             android:layout_width="18dp"
             android:layout_height="18dp"
             android:background="@drawable/ic_download"
@@ -224,6 +233,7 @@
         app:layout_constraintTop_toTopOf="@+id/song_cover_image_view">
 
         <ImageView
+            android:contentDescription="@string/content_description_more_options"
             android:layout_width="18dp"
             android:layout_height="18dp"
             android:background="@drawable/ic_more_vert"

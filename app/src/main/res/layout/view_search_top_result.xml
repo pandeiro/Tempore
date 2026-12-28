@@ -29,6 +29,7 @@
         android:padding="8dp">
 
         <ImageView
+            android:contentDescription="@null"
             android:id="@+id/search_top_result_cover"
             android:layout_width="64dp"
             android:layout_height="64dp"
@@ -60,6 +61,7 @@
         </LinearLayout>
 
         <ImageView
+            android:contentDescription="@null"
             android:id="@+id/search_top_result_type_icon"
             android:layout_width="24dp"
             android:layout_height="24dp"

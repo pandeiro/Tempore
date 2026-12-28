@@ -12,6 +12,7 @@
         android:paddingTop="30dp">
 
         <ImageView
+            android:contentDescription="@null"
             android:layout_width="28dp"
             android:layout_height="28dp"
             android:layout_gravity="center_vertical"

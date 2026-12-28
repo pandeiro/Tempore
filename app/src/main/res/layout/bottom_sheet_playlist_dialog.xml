@@ -15,6 +15,7 @@
 
         <!-- Header -->
         <ImageView
+            android:contentDescription="@null"
             android:id="@+id/playlist_cover_image_view"
             android:layout_width="54dp"
             android:layout_height="54dp"

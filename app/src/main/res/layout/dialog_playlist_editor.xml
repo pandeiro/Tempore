@@ -39,6 +39,7 @@
             android:layout_marginTop="10dp">
 
             <ImageView
+                android:contentDescription="@string/song_bottom_sheet_share"
                 android:layout_width="24dp"
                 android:layout_height="24dp"
                 android:background="@drawable/ic_share"

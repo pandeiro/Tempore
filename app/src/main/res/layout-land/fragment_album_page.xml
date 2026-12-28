@@ -42,6 +42,7 @@
                     android:paddingStart="20dp">
 
                     <ImageView
+                        android:contentDescription="@string/tempore_cover_show"
                         android:id="@+id/album_cover_image_view"
                         android:layout_width="0dp"
                         android:layout_height="0dp"
@@ -81,6 +82,7 @@
                         app:layout_constraintTop_toTopOf="@+id/album_name_label">
 
                         <ImageView
+                            android:contentDescription="@null"
                             android:layout_width="24dp"
                             android:layout_height="24dp"
                             android:background="@drawable/ic_arrow_down" />
