@@ -1598,6 +1598,53 @@ scratch branch (green/red/conflict report only) — TODO optional for this fork.
   Soulseek entry present, UI category shows Album-art accent toggle on).
   Sentinel issues #9/#14/#32 auto-close once this lands on `main`.
 
+### 2026-12-28 — Verification pass (emulator): remaining acceptance cells + two Search fixes
+
+- **Scope:** drove the still-open §8.5/§9.8/§10.5 cells on `tempore_api37`
+  (debug build, server data present; slskd unconfigured there, so Soulseek
+  observations stay Pixel-only — see `MANUAL-QA-2026-12-28.md`). The emulator
+  flipped to light theme mid-drive (System default), giving light-theme
+  coverage across most surfaces for free.
+- **Verified:** track-info dialog via Info (full metadata, readable in light);
+  Lyrics empty state rendered for an instrumental track (with-text variant
+  goes to the Pixel list — no lyric track was driven here); Queue long-press
+  opens the player-mode track menu (light theme, upstream icon rows + our
+  speed/sleep/EQ rows); See-all expansion paged deep (Songs section scrolled
+  to its "Play all 323 songs" footer); artist page §11 hero (photo preserved,
+  tint top/bottom only; status-strip pixel `(185,183,188)` light vs Home
+  baseline `(254,251,255)`); genre page (single `Genre: Funk` header,
+  Shuffle all (73) first row, tap starts shuffled playback); Downloads
+  actions end-to-end (downloaded one song via track menu, grouped listing,
+  group-by menu, refresh, Shuffle all plays it); landscape player + Downloads
+  (drawer nav); theme matrix — Dark, AMOLED true-black (ladder steps read on
+  pure black), Dynamic-off (accent falls back to the static palette), then
+  restored to System default / true-black off / dynamic on, verified in the
+  Theme editor.
+- **Bug found + fixed (Search, P4 code):** (1) Top-result priority was
+  album-before-artist in `updateTopResult`, contradicting §9.4
+  (artist → album → song) — "miles" picked *Miles Ahead* over *Miles Davis*
+  on Pixel and emulator alike. Reordered: a genuine artist prefix/exact
+  match now wins, then album prefix, then the first-artist fallback, then
+  song. (2) The Top-result card never responded to taps on the card itself:
+  the click listener sat on the include root while the inner card layout is
+  `clickable=true` in XML and swallowed the taps (present since P4).
+  Listener moved to the inner card (`searchTopResultCard`). Both verified
+  on the emulator after the fix (Top result = Miles Davis / Artist; tap
+  navigates to the artist page).
+- **Observations logged, not fixed:** in the landscape player the
+  Artist • Album line renders over the cover art's left edge (land variant
+  label placement; readable but odd — visual follow-up candidate).
+- **Pixel manual QA:** `MANUAL-QA-2026-12-28.md` (repo root, working-tree
+  file) lists the owner-side checks: TalkBack tour (incl. indicator-state
+  baseline for the pending semantics fix), cast-to-TV playback, LAN row,
+  Android Auto queries, cover-viewer pinch gestures, the Dec-24 Soulseek
+  observations, lyrics-with-text, Downloads delete, and AMOLED panel checks.
+  Items needing the fixes above are marked as requiring a post-fix build
+  (rc24 predates them).
+- **Verification:** `testTempusDebugUnitTest`, `lintTempusDebug`,
+  `assembleDegoogledDebug` green with the fixes; emulator re-drive of the
+  Top-result flow green.
+
 ## 7. Backlog (post-MVP candidates)
 
 - Revisit `POST /transfers/downloads/batches` when the server upgrades past slskd 0.26.x
