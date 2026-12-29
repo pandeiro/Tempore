@@ -416,7 +416,17 @@ public class SearchFragment extends Fragment implements ClickCallback {
         final com.eddyizm.tempus.subsonic.models.AlbumID3 chosenAlbum = topAlbum;
         final com.eddyizm.tempus.subsonic.models.ArtistID3 chosenArtist = topArtist;
         final Child chosenSong = topSong;
-        if (topAlbum != null) {
+        // Spec §9.4 order: exact/prefix match on artist, then album, then song.
+        if (topArtist != null && (topArtist.getName() != null
+                && (topArtist.getName().toLowerCase(Locale.ROOT).equals(query)
+                || topArtist.getName().toLowerCase(Locale.ROOT).startsWith(query)))) {
+            bindTopResult("artist", topArtist.getCoverArtId(), topArtist.getName(),
+                    getString(R.string.search_top_result_artist), R.drawable.ic_artists, () -> {
+                        Bundle bundle = new Bundle();
+                        bundle.putParcelable(Constants.ARTIST_OBJECT, chosenArtist.strippedForNav());
+                        Navigation.findNavController(requireView()).navigate(R.id.artistPageFragment, bundle);
+                    });
+        } else if (topAlbum != null) {
             bindTopResult("album", topAlbum.getCoverArtId(), topAlbum.getName(),
                     getString(R.string.search_top_result_album), R.drawable.ic_albums, () -> {
                         Bundle bundle = new Bundle();
@@ -456,7 +466,9 @@ public class SearchFragment extends Fragment implements ClickCallback {
         } else {
             cover.setImageResource(R.drawable.ic_placeholder_album);
         }
-        card.setOnClickListener(v -> onOpen.run());
+        // The inner card layout is clickable in XML and would swallow taps
+        // before they reached a listener on the outer root; attach to it.
+        bind.searchTopResultSector.searchTopResultCard.setOnClickListener(v -> onOpen.run());
     }
 
     private void initSearchView() {
